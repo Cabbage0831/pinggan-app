@@ -1,0 +1,228 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Colours from the Pinggan design canvas ("Pinggan — app screens").
+abstract final class AppColors {
+  // Surfaces
+  static const background = Color(0xFFF6F6F3);
+  static const surface = Color(0xFFFFFFFF);
+  static const border = Color(0xFFE4E4DF);
+  static const divider = Color(0xFFECECE7);
+  static const inputBorder = Color(0xFFDADAD4);
+  static const segmentTrack = Color(0xFFF0F0EC);
+
+  // Text
+  static const text = Color(0xFF17191C);
+  static const textMuted = Color(0xFF5B5F66);
+
+  // Brand green
+  static const primary = Color(0xFF0E7466);
+  static const primaryPressed = Color(0xFF0A5A4F);
+  static const primarySoft = Color(0xFFE3F1EE);
+  static const primarySoftText = Color(0xFF2E5E57);
+
+  // Macro bars (protein uses [primary])
+  static const carbs = Color(0xFF2F64C4);
+  static const fat = Color(0xFFB4530A);
+  static const barTrack = Color(0xFFECECE7);
+
+  // Dark cards (today's workout, daily target)
+  static const dark = Color(0xFF17191C);
+  static const darkRaised = Color(0xFF25282D);
+  static const onDarkMuted = Color(0xFFC9CCD1);
+  static const accentOnDark = Color(0xFF3FBFA9);
+  static const onAccentOnDark = Color(0xFF0B1F1C);
+  static const linkOnDark = Color(0xFF7FD6C6);
+
+  // Price source badges: PriceCatcher uses primarySoft / primarySoftText
+  static const userPriceBg = Color(0xFFFBEBDD);
+  static const userPriceText = Color(0xFF7A3A06);
+
+  static const danger = Color(0xFFB42318);
+}
+
+/// Font family names, as declared in pubspec.yaml.
+abstract final class AppFonts {
+  static const body = 'Inter';
+  static const display = 'SpaceGrotesk';
+}
+
+/// Corner radii used across the screens.
+abstract final class AppRadii {
+  static const card = 16.0;
+  static const primaryButton = 14.0;
+  static const button = 12.0;
+  static const input = 10.0;
+}
+
+ThemeData buildAppTheme() {
+  const scheme = ColorScheme(
+    brightness: Brightness.light,
+    primary: AppColors.primary,
+    onPrimary: Colors.white,
+    primaryContainer: AppColors.primarySoft,
+    onPrimaryContainer: AppColors.primary,
+    secondary: AppColors.carbs,
+    onSecondary: Colors.white,
+    tertiary: AppColors.fat,
+    onTertiary: Colors.white,
+    error: AppColors.danger,
+    onError: Colors.white,
+    surface: AppColors.surface,
+    onSurface: AppColors.text,
+    onSurfaceVariant: AppColors.textMuted,
+    surfaceContainerHighest: AppColors.segmentTrack,
+    outline: AppColors.inputBorder,
+    outlineVariant: AppColors.border,
+    inverseSurface: AppColors.dark,
+    onInverseSurface: Colors.white,
+  );
+
+  TextStyle display(double size, {double letterSpacing = 0}) => TextStyle(
+    fontFamily: AppFonts.display,
+    fontSize: size,
+    fontWeight: FontWeight.w600,
+    letterSpacing: letterSpacing,
+    color: AppColors.text,
+  );
+
+  TextStyle body(
+    double size, {
+    FontWeight weight = FontWeight.w400,
+    Color color = AppColors.text,
+  }) => TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+  );
+
+  final textTheme = TextTheme(
+    // Big numbers: daily target, kcal left
+    displaySmall: display(32),
+    // "Today", "Progress"
+    headlineLarge: display(30, letterSpacing: -0.5),
+    // Onboarding titles, "About you"
+    headlineMedium: display(28, letterSpacing: -0.5),
+    // Stat values: RM 13.10, grams
+    headlineSmall: display(26),
+    // Screen headers with a back button: "Add to dinner"
+    titleLarge: display(22),
+    // Section headings: "Meals"
+    titleMedium: body(16, weight: FontWeight.w600),
+    // List item titles: "Breakfast"
+    titleSmall: body(15, weight: FontWeight.w600),
+    bodyLarge: body(15),
+    bodyMedium: body(14),
+    // Secondary lines: "3 eggs, oats, milk"
+    bodySmall: body(13, color: AppColors.textMuted),
+    labelLarge: body(16, weight: FontWeight.w600),
+    labelMedium: body(13, weight: FontWeight.w600),
+    // Source notes, nav labels
+    labelSmall: body(11, color: AppColors.textMuted),
+  );
+
+  final buttonText = body(16, weight: FontWeight.w600);
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: AppFonts.body,
+    textTheme: textTheme,
+    scaffoldBackgroundColor: AppColors.background,
+    dividerTheme: const DividerThemeData(
+      color: AppColors.divider,
+      thickness: 1,
+      space: 1,
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: AppColors.background,
+      foregroundColor: AppColors.text,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      titleTextStyle: textTheme.titleLarge,
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(52),
+        textStyle: buttonText,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.primaryButton),
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        minimumSize: const Size(44, 48),
+        side: const BorderSide(color: AppColors.primary),
+        textStyle: body(15, weight: FontWeight.w600),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.button),
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        minimumSize: const Size(44, 44),
+        textStyle: body(14, weight: FontWeight.w600),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      labelStyle: body(13, weight: FontWeight.w600),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.input),
+        borderSide: const BorderSide(color: AppColors.inputBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.input),
+        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surface,
+      selectedColor: AppColors.primarySoft,
+      side: const BorderSide(color: AppColors.border),
+      labelStyle: body(13),
+      shape: const StadiumBorder(),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      height: 72,
+      // The design marks the current tab by colour only, no pill.
+      indicatorColor: Colors.transparent,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 22,
+          color: states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : AppColors.textMuted,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? body(11, weight: FontWeight.w600, color: AppColors.primary)
+            : body(11, color: AppColors.textMuted),
+      ),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.primary,
+      linearTrackColor: AppColors.barTrack,
+    ),
+  );
+}
