@@ -2346,6 +2346,213 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   }
 }
 
+class $AppMetaTable extends AppMeta with TableInfo<$AppMetaTable, AppMetaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppMetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppMetaData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppMetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppMetaData(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $AppMetaTable createAlias(String alias) {
+    return $AppMetaTable(attachedDatabase, alias);
+  }
+}
+
+class AppMetaData extends DataClass implements Insertable<AppMetaData> {
+  final String key;
+  final String value;
+  const AppMetaData({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppMetaCompanion toCompanion(bool nullToAbsent) {
+    return AppMetaCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory AppMetaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppMetaData(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  AppMetaData copyWith({String? key, String? value}) =>
+      AppMetaData(key: key ?? this.key, value: value ?? this.value);
+  AppMetaData copyWithCompanion(AppMetaCompanion data) {
+    return AppMetaData(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppMetaData(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppMetaData &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppMetaCompanion extends UpdateCompanion<AppMetaData> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppMetaCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppMetaCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppMetaData> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppMetaCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppMetaCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppMetaCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2429,6 +2636,15 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<FoodKind>($FoodsTable.$converterkind);
+  @override
+  late final GeneratedColumnWithTypeConverter<FoodGroup?, String> foodGroup =
+      GeneratedColumn<String>(
+        'food_group',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<FoodGroup?>($FoodsTable.$converterfoodGroupn);
   static const VerificationMeta _kcal100gMeta = const VerificationMeta(
     'kcal100g',
   );
@@ -2562,6 +2778,7 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     brand,
     source,
     kind,
+    foodGroup,
     kcal100g,
     protein100g,
     carb100g,
@@ -2738,6 +2955,12 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
           data['${effectivePrefix}kind'],
         )!,
       ),
+      foodGroup: $FoodsTable.$converterfoodGroupn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}food_group'],
+        ),
+      ),
       kcal100g: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}kcal100g'],
@@ -2790,6 +3013,10 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
       const EnumNameConverter<FoodSource>(FoodSource.values);
   static JsonTypeConverter2<FoodKind, String, String> $converterkind =
       const EnumNameConverter<FoodKind>(FoodKind.values);
+  static JsonTypeConverter2<FoodGroup, String, String> $converterfoodGroup =
+      const EnumNameConverter<FoodGroup>(FoodGroup.values);
+  static JsonTypeConverter2<FoodGroup?, String?, String?> $converterfoodGroupn =
+      JsonTypeConverter2.asNullable($converterfoodGroup);
 }
 
 class Food extends DataClass implements Insertable<Food> {
@@ -2802,6 +3029,9 @@ class Food extends DataClass implements Insertable<Food> {
   final String? brand;
   final FoodSource source;
   final FoodKind kind;
+
+  /// Null for the user's own foods unless they pick one.
+  final FoodGroup? foodGroup;
   final double kcal100g;
   final double protein100g;
   final double carb100g;
@@ -2828,6 +3058,7 @@ class Food extends DataClass implements Insertable<Food> {
     this.brand,
     required this.source,
     required this.kind,
+    this.foodGroup,
     required this.kcal100g,
     required this.protein100g,
     required this.carb100g,
@@ -2856,6 +3087,11 @@ class Food extends DataClass implements Insertable<Food> {
     }
     {
       map['kind'] = Variable<String>($FoodsTable.$converterkind.toSql(kind));
+    }
+    if (!nullToAbsent || foodGroup != null) {
+      map['food_group'] = Variable<String>(
+        $FoodsTable.$converterfoodGroupn.toSql(foodGroup),
+      );
     }
     map['kcal100g'] = Variable<double>(kcal100g);
     map['protein100g'] = Variable<double>(protein100g);
@@ -2891,6 +3127,9 @@ class Food extends DataClass implements Insertable<Food> {
           : Value(brand),
       source: Value(source),
       kind: Value(kind),
+      foodGroup: foodGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodGroup),
       kcal100g: Value(kcal100g),
       protein100g: Value(protein100g),
       carb100g: Value(carb100g),
@@ -2931,6 +3170,9 @@ class Food extends DataClass implements Insertable<Food> {
       kind: $FoodsTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
+      foodGroup: $FoodsTable.$converterfoodGroupn.fromJson(
+        serializer.fromJson<String?>(json['foodGroup']),
+      ),
       kcal100g: serializer.fromJson<double>(json['kcal100g']),
       protein100g: serializer.fromJson<double>(json['protein100g']),
       carb100g: serializer.fromJson<double>(json['carb100g']),
@@ -2960,6 +3202,9 @@ class Food extends DataClass implements Insertable<Food> {
       'kind': serializer.toJson<String>(
         $FoodsTable.$converterkind.toJson(kind),
       ),
+      'foodGroup': serializer.toJson<String?>(
+        $FoodsTable.$converterfoodGroupn.toJson(foodGroup),
+      ),
       'kcal100g': serializer.toJson<double>(kcal100g),
       'protein100g': serializer.toJson<double>(protein100g),
       'carb100g': serializer.toJson<double>(carb100g),
@@ -2981,6 +3226,7 @@ class Food extends DataClass implements Insertable<Food> {
     Value<String?> brand = const Value.absent(),
     FoodSource? source,
     FoodKind? kind,
+    Value<FoodGroup?> foodGroup = const Value.absent(),
     double? kcal100g,
     double? protein100g,
     double? carb100g,
@@ -2999,6 +3245,7 @@ class Food extends DataClass implements Insertable<Food> {
     brand: brand.present ? brand.value : this.brand,
     source: source ?? this.source,
     kind: kind ?? this.kind,
+    foodGroup: foodGroup.present ? foodGroup.value : this.foodGroup,
     kcal100g: kcal100g ?? this.kcal100g,
     protein100g: protein100g ?? this.protein100g,
     carb100g: carb100g ?? this.carb100g,
@@ -3023,6 +3270,7 @@ class Food extends DataClass implements Insertable<Food> {
       brand: data.brand.present ? data.brand.value : this.brand,
       source: data.source.present ? data.source.value : this.source,
       kind: data.kind.present ? data.kind.value : this.kind,
+      foodGroup: data.foodGroup.present ? data.foodGroup.value : this.foodGroup,
       kcal100g: data.kcal100g.present ? data.kcal100g.value : this.kcal100g,
       protein100g: data.protein100g.present
           ? data.protein100g.value
@@ -3056,6 +3304,7 @@ class Food extends DataClass implements Insertable<Food> {
           ..write('brand: $brand, ')
           ..write('source: $source, ')
           ..write('kind: $kind, ')
+          ..write('foodGroup: $foodGroup, ')
           ..write('kcal100g: $kcal100g, ')
           ..write('protein100g: $protein100g, ')
           ..write('carb100g: $carb100g, ')
@@ -3079,6 +3328,7 @@ class Food extends DataClass implements Insertable<Food> {
     brand,
     source,
     kind,
+    foodGroup,
     kcal100g,
     protein100g,
     carb100g,
@@ -3101,6 +3351,7 @@ class Food extends DataClass implements Insertable<Food> {
           other.brand == this.brand &&
           other.source == this.source &&
           other.kind == this.kind &&
+          other.foodGroup == this.foodGroup &&
           other.kcal100g == this.kcal100g &&
           other.protein100g == this.protein100g &&
           other.carb100g == this.carb100g &&
@@ -3121,6 +3372,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
   final Value<String?> brand;
   final Value<FoodSource> source;
   final Value<FoodKind> kind;
+  final Value<FoodGroup?> foodGroup;
   final Value<double> kcal100g;
   final Value<double> protein100g;
   final Value<double> carb100g;
@@ -3140,6 +3392,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     this.brand = const Value.absent(),
     this.source = const Value.absent(),
     this.kind = const Value.absent(),
+    this.foodGroup = const Value.absent(),
     this.kcal100g = const Value.absent(),
     this.protein100g = const Value.absent(),
     this.carb100g = const Value.absent(),
@@ -3160,6 +3413,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     this.brand = const Value.absent(),
     required FoodSource source,
     required FoodKind kind,
+    this.foodGroup = const Value.absent(),
     required double kcal100g,
     required double protein100g,
     required double carb100g,
@@ -3186,6 +3440,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     Expression<String>? brand,
     Expression<String>? source,
     Expression<String>? kind,
+    Expression<String>? foodGroup,
     Expression<double>? kcal100g,
     Expression<double>? protein100g,
     Expression<double>? carb100g,
@@ -3206,6 +3461,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
       if (brand != null) 'brand': brand,
       if (source != null) 'source': source,
       if (kind != null) 'kind': kind,
+      if (foodGroup != null) 'food_group': foodGroup,
       if (kcal100g != null) 'kcal100g': kcal100g,
       if (protein100g != null) 'protein100g': protein100g,
       if (carb100g != null) 'carb100g': carb100g,
@@ -3228,6 +3484,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     Value<String?>? brand,
     Value<FoodSource>? source,
     Value<FoodKind>? kind,
+    Value<FoodGroup?>? foodGroup,
     Value<double>? kcal100g,
     Value<double>? protein100g,
     Value<double>? carb100g,
@@ -3248,6 +3505,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
       brand: brand ?? this.brand,
       source: source ?? this.source,
       kind: kind ?? this.kind,
+      foodGroup: foodGroup ?? this.foodGroup,
       kcal100g: kcal100g ?? this.kcal100g,
       protein100g: protein100g ?? this.protein100g,
       carb100g: carb100g ?? this.carb100g,
@@ -3288,6 +3546,11 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     if (kind.present) {
       map['kind'] = Variable<String>(
         $FoodsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (foodGroup.present) {
+      map['food_group'] = Variable<String>(
+        $FoodsTable.$converterfoodGroupn.toSql(foodGroup.value),
       );
     }
     if (kcal100g.present) {
@@ -3336,6 +3599,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
           ..write('brand: $brand, ')
           ..write('source: $source, ')
           ..write('kind: $kind, ')
+          ..write('foodGroup: $foodGroup, ')
           ..write('kcal100g: $kcal100g, ')
           ..write('protein100g: $protein100g, ')
           ..write('carb100g: $carb100g, ')
@@ -13265,6 +13529,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $GoalsTable goals = $GoalsTable(this);
   late final $BodyMetricsTable bodyMetrics = $BodyMetricsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $AppMetaTable appMeta = $AppMetaTable(this);
   late final $FoodsTable foods = $FoodsTable(this);
   late final $FoodServingsTable foodServings = $FoodServingsTable(this);
   late final $RecipesTable recipes = $RecipesTable(this);
@@ -13309,6 +13574,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     goals,
     bodyMetrics,
     reminders,
+    appMeta,
     foods,
     foodServings,
     recipes,
@@ -14555,6 +14821,143 @@ typedef $$RemindersTableProcessedTableManager =
       Reminder,
       PrefetchHooks Function()
     >;
+typedef $$AppMetaTableCreateCompanionBuilder = AppMetaCompanion Function({
+  required String key,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$AppMetaTableUpdateCompanionBuilder = AppMetaCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$AppMetaTableFilterComposer
+    extends Composer<_$AppDatabase, $AppMetaTable> {
+  $$AppMetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppMetaTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppMetaTable> {
+  $$AppMetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppMetaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppMetaTable> {
+  $$AppMetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$AppMetaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppMetaTable,
+          AppMetaData,
+          $$AppMetaTableFilterComposer,
+          $$AppMetaTableOrderingComposer,
+          $$AppMetaTableAnnotationComposer,
+          $$AppMetaTableCreateCompanionBuilder,
+          $$AppMetaTableUpdateCompanionBuilder,
+          (
+            AppMetaData,
+            BaseReferences<_$AppDatabase, $AppMetaTable, AppMetaData>,
+          ),
+          AppMetaData,
+          PrefetchHooks Function()
+        > {
+  $$AppMetaTableTableManager(_$AppDatabase db, $AppMetaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppMetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppMetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppMetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AppMetaCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback: ({
+            required String key,
+            required String value,
+            Value<int> rowid = const Value.absent(),
+          }) => AppMetaCompanion.insert(key: key, value: value, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AppMetaTable, AppMetaData>(table),
+                  BaseReferences<_$AppDatabase, $AppMetaTable, AppMetaData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppMetaTable,
+      AppMetaData,
+      $$AppMetaTableFilterComposer,
+      $$AppMetaTableOrderingComposer,
+      $$AppMetaTableAnnotationComposer,
+      $$AppMetaTableCreateCompanionBuilder,
+      $$AppMetaTableUpdateCompanionBuilder,
+      (AppMetaData, BaseReferences<_$AppDatabase, $AppMetaTable, AppMetaData>),
+      AppMetaData,
+      PrefetchHooks Function()
+    >;
 typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
   Value<DateTime> updatedAt,
   Value<bool> deleted,
@@ -14563,6 +14966,7 @@ typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
   Value<String?> brand,
   required FoodSource source,
   required FoodKind kind,
+  Value<FoodGroup?> foodGroup,
   required double kcal100g,
   required double protein100g,
   required double carb100g,
@@ -14583,6 +14987,7 @@ typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
   Value<String?> brand,
   Value<FoodSource> source,
   Value<FoodKind> kind,
+  Value<FoodGroup?> foodGroup,
   Value<double> kcal100g,
   Value<double> protein100g,
   Value<double> carb100g,
@@ -14769,6 +15174,12 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
   ColumnWithTypeConverterFilters<FoodKind, FoodKind, String> get kind =>
       $composableBuilder(
         column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<FoodGroup?, FoodGroup, String> get foodGroup =>
+      $composableBuilder(
+        column: $table.foodGroup,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
@@ -15042,6 +15453,11 @@ class $$FoodsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get foodGroup => $composableBuilder(
+    column: $table.foodGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get kcal100g => $composableBuilder(
     column: $table.kcal100g,
     builder: (column) => ColumnOrderings(column),
@@ -15122,6 +15538,9 @@ class $$FoodsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<FoodKind, String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FoodGroup?, String> get foodGroup =>
+      $composableBuilder(column: $table.foodGroup, builder: (column) => column);
 
   GeneratedColumn<double> get kcal100g =>
       $composableBuilder(column: $table.kcal100g, builder: (column) => column);
@@ -15382,6 +15801,7 @@ class $$FoodsTableTableManager
                 Value<String?> brand = const Value.absent(),
                 Value<FoodSource> source = const Value.absent(),
                 Value<FoodKind> kind = const Value.absent(),
+                Value<FoodGroup?> foodGroup = const Value.absent(),
                 Value<double> kcal100g = const Value.absent(),
                 Value<double> protein100g = const Value.absent(),
                 Value<double> carb100g = const Value.absent(),
@@ -15401,6 +15821,7 @@ class $$FoodsTableTableManager
                 brand: brand,
                 source: source,
                 kind: kind,
+                foodGroup: foodGroup,
                 kcal100g: kcal100g,
                 protein100g: protein100g,
                 carb100g: carb100g,
@@ -15422,6 +15843,7 @@ class $$FoodsTableTableManager
                 Value<String?> brand = const Value.absent(),
                 required FoodSource source,
                 required FoodKind kind,
+                Value<FoodGroup?> foodGroup = const Value.absent(),
                 required double kcal100g,
                 required double protein100g,
                 required double carb100g,
@@ -15441,6 +15863,7 @@ class $$FoodsTableTableManager
                 brand: brand,
                 source: source,
                 kind: kind,
+                foodGroup: foodGroup,
                 kcal100g: kcal100g,
                 protein100g: protein100g,
                 carb100g: carb100g,
@@ -23826,6 +24249,8 @@ class $AppDatabaseManager {
       $$BodyMetricsTableTableManager(_db, _db.bodyMetrics);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$AppMetaTableTableManager get appMeta =>
+      $$AppMetaTableTableManager(_db, _db.appMeta);
   $$FoodsTableTableManager get foods =>
       $$FoodsTableTableManager(_db, _db.foods);
   $$FoodServingsTableTableManager get foodServings =>

@@ -20,6 +20,22 @@ enum FoodSource { usda, myfcd, custom }
 /// A dish (e.g. chicken rice) is costed from the price paid, not ingredients.
 enum FoodKind { ingredient, packaged, dish }
 
+/// Starter-list groups (SRS 7.7). Cheaper protein is suggested within a
+/// group (FR-COST-11).
+enum FoodGroup {
+  poultryEggs,
+  redMeat,
+  fishSeafood,
+  packagedProtein,
+  plantProtein,
+  dairy,
+  carbs,
+  vegetables,
+  fruit,
+  fatsExtras,
+  hawker,
+}
+
 /// Where an entry's price came from (FR-COST-4), in FR-COST-3 order.
 enum PriceLevel {
   personal,

@@ -19,6 +19,9 @@ class Foods extends Table with SyncColumns {
   TextColumn get source => textEnum<FoodSource>()();
   TextColumn get kind => textEnum<FoodKind>()();
 
+  /// Null for the user's own foods unless they pick one.
+  TextColumn get foodGroup => textEnum<FoodGroup>().nullable()();
+
   RealColumn get kcal100g => real().check(kcal100g.isBetweenValues(0, 900))();
   RealColumn get protein100g =>
       real().check(protein100g.isBetweenValues(0, 100))();

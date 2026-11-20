@@ -81,6 +81,16 @@ class BodyMetrics extends Table with SyncColumns {
   ];
 }
 
+/// Small app settings and bookkeeping, e.g. which version of the bundled
+/// food list is loaded. Not synced.
+class AppMeta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// Local reminders (FR-NOTIF-1, 2, 4). Times are minutes after midnight.
 class Reminders extends Table {
   IntColumn get id => integer().autoIncrement()();

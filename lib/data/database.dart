@@ -16,7 +16,7 @@ part 'database.g.dart';
 /// The app's local SQLite database: the main copy of all user data (SRS 3.10).
 ///
 /// After changing any table, run:
-///   dart run build_runner build --delete-conflicting-outputs
+///   dart run build_runner build
 /// and, once the app has shipped, bump [schemaVersion] and add a migration.
 @DriftDatabase(
   tables: [
@@ -25,6 +25,7 @@ part 'database.g.dart';
     Goals,
     BodyMetrics,
     Reminders,
+    AppMeta,
     // Food and logging
     Foods,
     FoodServings,

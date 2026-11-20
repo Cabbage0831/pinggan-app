@@ -1,0 +1,57 @@
+key,name,group,kind,fdc_raw,fdc_cooked,yield_by,servings
+chicken_breast,"Chicken breast, skinless",poultryEggs,ingredient,171077,171477,protein,
+chicken_thigh,"Chicken thigh, skinless",poultryEggs,ingredient,173627,172388,protein,1 thigh=thigh without skin
+whole_chicken,"Chicken, whole (meat and skin)",poultryEggs,ingredient,171447,171450,protein,
+eggs,Eggs,poultryEggs,ingredient,171287,173424,protein,1 large egg=large;1 medium egg=medium
+beef,"Beef, lean",redMeat,ingredient,174760,170208,protein,
+minced_beef,Minced beef (85% lean),redMeat,ingredient,171796,174034,protein,
+mutton,"Mutton (lamb, lean and fat)",redMeat,ingredient,172479,172480,protein,
+tilapia,Tilapia,fishSeafood,ingredient,175176,175177,protein,1 fillet=fillet
+prawns,Prawns,fishSeafood,ingredient,175179,175180,protein,
+squid,Squid,fishSeafood,ingredient,174223,,,
+canned_tuna,"Tuna, canned in water (drained)",packagedProtein,packaged,173709,,,1 can (drained)=can
+canned_sardines,"Sardines, canned in tomato sauce",packagedProtein,packaged,175140,,,1 sardine=sardine
+salmon,"Salmon, farmed",fishSeafood,ingredient,175167,175168,protein,
+greek_yogurt,"Greek yogurt, plain, non-fat",packagedProtein,packaged,170894,,,1 tub (170 g)=container
+cheese_slices,Cheese slices (processed),packagedProtein,packaged,171290,,,1 slice=slice (3/4 oz)
+tofu,"Tofu, firm",plantProtein,ingredient,172475,,,1/4 block=block
+tempeh,Tempeh,plantProtein,ingredient,174272,,,
+dhal,Dhal (lentils),plantProtein,ingredient,172420,172421,carb,
+chickpeas,Chickpeas,plantProtein,ingredient,173756,173757,carb,
+peanuts,Peanuts,plantProtein,ingredient,172430,,,
+milk_full_cream,"Milk, full cream",dairy,ingredient,171265,,,1 cup=cup
+milk_low_fat,"Milk, low fat",dairy,ingredient,170872,,,1 cup=cup
+white_rice,"Rice, white",carbs,ingredient,168877,168878,carb,
+brown_rice,"Rice, brown",carbs,ingredient,169703,169704,carb,
+oats,Oats,carbs,ingredient,173904,173905,carb,
+wholemeal_bread,Wholemeal bread,carbs,packaged,172688,,,1 slice=slice
+white_bread,White bread,carbs,packaged,174924,,,1 slice=slice
+bihun,Bihun (rice vermicelli),carbs,ingredient,169742,168914,carb,
+pasta,Pasta,carbs,ingredient,169736,169737,carb,
+sweet_potato,Sweet potato,carbs,ingredient,168482,,,1 sweet potato=sweetpotato
+potato,Potato,carbs,ingredient,170028,,,1 medium potato=medium
+corn,Sweet corn,carbs,ingredient,169998,,,"1 cob=ear, medium"
+broccoli,Broccoli,vegetables,ingredient,170379,,,
+kangkung,Kangkung (water spinach),vegetables,ingredient,169301,,,
+sawi,Sawi (Chinese cabbage),vegetables,ingredient,170390,,,
+bayam,Bayam (amaranth leaves),vegetables,ingredient,168385,,,
+cabbage,Cabbage,vegetables,ingredient,169975,,,
+carrot,Carrot,vegetables,ingredient,170393,,,1 medium carrot=medium
+cucumber,Cucumber,vegetables,ingredient,168409,,,
+long_beans,Long beans,vegetables,ingredient,169222,,,
+tomato,Tomato,vegetables,ingredient,170457,,,1 medium tomato=medium whole
+onion,Onion,vegetables,ingredient,170000,,,1 medium onion=medium
+garlic,Garlic,vegetables,ingredient,169230,,,1 clove=clove
+banana,Banana,fruit,ingredient,173944,,,1 medium banana=medium
+apple,Apple,fruit,ingredient,171688,,,1 medium apple=medium
+papaya,Papaya,fruit,ingredient,169926,,,
+watermelon,Watermelon,fruit,ingredient,167765,,,
+orange,Orange,fruit,ingredient,169097,,,1 orange=fruit
+cooking_oil,Cooking oil (palm),fatsExtras,ingredient,171015,,,1 tbsp=tbsp
+olive_oil,Olive oil,fatsExtras,ingredient,171413,,,1 tbsp=tablespoon
+butter,Butter,fatsExtras,ingredient,173410,,,1 tbsp=tbsp
+peanut_butter,Peanut butter,fatsExtras,packaged,174266,,,2 tbsp=tbsp
+almonds,Almonds,fatsExtras,ingredient,170567,,,1 oz (about 23 almonds)=oz (23 whole kernels)
+avocado,Avocado,fatsExtras,ingredient,171705,,,1 avocado=avocado
+sugar,Sugar,fatsExtras,ingredient,169655,,,1 tsp=tsp
+honey,Honey,fatsExtras,ingredient,169640,,,1 tbsp=tbsp

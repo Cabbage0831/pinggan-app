@@ -68,8 +68,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Font licences, shown on the app's licences page (see lib/main.dart).
+  # Font licences, shown on the app's licences page (see lib/main.dart),
+  # and the starter food list (built by tool/build_starter_foods.py).
   assets:
+    - assets/data/starter_foods.json
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-SpaceGrotesk.txt
 
