@@ -1,0 +1,432 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/database.dart';
+import '../../data/queries.dart';
+import '../../domain/targets.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+import 'step_header.dart';
+
+/// Onboarding step 2 (FR-ACC-4, 5, 6, 11, 12).
+class GoalScreen extends ConsumerStatefulWidget {
+  const GoalScreen({
+    super.key,
+    required this.body,
+    required this.state,
+    required this.district,
+  });
+  final BodyInput body;
+  final String state;
+  final String district;
+
+  @override
+  ConsumerState<GoalScreen> createState() => _GoalScreenState();
+}
+
+class _GoalScreenState extends ConsumerState<GoalScreen> {
+  GoalType _type = GoalType.cut;
+  double _rate = 0.5;
+  bool _custom = false;
+  bool _overrideAck = false;
+  bool _saving = false;
+  final _customRate = TextEditingController();
+
+  static const _presetRates = [0.25, 0.5, 0.75];
+
+  static const _goals = [
+    (type: GoalType.bulk, name: 'Bulk', blurb: 'Gain muscle and weight'),
+    (type: GoalType.cut, name: 'Cut', blurb: 'Lose fat, keep muscle'),
+    (type: GoalType.maintain, name: 'Maintain', blurb: 'Hold your weight'),
+    (
+      type: GoalType.recomp,
+      name: 'Recomp',
+      blurb: 'Slow fat loss, build muscle',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _customRate.dispose();
+    super.dispose();
+  }
+
+  Targets get _targets => computeTargets(
+    widget.body,
+    GoalInput(type: _type, rateKgPerWeek: _rate, overrideAck: _overrideAck),
+  );
+
+  void _pickGoal(GoalType type) => setState(() {
+    _type = type;
+    _overrideAck = false;
+    if (!_custom) {
+      _rate = type == GoalType.recomp || type == GoalType.bulk ? 0.25 : 0.5;
+    }
+  });
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final t = _targets;
+    final today = isoDay(DateTime.now());
+    final db = ref.read(databaseProvider);
+    await db.saveOnboarding(
+      profile: ProfilesCompanion.insert(
+        sex: widget.body.sex,
+        birthYear: DateTime.now().year - widget.body.age,
+        heightCm: widget.body.heightCm,
+        activityLevel: widget.body.activity,
+        trainingDaysPerWeek: widget.body.trainingDays,
+        state: widget.state,
+        district: widget.district,
+      ),
+      goal: GoalsCompanion.insert(
+        type: _type,
+        rateKgPerWeek: t.rateKgPerWeek,
+        kcalTarget: t.kcal,
+        proteinG: t.proteinG,
+        carbG: t.carbG,
+        fatG: t.fatG,
+        startDate: today,
+        limitOverrideAck: Value(_overrideAck && t.warnings.isNotEmpty),
+      ),
+      weight: BodyMetricsCompanion.insert(
+        date: today,
+        weightKg: widget.body.weightKg,
+      ),
+    );
+    // The start gate now shows the app; drop the onboarding pages under it.
+    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final t = _targets;
+    final losing = _type == GoalType.cut || _type == GoalType.recomp;
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Back'),
+              ),
+            ),
+            const StepHeader(step: 2, title: 'Your goal'),
+            const SizedBox(height: 16),
+            SectionCard(
+              children: [
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 2.3,
+                  children: [
+                    for (final g in _goals)
+                      _GoalCard(
+                        name: g.name,
+                        blurb: g.blurb,
+                        selected: _type == g.type,
+                        onTap: () => _pickGoal(g.type),
+                      ),
+                  ],
+                ),
+                if (_type != GoalType.maintain) ...[
+                  Text('How fast?', style: text.labelMedium),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final r in _presetRates)
+                        ChoiceChip(
+                          label: Text('$r kg'),
+                          selected: !_custom && _rate == r,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() {
+                            _custom = false;
+                            _rate = r;
+                            _overrideAck = false;
+                          }),
+                        ),
+                      ChoiceChip(
+                        label: const Text('Custom'),
+                        selected: _custom,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _custom = true),
+                      ),
+                    ],
+                  ),
+                  if (_custom)
+                    TextField(
+                      controller: _customRate,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        suffixText: 'kg per week',
+                      ),
+                      onChanged: (v) => setState(() {
+                        _rate = double.tryParse(v) ?? 0;
+                        _overrideAck = false;
+                      }),
+                    ),
+                  Text(
+                    losing
+                        ? 'Per week. Faster than ${_fmt(maxLossRate(widget.body.weightKg))} kg '
+                              '(1% of your weight) needs you to confirm a warning, because it risks losing muscle.'
+                        : 'Per week. Above ${_fmt(maxGainRate(widget.body.weightKg))} kg '
+                              '(0.5% of your weight) mostly adds fat.',
+                    style: text.bodySmall,
+                  ),
+                ],
+              ],
+            ),
+            if (t.warnings.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _Warnings(
+                warnings: t.warnings,
+                body: widget.body,
+                confirmed: _overrideAck,
+                onConfirm: (v) => setState(() => _overrideAck = v),
+              ),
+            ],
+            const SizedBox(height: 14),
+            _TargetsCard(targets: t, body: widget.body, type: _type),
+          ],
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        label: 'Start tracking',
+        onPressed: _saving ? null : _save,
+      ),
+    );
+  }
+}
+
+String _fmt(double v) => v.toStringAsFixed(v * 100 % 10 == 0 ? 1 : 2);
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    required this.name,
+    required this.blurb,
+    required this.selected,
+    required this.onTap,
+  });
+  final String name;
+  final String blurb;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primarySoft : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? AppColors.primary : AppColors.inputBorder,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  name,
+                  style: text.titleSmall?.copyWith(
+                    color: selected ? AppColors.primary : null,
+                  ),
+                ),
+                Text(
+                  blurb,
+                  style: text.labelSmall?.copyWith(
+                    fontSize: 12,
+                    color: selected
+                        ? AppColors.primarySoftText
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Warnings extends StatelessWidget {
+  const _Warnings({
+    required this.warnings,
+    required this.body,
+    required this.confirmed,
+    required this.onConfirm,
+  });
+  final Set<TargetWarning> warnings;
+  final BodyInput body;
+  final bool confirmed;
+  final ValueChanged<bool> onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final floor = groupDigits(calorieFloor(body.sex));
+    final lines = [
+      if (warnings.contains(TargetWarning.lossRateTooFast))
+        'Losing more than ${_fmt(maxLossRate(body.weightKg))} kg a week risks losing muscle. '
+            '${confirmed ? 'Using your pace.' : 'Your target uses that limit instead.'}',
+      if (warnings.contains(TargetWarning.belowCalorieFloor))
+        'Eating under $floor kcal a day is hard to do safely without supervision. '
+            '${confirmed ? 'Using your target.' : 'Your target is held at $floor kcal.'}',
+      if (warnings.contains(TargetWarning.gainRateTooFast))
+        'Gaining more than ${_fmt(maxGainRate(body.weightKg))} kg a week mostly adds fat.',
+    ];
+    final canOverride =
+        warnings.contains(TargetWarning.lossRateTooFast) ||
+        warnings.contains(TargetWarning.belowCalorieFloor);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.userPriceBg,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          for (final l in lines)
+            Text(
+              l,
+              style: text.bodyMedium?.copyWith(color: AppColors.userPriceText),
+            ),
+          if (canOverride)
+            CheckboxListTile(
+              value: confirmed,
+              onChanged: (v) => onConfirm(v ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(
+                'I understand the risk. Use my choice anyway.',
+                style: text.bodyMedium,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TargetsCard extends StatelessWidget {
+  const _TargetsCard({
+    required this.targets,
+    required this.body,
+    required this.type,
+  });
+  final Targets targets;
+  final BodyInput body;
+  final GoalType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    const onDark = TextStyle(color: AppColors.onDarkMuted, fontSize: 12);
+    final burn = (targets.tdee / 10).round() * 10;
+    final diff = targets.kcal - burn;
+    final diffText = diff == 0
+        ? 'the same'
+        : '${groupDigits(diff.abs())} ${diff < 0 ? 'below' : 'above'} that';
+
+    Widget macro(String name, int grams, String note) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.darkRaised,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name, style: onDark),
+            Text(
+              '$grams g',
+              style: text.titleMedium?.copyWith(
+                color: Colors.white,
+                fontSize: 18,
+              ),
+            ),
+            Text(note, style: onDark.copyWith(fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+
+    String perKg(int grams) =>
+        '${(grams / body.weightKg).toStringAsFixed(1)} g per kg';
+
+    return SectionCard(
+      dark: true,
+      gap: 14,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Daily target',
+                    style: TextStyle(
+                      color: AppColors.onDarkMuted,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    '${groupDigits(targets.kcal)} kcal',
+                    style: text.displaySmall?.copyWith(color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              'You burn about ${groupDigits(burn)}\n$diffText',
+              textAlign: TextAlign.right,
+              style: onDark,
+            ),
+          ],
+        ),
+        Row(
+          spacing: 8,
+          children: [
+            macro('Protein', targets.proteinG, perKg(targets.proteinG)),
+            macro('Carbs', targets.carbG, 'the rest'),
+            macro('Fat', targets.fatG, perKg(targets.fatG)),
+          ],
+        ),
+        const Text(
+          'Estimates to start from. You can change them later in Settings.',
+          style: onDark,
+        ),
+      ],
+    );
+  }
+}

@@ -14,7 +14,10 @@ const _versionKey = 'bundled_foods_version';
 /// Loads the bundled foods from the app's assets when the phone's copy is
 /// older. Call once at start-up.
 Future<bool> ensureBundledFoods(AppDatabase db, {AssetBundle? bundle}) async {
-  final text = await (bundle ?? rootBundle).loadString(bundledFoodsAsset);
+  final text = await (bundle ?? rootBundle).loadString(
+    bundledFoodsAsset,
+    cache: false, // read once per launch; no need to keep it in memory
+  );
   return importBundledFoods(db, jsonDecode(text) as Map<String, dynamic>);
 }
 

@@ -1,0 +1,124 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/enums.dart';
+import '../../theme/app_theme.dart';
+
+final _thousands = NumberFormat.decimalPattern('en');
+
+/// 2450 -> "2,450".
+String groupDigits(num n) => _thousands.format(n);
+
+/// "Cut · −0.5 kg/week", as on the Today badge.
+String goalLabel(GoalType type, double rateKgPerWeek) {
+  String rate(String sign) => '$sign${_trim(rateKgPerWeek)} kg/week';
+  return switch (type) {
+    GoalType.maintain => 'Maintain',
+    GoalType.cut => 'Cut · ${rate('−')}',
+    GoalType.recomp => 'Recomp · ${rate('−')}',
+    GoalType.bulk => 'Bulk · ${rate('+')}',
+  };
+}
+
+String _trim(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
+/// White rounded card with the design's border and padding.
+class SectionCard extends StatelessWidget {
+  const SectionCard({
+    super.key,
+    required this.children,
+    this.dark = false,
+    this.gap = 16,
+  });
+  final List<Widget> children;
+  final bool dark;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: dark ? AppColors.dark : AppColors.surface,
+        border: dark ? null : Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: gap,
+        children: children,
+      ),
+    );
+  }
+}
+
+/// The white bar pinned to the bottom with the screen's main button.
+class BottomAction extends StatelessWidget {
+  const BottomAction({super.key, required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: FilledButton(onPressed: onPressed, child: Text(label)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A labelled progress bar: "Protein   128 / 160 g".
+class MacroBar extends StatelessWidget {
+  const MacroBar({
+    super.key,
+    required this.label,
+    required this.eaten,
+    required this.target,
+    required this.color,
+    this.unit = 'g',
+  });
+  final String label;
+  final num eaten;
+  final num target;
+  final Color color;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 5,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: text.labelMedium),
+            Text(
+              '${groupDigits(eaten)} / ${groupDigits(target)} $unit',
+              style: text.bodySmall,
+            ),
+          ],
+        ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: target == 0 ? 0 : (eaten / target).clamp(0, 1).toDouble(),
+            minHeight: 8,
+            color: color,
+            backgroundColor: AppColors.barTrack,
+          ),
+        ),
+      ],
+    );
+  }
+}

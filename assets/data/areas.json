@@ -1,0 +1,263 @@
+{
+ "source": "OpenDOSM PriceCatcher premise lookup (CC BY 4.0)",
+ "states": [
+  {
+   "name": "Johor",
+   "districts": [
+    "Batu Pahat",
+    "Johor Bahru",
+    "Kluang",
+    "Kota Tinggi",
+    "Ledang",
+    "Mersing",
+    "Muar",
+    "Pontian",
+    "Segamat",
+    "Tangkak"
+   ]
+  },
+  {
+   "name": "Kedah",
+   "districts": [
+    "Baling",
+    "Kota Setar",
+    "Kuala Muda",
+    "Kubang Pasu",
+    "Kulim",
+    "Langkawi",
+    "Padang Terap",
+    "Pendang",
+    "Pokok Sena",
+    "Sik",
+    "Yan"
+   ]
+  },
+  {
+   "name": "Kelantan",
+   "districts": [
+    "Bachok",
+    "Dabong",
+    "Gua Musang",
+    "Jeli",
+    "Kota Bharu",
+    "Kuala Krai",
+    "Lojing",
+    "Machang",
+    "Pasir Mas",
+    "Pasir Puteh",
+    "Tanah Merah",
+    "Tumpat"
+   ]
+  },
+  {
+   "name": "Melaka",
+   "districts": [
+    "Alor Gajah",
+    "Jasin",
+    "Melaka Tengah"
+   ]
+  },
+  {
+   "name": "Negeri Sembilan",
+   "districts": [
+    "Bahau",
+    "Gemas",
+    "Jelebu",
+    "Johol",
+    "Kuala Pilah",
+    "Port Dickson",
+    "Rembau",
+    "Rompin",
+    "Seremban",
+    "Tampin"
+   ]
+  },
+  {
+   "name": "Pahang",
+   "districts": [
+    "Bentong",
+    "Bera",
+    "Cameron Highlands",
+    "Jerantut",
+    "Kuantan",
+    "Lipis",
+    "Maran",
+    "Pekan",
+    "Raub",
+    "Rompin",
+    "Temerloh"
+   ]
+  },
+  {
+   "name": "Perak",
+   "districts": [
+    "Bagan Datuk",
+    "Batang Padang",
+    "Gerik",
+    "Hilir Perak",
+    "Hulu Perak",
+    "Kampar",
+    "Kerian",
+    "Kinta",
+    "Kuala Kangsar",
+    "Larut, Matang & Selama",
+    "Manjung",
+    "Muallim",
+    "Parit Buntar",
+    "Perak Tengah",
+    "Tapah"
+   ]
+  },
+  {
+   "name": "Perlis",
+   "districts": [
+    "Arau",
+    "Kangar",
+    "Padang Besar"
+   ]
+  },
+  {
+   "name": "Pulau Pinang",
+   "districts": [
+    "Barat Daya",
+    "Seberang Perai Selatan",
+    "Seberang Perai Tengah",
+    "Seberang Perai Utara",
+    "Timur Laut"
+   ]
+  },
+  {
+   "name": "Sabah",
+   "districts": [
+    "Beaufort",
+    "Kalabakan",
+    "Keningau",
+    "Kimanis",
+    "Kota Belud",
+    "Kota Kinabalu",
+    "Kota Marudu",
+    "Kuala Penyu",
+    "Kudat",
+    "Kunak",
+    "Lahad Datu",
+    "Membakut",
+    "Nabawan",
+    "Papar",
+    "Penampang",
+    "Pitas",
+    "Putatan",
+    "Ranau",
+    "Sandakan",
+    "Semporna",
+    "Sipitang",
+    "Sook",
+    "Tambunan",
+    "Tamparuli",
+    "Tawau",
+    "Tenom",
+    "Tuaran"
+   ]
+  },
+  {
+   "name": "Sarawak",
+   "districts": [
+    "Balingian",
+    "Batu Niah",
+    "Bau",
+    "Bekenu",
+    "Belaga",
+    "Betong",
+    "Bintulu",
+    "Dalat",
+    "Engkelili",
+    "Julau",
+    "Kanowit",
+    "Kapit",
+    "Kota Padawan",
+    "Kota Samarahan",
+    "Kuching",
+    "Lawas",
+    "Limbang",
+    "Lubok Antu",
+    "Lundu",
+    "Marudi",
+    "Meradong",
+    "Miri",
+    "Mukah",
+    "Pakan",
+    "Saratok",
+    "Sarikei",
+    "Sebauh",
+    "Selangau",
+    "Serian",
+    "Sibu",
+    "Sibujaya",
+    "Simunjan",
+    "Song",
+    "Sri Aman",
+    "Tanjung Manis",
+    "Tatau"
+   ]
+  },
+  {
+   "name": "Selangor",
+   "districts": [
+    "Gombak",
+    "Hulu Langat",
+    "Hulu Selangor",
+    "Klang",
+    "Kuala Langat",
+    "Kuala Selangor",
+    "Petaling",
+    "Petaling Jaya",
+    "Rawang",
+    "Sabak Bernam",
+    "Sepang"
+   ]
+  },
+  {
+   "name": "Terengganu",
+   "districts": [
+    "Besut",
+    "Dungun",
+    "Hulu Terengganu",
+    "Kemaman",
+    "Kuala Nerus",
+    "Kuala Terengganu",
+    "Marang",
+    "Setiu"
+   ]
+  },
+  {
+   "name": "W.P. Kuala Lumpur",
+   "districts": [
+    "Bandar Tun Razak",
+    "Batu",
+    "Bukit Bintang",
+    "Cheras",
+    "Kepong",
+    "Lembah Pantai",
+    "Segambut",
+    "Seputeh",
+    "Setiawangsa",
+    "Titiwangsa",
+    "Wangsa Maju"
+   ]
+  },
+  {
+   "name": "W.P. Labuan",
+   "districts": [
+    "Kawasan Bandar",
+    "Kawasan Luar Bandar",
+    "W.P Labuan"
+   ]
+  },
+  {
+   "name": "W.P. Putrajaya",
+   "districts": [
+    "Cyberjaya",
+    "Wp Putrajaya"
+   ]
+  }
+ ]
+}

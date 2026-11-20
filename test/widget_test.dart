@@ -1,30 +1,94 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:pinggan_app/main.dart';
+import 'package:material_ui/material_ui.dart' show SizedBox;
+import 'package:pinggan_app/app/app.dart';
+import 'package:pinggan_app/app/providers.dart';
+import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/queries.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  late AppDatabase db;
+  setUp(
+    () => db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    ),
+  );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  /// Starts the app and waits (up to 10 s) until [until] is on screen.
+  /// Start-up reads assets and the database for real, outside fake time.
+  Future<void> pumpApp(WidgetTester tester, Finder until) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const PingganApp(),
+      ),
+    );
+    for (var i = 0; i < 200 && until.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+  }
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  Future<void> closeDb(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  }
+
+  testWidgets('a new user starts on onboarding, with starter foods loaded', (
+    tester,
+  ) async {
+    await pumpApp(tester, find.text('About you'));
+
+    expect(find.text('About you'), findsOneWidget);
+    expect(find.text('Step 1 of 2'), findsOneWidget);
+    final foods = await tester.runAsync(() => db.select(db.foods).get());
+    expect(foods, isNotEmpty);
+
+    await closeDb(tester);
+  });
+
+  testWidgets('after onboarding, Today shows the saved targets', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => db.saveOnboarding(
+        profile: ProfilesCompanion.insert(
+          sex: Sex.male,
+          birthYear: 2002,
+          heightCm: 178,
+          activityLevel: ActivityLevel.onFeetSome,
+          trainingDaysPerWeek: 6,
+          state: 'Selangor',
+          district: 'Petaling',
+        ),
+        goal: GoalsCompanion.insert(
+          type: GoalType.cut,
+          rateKgPerWeek: 0.5,
+          kcalTarget: 2730,
+          proteinG: 160,
+          carbG: 360,
+          fatG: 72,
+          startDate: '2026-11-20',
+        ),
+        weight: BodyMetricsCompanion.insert(date: '2026-11-20', weightKg: 80),
+      ),
+    );
+    await pumpApp(tester, find.text('Cut · −0.5 kg/week'));
+
+    expect(find.text('Today'), findsWidgets);
+    expect(find.text('Cut · −0.5 kg/week'), findsOneWidget);
+    expect(find.text('2,730'), findsOneWidget);
+    expect(find.text('0 / 160 g'), findsOneWidget);
+
+    await closeDb(tester);
   });
 }

@@ -72,6 +72,7 @@ flutter:
   # and the starter food list (built by tool/build_starter_foods.py).
   assets:
     - assets/data/starter_foods.json
+    - assets/data/areas.json
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-SpaceGrotesk.txt
 
