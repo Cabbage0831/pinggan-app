@@ -1,0 +1,390 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/database.dart';
+import '../../data/food_queries.dart';
+import '../../data/queries.dart';
+import '../../domain/nutrition.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+import '../shell/home_shell.dart';
+import 'add_from_label_screen.dart';
+import 'amount_sheet.dart';
+
+enum _Show { all, myFoods, recent, savedMeals }
+
+/// Log food (FR-LOG-1, 2, 5, 7, 11). Used as a tab ([pushed] false) and
+/// as a page opened from Today or Meal detail for one slot.
+class LogFoodScreen extends ConsumerStatefulWidget {
+  const LogFoodScreen({super.key, this.slot, this.pushed = false});
+  final MealSlot? slot;
+  final bool pushed;
+
+  @override
+  ConsumerState<LogFoodScreen> createState() => _LogFoodScreenState();
+}
+
+class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
+  late MealSlot _slot = widget.slot ?? slotForTime(DateTime.now());
+  final _search = TextEditingController();
+  _Show _show = _Show.all;
+  late Future<List<Object>> _results = _load();
+
+  AppDatabase get _db => ref.read(databaseProvider);
+
+  Future<List<Object>> _load() {
+    final q = _search.text;
+    return switch (_show) {
+      _Show.all => _db.searchFoods(q),
+      _Show.myFoods => _db.searchFoods(q, filter: FoodFilter.myFoods),
+      _Show.recent => _db.searchFoods(q, filter: FoodFilter.recent),
+      _Show.savedMeals => _db.savedMealsWithItems(query: q),
+    };
+  }
+
+  void _reload() => setState(() {
+    _results = _load();
+  });
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Confirms what was added, with a shortcut to Today's meal list.
+  void _toast(String message) {
+    final navigator = Navigator.of(context);
+    final tabs = ref.read(homeTabProvider.notifier);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$message. See it in Today\'s meals.'),
+          action: SnackBarAction(
+            label: 'View on Today',
+            onPressed: () {
+              // Close any pages opened over the tabs, then show Today.
+              navigator.popUntil((r) => r.isFirst);
+              tabs.show(HomeTab.today);
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<void> _pickFood(Food food) async {
+    final servings = await _db.servingsFor(food.id);
+    if (!mounted) return;
+    final amount = await showAmountSheet(
+      context,
+      food: food,
+      servings: servings,
+      initialGrams: servings.isNotEmpty && food.source == FoodSource.custom
+          ? servings.first.grams
+          : 100,
+    );
+    if (amount == null) return;
+    await _db.logFood(
+      food: food,
+      day: isoDay(DateTime.now()),
+      slot: _slot,
+      grams: amount.grams,
+      cooked: amount.cooked,
+    );
+    _toast(
+      'Added ${grams(amount.grams)} ${food.name} to ${slotName(_slot).toLowerCase()}',
+    );
+  }
+
+  Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
+    await _db.logSavedMeal(meal, day: isoDay(DateTime.now()), slot: _slot);
+    _toast('Added ${meal.meal.name} to ${slotName(_slot).toLowerCase()}');
+  }
+
+  Future<void> _addFromLabel() async {
+    final food = await Navigator.of(
+      context,
+    ).push<Food>(MaterialPageRoute(builder: (_) => const AddFromLabelScreen()));
+    if (food == null) return;
+    _reload();
+    await _pickFood(food);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+              child: Row(
+                children: [
+                  if (widget.pushed)
+                    const BackButton()
+                  else
+                    const SizedBox(width: 8),
+                  Text('Add to', style: text.titleLarge),
+                  // The meal name shrinks (with …) before anything overflows,
+                  // e.g. "post-workout" or large text settings.
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: PopupMenuButton<MealSlot>(
+                        tooltip: 'Change meal',
+                        initialValue: _slot,
+                        onSelected: (s) => setState(() => _slot = s),
+                        itemBuilder: (_) => [
+                          for (final s in MealSlot.values)
+                            PopupMenuItem(value: s, child: Text(slotName(s))),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  slotName(_slot).toLowerCase(),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.titleLarge?.copyWith(
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_drop_down,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _addFromLabel,
+                    child: const Text('From label'),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  hintText: 'Search foods',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                onChanged: (_) => _reload(),
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                spacing: 8,
+                children: [
+                  for (final (s, label) in const [
+                    (_Show.all, 'All'),
+                    (_Show.myFoods, 'My foods'),
+                    (_Show.recent, 'Recent'),
+                    (_Show.savedMeals, 'Saved meals'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _show == s,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        _show = s;
+                        _reload();
+                      },
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder(
+                future: _results,
+                builder: (context, snap) {
+                  final items = snap.data;
+                  if (items == null) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (items.isEmpty) {
+                    return _Empty(show: _show, onAddFromLabel: _addFromLabel);
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const Divider(),
+                    itemBuilder: (_, i) => switch (items[i]) {
+                      final Food f => _FoodRow(
+                        food: f,
+                        onTap: () => _pickFood(f),
+                      ),
+                      final SavedMealWithItems m => _SavedMealRow(
+                        meal: m,
+                        onTap: () => _pickSavedMeal(m),
+                      ),
+                      _ => const SizedBox.shrink(),
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FoodRow extends StatelessWidget {
+  const _FoodRow({required this.food, required this.onTap});
+  final Food food;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final mine = food.source == FoodSource.custom;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(food.name, style: text.titleSmall),
+                    const SizedBox(height: 2),
+                    Row(
+                      spacing: 6,
+                      children: [
+                        if (mine)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'My food',
+                              style: text.labelSmall?.copyWith(
+                                color: AppColors.primarySoftText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        Flexible(
+                          child: Text(
+                            [
+                              if (food.brand != null) food.brand!,
+                              '${food.kcal100g.round()} kcal per 100 g',
+                            ].join(' · '),
+                            style: text.bodySmall,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.add_circle_outline, color: AppColors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedMealRow extends StatelessWidget {
+  const _SavedMealRow({required this.meal, required this.onTap});
+  final SavedMealWithItems meal;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final n = meal.items.length;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(meal.meal.name, style: text.titleSmall),
+                  Text(
+                    '$n item${n == 1 ? '' : 's'} · tap to add all',
+                    style: text.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.playlist_add, color: AppColors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.show, required this.onAddFromLabel});
+  final _Show show;
+  final VoidCallback onAddFromLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (title, body) = switch (show) {
+      _Show.savedMeals => (
+        'No saved meals yet',
+        'Open a meal on Today and tap "Save as a meal".',
+      ),
+      _Show.recent => ('Nothing logged yet', 'Foods you log show up here.'),
+      _ => ('No match', 'Packaged food? Copy its nutrition label.'),
+    };
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        spacing: 8,
+        children: [
+          Text(title, style: text.titleSmall),
+          Text(body, style: text.bodySmall, textAlign: TextAlign.center),
+          if (show == _Show.all || show == _Show.myFoods)
+            OutlinedButton(
+              onPressed: onAddFromLabel,
+              child: const Text('Add from label'),
+            ),
+        ],
+      ),
+    );
+  }
+}

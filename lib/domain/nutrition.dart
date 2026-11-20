@@ -1,0 +1,158 @@
+import '../data/database.dart';
+
+/// Energy in one kilocalorie, for labels that print kJ only.
+const kjPerKcal = 4.184;
+
+class Macros {
+  const Macros({
+    required this.kcal,
+    required this.proteinG,
+    required this.carbG,
+    required this.fatG,
+  });
+
+  static const zero = Macros(kcal: 0, proteinG: 0, carbG: 0, fatG: 0);
+
+  final double kcal;
+  final double proteinG;
+  final double carbG;
+  final double fatG;
+
+  Macros operator +(Macros o) => Macros(
+    kcal: kcal + o.kcal,
+    proteinG: proteinG + o.proteinG,
+    carbG: carbG + o.carbG,
+    fatG: fatG + o.fatG,
+  );
+
+  Macros scaled(double factor) => Macros(
+    kcal: kcal * factor,
+    proteinG: proteinG * factor,
+    carbG: carbG * factor,
+    fatG: fatG * factor,
+  );
+
+  @override
+  String toString() => 'Macros($kcal kcal, P$proteinG C$carbG F$fatG)';
+}
+
+/// Raw-weight equivalent of what was weighed (FR-LOG-4). Foods store raw
+/// values; a cooked weight is divided by the food's cooked-yield factor.
+/// Foods without a factor are taken as weighed.
+double rawGrams({
+  required double grams,
+  required bool cooked,
+  double? cookedYieldFactor,
+}) => cooked && cookedYieldFactor != null ? grams / cookedYieldFactor : grams;
+
+/// Calories and macros for [grams] of [food] (FR-LOG-3).
+Macros macrosFor(Food food, {required double grams, bool cooked = false}) {
+  final raw = rawGrams(
+    grams: grams,
+    cooked: cooked,
+    cookedYieldFactor: food.cookedYieldFactor,
+  );
+  return Macros(
+    kcal: food.kcal100g,
+    proteinG: food.protein100g,
+    carbG: food.carb100g,
+    fatG: food.fat100g,
+  ).scaled(raw / 100);
+}
+
+/// Totals for a list of logged entries (their saved snapshots).
+Macros totalOf(Iterable<MealEntry> entries) => entries.fold(
+  Macros.zero,
+  (sum, e) =>
+      sum +
+      Macros(kcal: e.kcal, proteinG: e.proteinG, carbG: e.carbG, fatG: e.fatG),
+);
+
+/// Which column of a nutrition label was copied (FR-LOG-10).
+enum LabelBasis { per100g, perServing }
+
+/// Values as printed on a label, in the column the user copied.
+class LabelValues {
+  const LabelValues({
+    required this.energy,
+    required this.energyInKj,
+    required this.proteinG,
+    required this.carbG,
+    required this.fatG,
+    this.sugarG,
+    this.fibreG,
+    this.sodiumMg,
+  });
+
+  final double energy;
+  final bool energyInKj;
+  final double proteinG;
+  final double carbG;
+  final double fatG;
+  final double? sugarG;
+  final double? fibreG;
+  final double? sodiumMg;
+}
+
+/// Label values converted to per 100 g, as foods are stored.
+class Per100g {
+  const Per100g({
+    required this.kcal,
+    required this.proteinG,
+    required this.carbG,
+    required this.fatG,
+    this.sugarG,
+    this.fibreG,
+    this.sodiumMg,
+  });
+
+  final double kcal;
+  final double proteinG;
+  final double carbG;
+  final double fatG;
+  final double? sugarG;
+  final double? fibreG;
+  final double? sodiumMg;
+}
+
+/// Converts a label column to per 100 g. [servingGrams] is required when
+/// [basis] is per serving.
+Per100g labelToPer100g(
+  LabelValues v, {
+  required LabelBasis basis,
+  double? servingGrams,
+}) {
+  if (basis == LabelBasis.perServing &&
+      (servingGrams == null || servingGrams <= 0)) {
+    throw ArgumentError.value(
+      servingGrams,
+      'servingGrams',
+      'needed for a per-serving label',
+    );
+  }
+  final f = basis == LabelBasis.per100g ? 1.0 : 100 / servingGrams!;
+  double? opt(double? x) => x == null ? null : x * f;
+  final kcal = v.energyInKj ? v.energy / kjPerKcal : v.energy;
+  return Per100g(
+    kcal: kcal * f,
+    proteinG: v.proteinG * f,
+    carbG: v.carbG * f,
+    fatG: v.fatG * f,
+    sugarG: opt(v.sugarG),
+    fibreG: opt(v.fibreG),
+    sodiumMg: opt(v.sodiumMg),
+  );
+}
+
+/// RM per 100 g from a pack size and the price paid.
+double pricePer100g({required double packGrams, required double priceRm}) =>
+    priceRm / packGrams * 100;
+
+/// Meal slot to suggest from the time of day.
+MealSlot slotForTime(DateTime t) {
+  final h = t.hour + t.minute / 60;
+  if (h < 11) return MealSlot.breakfast;
+  if (h < 15) return MealSlot.lunch;
+  if (h < 18) return MealSlot.snack;
+  return MealSlot.dinner;
+}

@@ -1,19 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
+import '../log_food/log_food_screen.dart';
 import '../today/today_screen.dart';
+
+/// The selected bottom tab, so other screens can switch it
+/// (e.g. "View on Today" after logging food).
+class HomeTab extends Notifier<int> {
+  static const today = 0;
+
+  @override
+  int build() => today;
+
+  void show(int tab) => state = tab;
+}
+
+final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
 /// The five tabs from the designs. Tabs not built yet say which build
 /// item brings them.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int _tab = 0;
 
   static const _tabs = [
     (icon: Icons.track_changes, label: 'Today'),
@@ -24,13 +32,14 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tab = ref.watch(homeTabProvider);
     return Scaffold(
       body: IndexedStack(
-        index: _tab,
+        index: tab,
         children: const [
           TodayScreen(),
-          _NotBuiltYet(title: 'Log food', when: 'build item 3'),
+          LogFoodScreen(),
           _NotBuiltYet(title: 'Workout', when: 'build item 6'),
           _NotBuiltYet(title: 'Progress', when: 'build item 7'),
           _NotBuiltYet(title: 'Settings', when: 'build item 8'),
@@ -41,8 +50,8 @@ class _HomeShellState extends State<HomeShell> {
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
+          selectedIndex: tab,
+          onDestinationSelected: ref.read(homeTabProvider.notifier).show,
           destinations: [
             for (final t in _tabs)
               NavigationDestination(icon: Icon(t.icon), label: t.label),

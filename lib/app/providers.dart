@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/database.dart';
+import '../data/food_queries.dart';
 import '../data/queries.dart';
 import '../data/seed/areas.dart';
 import '../data/seed/bundled_foods.dart';
@@ -28,3 +29,8 @@ final latestWeightProvider = StreamProvider<BodyMetric?>(
 );
 
 final areasProvider = FutureProvider<List<StateAreas>>((ref) => loadAreas());
+
+/// A day's logged entries, keyed by 'YYYY-MM-DD'.
+final entriesForDayProvider = StreamProvider.family<List<MealEntry>, String>(
+  (ref, day) => ref.watch(databaseProvider).watchEntriesForDay(day),
+);

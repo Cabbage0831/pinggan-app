@@ -22,6 +22,23 @@ String goalLabel(GoalType type, double rateKgPerWeek) {
 
 String _trim(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
 
+String slotName(MealSlot slot) => switch (slot) {
+  MealSlot.breakfast => 'Breakfast',
+  MealSlot.lunch => 'Lunch',
+  MealSlot.dinner => 'Dinner',
+  MealSlot.snack => 'Snack',
+  MealSlot.preWorkout => 'Pre-workout',
+  MealSlot.postWorkout => 'Post-workout',
+};
+
+/// Grams shown to 0.1 g under 10 g, else whole (NFR-ACC-2 rounding).
+String grams(num g) => g < 10 && g != g.roundToDouble()
+    ? '${g.toStringAsFixed(1)} g'
+    : '${g.round()} g';
+
+/// Whole kilocalories with thousands separators.
+String kcal(num k) => '${groupDigits(k.round())} kcal';
+
 /// White rounded card with the design's border and padding.
 class SectionCard extends StatelessWidget {
   const SectionCard({

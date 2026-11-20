@@ -1,0 +1,176 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/food_queries.dart';
+import 'package:pinggan_app/data/seed/bundled_foods.dart';
+import 'package:pinggan_app/domain/nutrition.dart';
+
+void main() {
+  late AppDatabase db;
+  const day = '2026-11-20';
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    final data = jsonDecode(
+      File('assets/data/starter_foods.json').readAsStringSync(),
+    );
+    await importBundledFoods(db, data as Map<String, dynamic>);
+  });
+  tearDown(() => db.close());
+
+  Future<Food> labelFood(String name) => db.addLabelFood(
+    name: name,
+    values: const Per100g(kcal: 148, proteinG: 24, carbG: 2, fatG: 5),
+  );
+
+  group('search', () {
+    test('finds foods by part of the name, ignoring case', () async {
+      final hits = await db.searchFoods('CHICKEN');
+      expect(hits.map((f) => f.name), contains('Chicken breast, skinless'));
+    });
+
+    test('the user\'s own foods come first (FR-LOG-11)', () async {
+      await labelFood('Marinated chicken breast');
+      final hits = await db.searchFoods('chicken');
+      expect(hits.first.name, 'Marinated chicken breast');
+      expect(hits.length, greaterThan(1));
+    });
+
+    test('My foods shows only the user\'s own foods', () async {
+      await labelFood('Granola');
+      final mine = await db.searchFoods('', filter: FoodFilter.myFoods);
+      expect(mine.map((f) => f.name), ['Granola']);
+    });
+
+    test('also matches on brand', () async {
+      await db.addLabelFood(
+        name: 'Wholemeal bread',
+        brand: 'Bakery Co',
+        values: const Per100g(
+          kcal: 253,
+          proteinG: 10.9,
+          carbG: 42.2,
+          fatG: 4.1,
+        ),
+      );
+      expect((await db.searchFoods('bakery')).single.brand, 'Bakery Co');
+    });
+
+    test('% and _ in a search are plain characters, not wildcards', () async {
+      expect((await db.searchFoods('%')).map((f) => f.name), [
+        'Minced beef (85% lean)',
+      ]);
+      expect(await db.searchFoods('_'), isEmpty);
+    });
+  });
+
+  group('logging', () {
+    Future<Food> breast() async => (await db.foodById('usda:171077'))!;
+
+    test('logs a food with its nutrition saved on the entry', () async {
+      await db.logFood(
+        food: await breast(),
+        day: day,
+        slot: MealSlot.dinner,
+        grams: 200,
+      );
+      final entry = (await db.watchEntriesForDay(day).first).single;
+      expect(entry.kcal, closeTo(240, 1e-6));
+      expect(entry.proteinG, closeTo(45, 1e-6));
+      expect(entry.name, 'Chicken breast, skinless');
+    });
+
+    test('cooked weight is logged through the yield factor', () async {
+      await db.logFood(
+        food: await breast(),
+        day: day,
+        slot: MealSlot.dinner,
+        grams: 145,
+        cooked: true,
+      );
+      final entry = (await db.watchEntriesForDay(day).first).single;
+      expect(entry.isCooked, isTrue);
+      expect(entry.kcal, closeTo(240, 0.2));
+    });
+
+    test('edit, duplicate and delete (FR-LOG-8)', () async {
+      await db.logFood(
+        food: await breast(),
+        day: day,
+        slot: MealSlot.lunch,
+        grams: 100,
+      );
+      var entry = (await db.watchEntriesForDay(day).first).single;
+
+      await db.updateEntryAmount(entry, grams: 300, cooked: false);
+      entry = (await db.watchEntriesForDay(day).first).single;
+      expect(entry.kcal, closeTo(360, 1e-6));
+
+      await db.duplicateEntry(entry);
+      expect(await db.watchEntriesForDay(day).first, hasLength(2));
+
+      await db.deleteEntries([entry.id]);
+      final left = await db.watchEntriesForDay(day).first;
+      expect(left, hasLength(1));
+      expect(left.single.id, isNot(entry.id));
+    });
+
+    test('recent foods are newest first, without repeats', () async {
+      final egg = (await db.foodById('usda:171287'))!;
+      await db.logFood(
+        food: await breast(),
+        day: day,
+        slot: MealSlot.lunch,
+        grams: 100,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await db.logFood(food: egg, day: day, slot: MealSlot.lunch, grams: 50);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await db.logFood(food: egg, day: day, slot: MealSlot.dinner, grams: 50);
+
+      final recent = await db.searchFoods('', filter: FoodFilter.recent);
+      expect(recent.map((f) => f.id), ['usda:171287', 'usda:171077']);
+    });
+  });
+
+  test('saved meals re-log all their items (FR-LOG-7)', () async {
+    final egg = (await db.foodById('usda:171287'))!;
+    final oats = (await db.foodById('usda:173904'))!;
+    await db.logFood(food: egg, day: day, slot: MealSlot.breakfast, grams: 150);
+    await db.logFood(food: oats, day: day, slot: MealSlot.breakfast, grams: 60);
+    await db.saveAsMeal(
+      'Usual breakfast',
+      await db.watchEntriesForDay(day).first,
+    );
+
+    final saved = (await db.savedMealsWithItems()).single;
+    expect(saved.meal.name, 'Usual breakfast');
+    expect(saved.items, hasLength(2));
+
+    await db.logSavedMeal(saved, day: '2026-11-21', slot: MealSlot.breakfast);
+    final next = await db.watchEntriesForDay('2026-11-21').first;
+    expect(next, hasLength(2));
+    expect(next.every((e) => e.inputMethod == InputMethod.savedMeal), isTrue);
+  });
+
+  test('a label food keeps its serving and price (FR-LOG-10)', () async {
+    final food = await db.addLabelFood(
+      name: 'Wholemeal bread',
+      values: const Per100g(kcal: 253, proteinG: 10.9, carbG: 42.2, fatG: 4.1),
+      servingName: '1 slice',
+      servingGrams: 32,
+      packGrams: 400,
+      priceRm: 4.20,
+    );
+    expect(food.source, FoodSource.custom);
+    expect((await db.servingsFor(food.id)).single.grams, 32);
+    final price = (await db.priceOverrideFor(food.id))!;
+    expect(
+      pricePer100g(packGrams: price.unitGrams, priceRm: price.priceRm),
+      closeTo(1.05, 1e-9),
+    );
+  });
+}
