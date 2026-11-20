@@ -13,6 +13,9 @@ import 'common.dart';
 class Foods extends Table with SyncColumns {
   TextColumn get id => text().clientDefault(newId)();
   TextColumn get name => text().withLength(min: 1, max: 120)();
+
+  /// Maker of a packaged food, e.g. "Gardenia" (FR-LOG-10).
+  TextColumn get brand => text().nullable().withLength(max: 60)();
   TextColumn get source => textEnum<FoodSource>()();
   TextColumn get kind => textEnum<FoodKind>()();
 
@@ -21,6 +24,16 @@ class Foods extends Table with SyncColumns {
       real().check(protein100g.isBetweenValues(0, 100))();
   RealColumn get carb100g => real().check(carb100g.isBetweenValues(0, 100))();
   RealColumn get fat100g => real().check(fat100g.isBetweenValues(0, 100))();
+
+  // Optional extras printed on nutrition labels (FR-LOG-10).
+  RealColumn get sugar100g =>
+      real().nullable().check(sugar100g.isBetweenValues(0, 100))();
+  RealColumn get fibre100g =>
+      real().nullable().check(fibre100g.isBetweenValues(0, 100))();
+
+  /// Milligrams per 100 g (labels print sodium in mg).
+  RealColumn get sodiumMg100g =>
+      real().nullable().check(sodiumMg100g.isBetweenValues(0, 100000))();
 
   /// Share of the bought weight that is eaten (bones, shells, peel).
   RealColumn get ediblePortionPct => real()

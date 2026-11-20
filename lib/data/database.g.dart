@@ -2401,6 +2401,16 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  @override
+  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
+    'brand',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 60),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<FoodSource, String> source =
       GeneratedColumn<String>(
@@ -2467,6 +2477,42 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sugar100gMeta = const VerificationMeta(
+    'sugar100g',
+  );
+  @override
+  late final GeneratedColumn<double> sugar100g = GeneratedColumn<double>(
+    'sugar100g',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(sugar100g).isBetweenValues(0, 100),
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fibre100gMeta = const VerificationMeta(
+    'fibre100g',
+  );
+  @override
+  late final GeneratedColumn<double> fibre100g = GeneratedColumn<double>(
+    'fibre100g',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(fibre100g).isBetweenValues(0, 100),
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sodiumMg100gMeta = const VerificationMeta(
+    'sodiumMg100g',
+  );
+  @override
+  late final GeneratedColumn<double> sodiumMg100g = GeneratedColumn<double>(
+    'sodium_mg100g',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(sodiumMg100g).isBetweenValues(0, 100000),
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _ediblePortionPctMeta = const VerificationMeta(
     'ediblePortionPct',
   );
@@ -2513,12 +2559,16 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     deleted,
     id,
     name,
+    brand,
     source,
     kind,
     kcal100g,
     protein100g,
     carb100g,
     fat100g,
+    sugar100g,
+    fibre100g,
+    sodiumMg100g,
     ediblePortionPct,
     cookedYieldFactor,
     densityGPerMl,
@@ -2558,6 +2608,12 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('brand')) {
+      context.handle(
+        _brandMeta,
+        brand.isAcceptableOrUnknown(data['brand']!, _brandMeta),
+      );
+    }
     if (data.containsKey('kcal100g')) {
       context.handle(
         _kcal100gMeta,
@@ -2592,6 +2648,27 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
       );
     } else if (isInserting) {
       context.missing(_fat100gMeta);
+    }
+    if (data.containsKey('sugar100g')) {
+      context.handle(
+        _sugar100gMeta,
+        sugar100g.isAcceptableOrUnknown(data['sugar100g']!, _sugar100gMeta),
+      );
+    }
+    if (data.containsKey('fibre100g')) {
+      context.handle(
+        _fibre100gMeta,
+        fibre100g.isAcceptableOrUnknown(data['fibre100g']!, _fibre100gMeta),
+      );
+    }
+    if (data.containsKey('sodium_mg100g')) {
+      context.handle(
+        _sodiumMg100gMeta,
+        sodiumMg100g.isAcceptableOrUnknown(
+          data['sodium_mg100g']!,
+          _sodiumMg100gMeta,
+        ),
+      );
     }
     if (data.containsKey('edible_portion_pct')) {
       context.handle(
@@ -2645,6 +2722,10 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      brand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand'],
+      ),
       source: $FoodsTable.$convertersource.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -2673,6 +2754,18 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
         DriftSqlType.double,
         data['${effectivePrefix}fat100g'],
       )!,
+      sugar100g: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sugar100g'],
+      ),
+      fibre100g: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fibre100g'],
+      ),
+      sodiumMg100g: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sodium_mg100g'],
+      ),
       ediblePortionPct: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}edible_portion_pct'],
@@ -2704,12 +2797,20 @@ class Food extends DataClass implements Insertable<Food> {
   final bool deleted;
   final String id;
   final String name;
+
+  /// Maker of a packaged food, e.g. "Gardenia" (FR-LOG-10).
+  final String? brand;
   final FoodSource source;
   final FoodKind kind;
   final double kcal100g;
   final double protein100g;
   final double carb100g;
   final double fat100g;
+  final double? sugar100g;
+  final double? fibre100g;
+
+  /// Milligrams per 100 g (labels print sodium in mg).
+  final double? sodiumMg100g;
 
   /// Share of the bought weight that is eaten (bones, shells, peel).
   final double ediblePortionPct;
@@ -2724,12 +2825,16 @@ class Food extends DataClass implements Insertable<Food> {
     required this.deleted,
     required this.id,
     required this.name,
+    this.brand,
     required this.source,
     required this.kind,
     required this.kcal100g,
     required this.protein100g,
     required this.carb100g,
     required this.fat100g,
+    this.sugar100g,
+    this.fibre100g,
+    this.sodiumMg100g,
     required this.ediblePortionPct,
     this.cookedYieldFactor,
     this.densityGPerMl,
@@ -2741,6 +2846,9 @@ class Food extends DataClass implements Insertable<Food> {
     map['deleted'] = Variable<bool>(deleted);
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
+    if (!nullToAbsent || brand != null) {
+      map['brand'] = Variable<String>(brand);
+    }
     {
       map['source'] = Variable<String>(
         $FoodsTable.$convertersource.toSql(source),
@@ -2753,6 +2861,15 @@ class Food extends DataClass implements Insertable<Food> {
     map['protein100g'] = Variable<double>(protein100g);
     map['carb100g'] = Variable<double>(carb100g);
     map['fat100g'] = Variable<double>(fat100g);
+    if (!nullToAbsent || sugar100g != null) {
+      map['sugar100g'] = Variable<double>(sugar100g);
+    }
+    if (!nullToAbsent || fibre100g != null) {
+      map['fibre100g'] = Variable<double>(fibre100g);
+    }
+    if (!nullToAbsent || sodiumMg100g != null) {
+      map['sodium_mg100g'] = Variable<double>(sodiumMg100g);
+    }
     map['edible_portion_pct'] = Variable<double>(ediblePortionPct);
     if (!nullToAbsent || cookedYieldFactor != null) {
       map['cooked_yield_factor'] = Variable<double>(cookedYieldFactor);
@@ -2769,12 +2886,24 @@ class Food extends DataClass implements Insertable<Food> {
       deleted: Value(deleted),
       id: Value(id),
       name: Value(name),
+      brand: brand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brand),
       source: Value(source),
       kind: Value(kind),
       kcal100g: Value(kcal100g),
       protein100g: Value(protein100g),
       carb100g: Value(carb100g),
       fat100g: Value(fat100g),
+      sugar100g: sugar100g == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sugar100g),
+      fibre100g: fibre100g == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fibre100g),
+      sodiumMg100g: sodiumMg100g == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sodiumMg100g),
       ediblePortionPct: Value(ediblePortionPct),
       cookedYieldFactor: cookedYieldFactor == null && nullToAbsent
           ? const Value.absent()
@@ -2795,6 +2924,7 @@ class Food extends DataClass implements Insertable<Food> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      brand: serializer.fromJson<String?>(json['brand']),
       source: $FoodsTable.$convertersource.fromJson(
         serializer.fromJson<String>(json['source']),
       ),
@@ -2805,6 +2935,9 @@ class Food extends DataClass implements Insertable<Food> {
       protein100g: serializer.fromJson<double>(json['protein100g']),
       carb100g: serializer.fromJson<double>(json['carb100g']),
       fat100g: serializer.fromJson<double>(json['fat100g']),
+      sugar100g: serializer.fromJson<double?>(json['sugar100g']),
+      fibre100g: serializer.fromJson<double?>(json['fibre100g']),
+      sodiumMg100g: serializer.fromJson<double?>(json['sodiumMg100g']),
       ediblePortionPct: serializer.fromJson<double>(json['ediblePortionPct']),
       cookedYieldFactor: serializer.fromJson<double?>(
         json['cookedYieldFactor'],
@@ -2820,6 +2953,7 @@ class Food extends DataClass implements Insertable<Food> {
       'deleted': serializer.toJson<bool>(deleted),
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
+      'brand': serializer.toJson<String?>(brand),
       'source': serializer.toJson<String>(
         $FoodsTable.$convertersource.toJson(source),
       ),
@@ -2830,6 +2964,9 @@ class Food extends DataClass implements Insertable<Food> {
       'protein100g': serializer.toJson<double>(protein100g),
       'carb100g': serializer.toJson<double>(carb100g),
       'fat100g': serializer.toJson<double>(fat100g),
+      'sugar100g': serializer.toJson<double?>(sugar100g),
+      'fibre100g': serializer.toJson<double?>(fibre100g),
+      'sodiumMg100g': serializer.toJson<double?>(sodiumMg100g),
       'ediblePortionPct': serializer.toJson<double>(ediblePortionPct),
       'cookedYieldFactor': serializer.toJson<double?>(cookedYieldFactor),
       'densityGPerMl': serializer.toJson<double?>(densityGPerMl),
@@ -2841,12 +2978,16 @@ class Food extends DataClass implements Insertable<Food> {
     bool? deleted,
     String? id,
     String? name,
+    Value<String?> brand = const Value.absent(),
     FoodSource? source,
     FoodKind? kind,
     double? kcal100g,
     double? protein100g,
     double? carb100g,
     double? fat100g,
+    Value<double?> sugar100g = const Value.absent(),
+    Value<double?> fibre100g = const Value.absent(),
+    Value<double?> sodiumMg100g = const Value.absent(),
     double? ediblePortionPct,
     Value<double?> cookedYieldFactor = const Value.absent(),
     Value<double?> densityGPerMl = const Value.absent(),
@@ -2855,12 +2996,16 @@ class Food extends DataClass implements Insertable<Food> {
     deleted: deleted ?? this.deleted,
     id: id ?? this.id,
     name: name ?? this.name,
+    brand: brand.present ? brand.value : this.brand,
     source: source ?? this.source,
     kind: kind ?? this.kind,
     kcal100g: kcal100g ?? this.kcal100g,
     protein100g: protein100g ?? this.protein100g,
     carb100g: carb100g ?? this.carb100g,
     fat100g: fat100g ?? this.fat100g,
+    sugar100g: sugar100g.present ? sugar100g.value : this.sugar100g,
+    fibre100g: fibre100g.present ? fibre100g.value : this.fibre100g,
+    sodiumMg100g: sodiumMg100g.present ? sodiumMg100g.value : this.sodiumMg100g,
     ediblePortionPct: ediblePortionPct ?? this.ediblePortionPct,
     cookedYieldFactor: cookedYieldFactor.present
         ? cookedYieldFactor.value
@@ -2875,6 +3020,7 @@ class Food extends DataClass implements Insertable<Food> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      brand: data.brand.present ? data.brand.value : this.brand,
       source: data.source.present ? data.source.value : this.source,
       kind: data.kind.present ? data.kind.value : this.kind,
       kcal100g: data.kcal100g.present ? data.kcal100g.value : this.kcal100g,
@@ -2883,6 +3029,11 @@ class Food extends DataClass implements Insertable<Food> {
           : this.protein100g,
       carb100g: data.carb100g.present ? data.carb100g.value : this.carb100g,
       fat100g: data.fat100g.present ? data.fat100g.value : this.fat100g,
+      sugar100g: data.sugar100g.present ? data.sugar100g.value : this.sugar100g,
+      fibre100g: data.fibre100g.present ? data.fibre100g.value : this.fibre100g,
+      sodiumMg100g: data.sodiumMg100g.present
+          ? data.sodiumMg100g.value
+          : this.sodiumMg100g,
       ediblePortionPct: data.ediblePortionPct.present
           ? data.ediblePortionPct.value
           : this.ediblePortionPct,
@@ -2902,12 +3053,16 @@ class Food extends DataClass implements Insertable<Food> {
           ..write('deleted: $deleted, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('brand: $brand, ')
           ..write('source: $source, ')
           ..write('kind: $kind, ')
           ..write('kcal100g: $kcal100g, ')
           ..write('protein100g: $protein100g, ')
           ..write('carb100g: $carb100g, ')
           ..write('fat100g: $fat100g, ')
+          ..write('sugar100g: $sugar100g, ')
+          ..write('fibre100g: $fibre100g, ')
+          ..write('sodiumMg100g: $sodiumMg100g, ')
           ..write('ediblePortionPct: $ediblePortionPct, ')
           ..write('cookedYieldFactor: $cookedYieldFactor, ')
           ..write('densityGPerMl: $densityGPerMl')
@@ -2921,12 +3076,16 @@ class Food extends DataClass implements Insertable<Food> {
     deleted,
     id,
     name,
+    brand,
     source,
     kind,
     kcal100g,
     protein100g,
     carb100g,
     fat100g,
+    sugar100g,
+    fibre100g,
+    sodiumMg100g,
     ediblePortionPct,
     cookedYieldFactor,
     densityGPerMl,
@@ -2939,12 +3098,16 @@ class Food extends DataClass implements Insertable<Food> {
           other.deleted == this.deleted &&
           other.id == this.id &&
           other.name == this.name &&
+          other.brand == this.brand &&
           other.source == this.source &&
           other.kind == this.kind &&
           other.kcal100g == this.kcal100g &&
           other.protein100g == this.protein100g &&
           other.carb100g == this.carb100g &&
           other.fat100g == this.fat100g &&
+          other.sugar100g == this.sugar100g &&
+          other.fibre100g == this.fibre100g &&
+          other.sodiumMg100g == this.sodiumMg100g &&
           other.ediblePortionPct == this.ediblePortionPct &&
           other.cookedYieldFactor == this.cookedYieldFactor &&
           other.densityGPerMl == this.densityGPerMl);
@@ -2955,12 +3118,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
   final Value<bool> deleted;
   final Value<String> id;
   final Value<String> name;
+  final Value<String?> brand;
   final Value<FoodSource> source;
   final Value<FoodKind> kind;
   final Value<double> kcal100g;
   final Value<double> protein100g;
   final Value<double> carb100g;
   final Value<double> fat100g;
+  final Value<double?> sugar100g;
+  final Value<double?> fibre100g;
+  final Value<double?> sodiumMg100g;
   final Value<double> ediblePortionPct;
   final Value<double?> cookedYieldFactor;
   final Value<double?> densityGPerMl;
@@ -2970,12 +3137,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     this.deleted = const Value.absent(),
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.brand = const Value.absent(),
     this.source = const Value.absent(),
     this.kind = const Value.absent(),
     this.kcal100g = const Value.absent(),
     this.protein100g = const Value.absent(),
     this.carb100g = const Value.absent(),
     this.fat100g = const Value.absent(),
+    this.sugar100g = const Value.absent(),
+    this.fibre100g = const Value.absent(),
+    this.sodiumMg100g = const Value.absent(),
     this.ediblePortionPct = const Value.absent(),
     this.cookedYieldFactor = const Value.absent(),
     this.densityGPerMl = const Value.absent(),
@@ -2986,12 +3157,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     this.deleted = const Value.absent(),
     this.id = const Value.absent(),
     required String name,
+    this.brand = const Value.absent(),
     required FoodSource source,
     required FoodKind kind,
     required double kcal100g,
     required double protein100g,
     required double carb100g,
     required double fat100g,
+    this.sugar100g = const Value.absent(),
+    this.fibre100g = const Value.absent(),
+    this.sodiumMg100g = const Value.absent(),
     this.ediblePortionPct = const Value.absent(),
     this.cookedYieldFactor = const Value.absent(),
     this.densityGPerMl = const Value.absent(),
@@ -3008,12 +3183,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     Expression<bool>? deleted,
     Expression<String>? id,
     Expression<String>? name,
+    Expression<String>? brand,
     Expression<String>? source,
     Expression<String>? kind,
     Expression<double>? kcal100g,
     Expression<double>? protein100g,
     Expression<double>? carb100g,
     Expression<double>? fat100g,
+    Expression<double>? sugar100g,
+    Expression<double>? fibre100g,
+    Expression<double>? sodiumMg100g,
     Expression<double>? ediblePortionPct,
     Expression<double>? cookedYieldFactor,
     Expression<double>? densityGPerMl,
@@ -3024,12 +3203,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
       if (deleted != null) 'deleted': deleted,
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (brand != null) 'brand': brand,
       if (source != null) 'source': source,
       if (kind != null) 'kind': kind,
       if (kcal100g != null) 'kcal100g': kcal100g,
       if (protein100g != null) 'protein100g': protein100g,
       if (carb100g != null) 'carb100g': carb100g,
       if (fat100g != null) 'fat100g': fat100g,
+      if (sugar100g != null) 'sugar100g': sugar100g,
+      if (fibre100g != null) 'fibre100g': fibre100g,
+      if (sodiumMg100g != null) 'sodium_mg100g': sodiumMg100g,
       if (ediblePortionPct != null) 'edible_portion_pct': ediblePortionPct,
       if (cookedYieldFactor != null) 'cooked_yield_factor': cookedYieldFactor,
       if (densityGPerMl != null) 'density_g_per_ml': densityGPerMl,
@@ -3042,12 +3225,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     Value<bool>? deleted,
     Value<String>? id,
     Value<String>? name,
+    Value<String?>? brand,
     Value<FoodSource>? source,
     Value<FoodKind>? kind,
     Value<double>? kcal100g,
     Value<double>? protein100g,
     Value<double>? carb100g,
     Value<double>? fat100g,
+    Value<double?>? sugar100g,
+    Value<double?>? fibre100g,
+    Value<double?>? sodiumMg100g,
     Value<double>? ediblePortionPct,
     Value<double?>? cookedYieldFactor,
     Value<double?>? densityGPerMl,
@@ -3058,12 +3245,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
       deleted: deleted ?? this.deleted,
       id: id ?? this.id,
       name: name ?? this.name,
+      brand: brand ?? this.brand,
       source: source ?? this.source,
       kind: kind ?? this.kind,
       kcal100g: kcal100g ?? this.kcal100g,
       protein100g: protein100g ?? this.protein100g,
       carb100g: carb100g ?? this.carb100g,
       fat100g: fat100g ?? this.fat100g,
+      sugar100g: sugar100g ?? this.sugar100g,
+      fibre100g: fibre100g ?? this.fibre100g,
+      sodiumMg100g: sodiumMg100g ?? this.sodiumMg100g,
       ediblePortionPct: ediblePortionPct ?? this.ediblePortionPct,
       cookedYieldFactor: cookedYieldFactor ?? this.cookedYieldFactor,
       densityGPerMl: densityGPerMl ?? this.densityGPerMl,
@@ -3085,6 +3276,9 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (brand.present) {
+      map['brand'] = Variable<String>(brand.value);
     }
     if (source.present) {
       map['source'] = Variable<String>(
@@ -3108,6 +3302,15 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     if (fat100g.present) {
       map['fat100g'] = Variable<double>(fat100g.value);
     }
+    if (sugar100g.present) {
+      map['sugar100g'] = Variable<double>(sugar100g.value);
+    }
+    if (fibre100g.present) {
+      map['fibre100g'] = Variable<double>(fibre100g.value);
+    }
+    if (sodiumMg100g.present) {
+      map['sodium_mg100g'] = Variable<double>(sodiumMg100g.value);
+    }
     if (ediblePortionPct.present) {
       map['edible_portion_pct'] = Variable<double>(ediblePortionPct.value);
     }
@@ -3130,12 +3333,16 @@ class FoodsCompanion extends UpdateCompanion<Food> {
           ..write('deleted: $deleted, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('brand: $brand, ')
           ..write('source: $source, ')
           ..write('kind: $kind, ')
           ..write('kcal100g: $kcal100g, ')
           ..write('protein100g: $protein100g, ')
           ..write('carb100g: $carb100g, ')
           ..write('fat100g: $fat100g, ')
+          ..write('sugar100g: $sugar100g, ')
+          ..write('fibre100g: $fibre100g, ')
+          ..write('sodiumMg100g: $sodiumMg100g, ')
           ..write('ediblePortionPct: $ediblePortionPct, ')
           ..write('cookedYieldFactor: $cookedYieldFactor, ')
           ..write('densityGPerMl: $densityGPerMl, ')
@@ -14353,12 +14560,16 @@ typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
   Value<bool> deleted,
   Value<String> id,
   required String name,
+  Value<String?> brand,
   required FoodSource source,
   required FoodKind kind,
   required double kcal100g,
   required double protein100g,
   required double carb100g,
   required double fat100g,
+  Value<double?> sugar100g,
+  Value<double?> fibre100g,
+  Value<double?> sodiumMg100g,
   Value<double> ediblePortionPct,
   Value<double?> cookedYieldFactor,
   Value<double?> densityGPerMl,
@@ -14369,12 +14580,16 @@ typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
   Value<bool> deleted,
   Value<String> id,
   Value<String> name,
+  Value<String?> brand,
   Value<FoodSource> source,
   Value<FoodKind> kind,
   Value<double> kcal100g,
   Value<double> protein100g,
   Value<double> carb100g,
   Value<double> fat100g,
+  Value<double?> sugar100g,
+  Value<double?> fibre100g,
+  Value<double?> sodiumMg100g,
   Value<double> ediblePortionPct,
   Value<double?> cookedYieldFactor,
   Value<double?> densityGPerMl,
@@ -14540,6 +14755,11 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get brand => $composableBuilder(
+    column: $table.brand,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnWithTypeConverterFilters<FoodSource, FoodSource, String> get source =>
       $composableBuilder(
         column: $table.source,
@@ -14569,6 +14789,21 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
 
   ColumnFilters<double> get fat100g => $composableBuilder(
     column: $table.fat100g,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sugar100g => $composableBuilder(
+    column: $table.sugar100g,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fibre100g => $composableBuilder(
+    column: $table.fibre100g,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sodiumMg100g => $composableBuilder(
+    column: $table.sodiumMg100g,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14792,6 +15027,11 @@ class $$FoodsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get brand => $composableBuilder(
+    column: $table.brand,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -14819,6 +15059,21 @@ class $$FoodsTableOrderingComposer
 
   ColumnOrderings<double> get fat100g => $composableBuilder(
     column: $table.fat100g,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sugar100g => $composableBuilder(
+    column: $table.sugar100g,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fibre100g => $composableBuilder(
+    column: $table.fibre100g,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sodiumMg100g => $composableBuilder(
+    column: $table.sodiumMg100g,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -14859,6 +15114,9 @@ class $$FoodsTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  GeneratedColumn<String> get brand =>
+      $composableBuilder(column: $table.brand, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<FoodSource, String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
@@ -14878,6 +15136,17 @@ class $$FoodsTableAnnotationComposer
 
   GeneratedColumn<double> get fat100g =>
       $composableBuilder(column: $table.fat100g, builder: (column) => column);
+
+  GeneratedColumn<double> get sugar100g =>
+      $composableBuilder(column: $table.sugar100g, builder: (column) => column);
+
+  GeneratedColumn<double> get fibre100g =>
+      $composableBuilder(column: $table.fibre100g, builder: (column) => column);
+
+  GeneratedColumn<double> get sodiumMg100g => $composableBuilder(
+    column: $table.sodiumMg100g,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get ediblePortionPct => $composableBuilder(
     column: $table.ediblePortionPct,
@@ -15110,12 +15379,16 @@ class $$FoodsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String?> brand = const Value.absent(),
                 Value<FoodSource> source = const Value.absent(),
                 Value<FoodKind> kind = const Value.absent(),
                 Value<double> kcal100g = const Value.absent(),
                 Value<double> protein100g = const Value.absent(),
                 Value<double> carb100g = const Value.absent(),
                 Value<double> fat100g = const Value.absent(),
+                Value<double?> sugar100g = const Value.absent(),
+                Value<double?> fibre100g = const Value.absent(),
+                Value<double?> sodiumMg100g = const Value.absent(),
                 Value<double> ediblePortionPct = const Value.absent(),
                 Value<double?> cookedYieldFactor = const Value.absent(),
                 Value<double?> densityGPerMl = const Value.absent(),
@@ -15125,12 +15398,16 @@ class $$FoodsTableTableManager
                 deleted: deleted,
                 id: id,
                 name: name,
+                brand: brand,
                 source: source,
                 kind: kind,
                 kcal100g: kcal100g,
                 protein100g: protein100g,
                 carb100g: carb100g,
                 fat100g: fat100g,
+                sugar100g: sugar100g,
+                fibre100g: fibre100g,
+                sodiumMg100g: sodiumMg100g,
                 ediblePortionPct: ediblePortionPct,
                 cookedYieldFactor: cookedYieldFactor,
                 densityGPerMl: densityGPerMl,
@@ -15142,12 +15419,16 @@ class $$FoodsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 required String name,
+                Value<String?> brand = const Value.absent(),
                 required FoodSource source,
                 required FoodKind kind,
                 required double kcal100g,
                 required double protein100g,
                 required double carb100g,
                 required double fat100g,
+                Value<double?> sugar100g = const Value.absent(),
+                Value<double?> fibre100g = const Value.absent(),
+                Value<double?> sodiumMg100g = const Value.absent(),
                 Value<double> ediblePortionPct = const Value.absent(),
                 Value<double?> cookedYieldFactor = const Value.absent(),
                 Value<double?> densityGPerMl = const Value.absent(),
@@ -15157,12 +15438,16 @@ class $$FoodsTableTableManager
                 deleted: deleted,
                 id: id,
                 name: name,
+                brand: brand,
                 source: source,
                 kind: kind,
                 kcal100g: kcal100g,
                 protein100g: protein100g,
                 carb100g: carb100g,
                 fat100g: fat100g,
+                sugar100g: sugar100g,
+                fibre100g: fibre100g,
+                sodiumMg100g: sodiumMg100g,
                 ediblePortionPct: ediblePortionPct,
                 cookedYieldFactor: cookedYieldFactor,
                 densityGPerMl: densityGPerMl,

@@ -46,6 +46,32 @@ void main() {
     priceLevel: const Value(PriceLevel.district),
   );
 
+  test('a food added from a label keeps its brand and extras', () async {
+    await db
+        .into(db.foods)
+        .insert(
+          FoodsCompanion.insert(
+            name: 'Wholemeal bread',
+            brand: const Value('Gardenia'),
+            source: FoodSource.custom,
+            kind: FoodKind.packaged,
+            kcal100g: 253,
+            protein100g: 10.9,
+            carb100g: 42.2,
+            fat100g: 4.1,
+            sugar100g: const Value(3.4),
+            fibre100g: const Value(6.8),
+            sodiumMg100g: const Value(390),
+          ),
+        );
+
+    final food = await db.select(db.foods).getSingle();
+    expect(food.id, hasLength(36));
+    expect(food.brand, 'Gardenia');
+    expect(food.source, FoodSource.custom);
+    expect(food.sodiumMg100g, 390);
+  });
+
   test('foreign keys are switched on', () async {
     final row = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(row.read<int>('foreign_keys'), 1);
