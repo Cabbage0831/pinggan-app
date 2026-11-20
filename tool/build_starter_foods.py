@@ -8,8 +8,13 @@ https://fdc.nal.usda.gov/download-datasets and unzip it; pass the folder that
 holds food.csv, food_nutrient.csv and food_portion.csv.
 
 The food list, its USDA IDs and its servings are curated by hand in
-tool/starter_foods.csv. This script only copies USDA's numbers; it never
-invents one. Malaysian dishes and local fish come from MyFCD separately.
+tool/starter_foods.csv, and each food's PriceCatcher item, unit weight and
+edible share in tool/food_price_map.csv. This script only copies those
+numbers; it never invents one. Local fish and noodles will come from MyFCD.
+
+"As bought" foods (e.g. a whole tilapia, bone-in chicken) are weighed as
+sold. Their values are their cleaned version's, scaled by its edible share,
+and they are priced straight from the PriceCatcher unit.
 """
 
 import csv
@@ -31,7 +36,7 @@ NUTRIENTS = {
 REQUIRED = ("kcal100g", "protein100g", "carb100g", "fat100g")
 
 # Bump when the food list or values change, so phones re-import it.
-DATA_VERSION = 1
+DATA_VERSION = 2
 
 
 def leading_amount(label: str) -> Fraction:
@@ -44,6 +49,21 @@ def main(sr_dir: str) -> None:
     root = Path(__file__).resolve().parent.parent
     sr = Path(sr_dir)
     mapping = list(csv.DictReader(open(root / "tool" / "starter_foods.csv", encoding="utf-8")))
+    price_map = {r["food_key"]: r for r in csv.DictReader(open(root / "tool" / "food_price_map.csv", encoding="utf-8"))}
+    unknown = price_map.keys() - {m["key"] for m in mapping}
+    if unknown:
+        sys.exit(f"food_price_map.csv names foods not in starter_foods.csv: {sorted(unknown)}")
+
+    def edible_pct(key: str) -> float:
+        row = price_map.get(key)
+        if row is None or not row["edible_pct"]:
+            if row is not None:
+                sys.exit(f"{key}: mapped to PriceCatcher but no edible_pct")
+            return 100.0
+        return float(row["edible_pct"])
+
+    def food_id(m: dict) -> str:
+        return f"usda:{m['fdc_raw']}" + (":as-bought" if m["as_bought_of"] else "")
 
     ids = {r["fdc_raw"] for r in mapping} | {r["fdc_cooked"] for r in mapping if r["fdc_cooked"]}
 
@@ -93,14 +113,17 @@ def main(sr_dir: str) -> None:
             per_one = float(match["gram_weight"]) / float(match["amount"])
             servings.append({"name": label, "grams": round(per_one * float(leading_amount(label)), 1)})
 
+        # As bought: the cleaned food's values per 100 g of what's weighed.
+        scale = edible_pct(m["as_bought_of"]) / 100 if m["as_bought_of"] else 1.0
         foods.append(
             {
-                "id": f"usda:{m['fdc_raw']}",
+                "id": food_id(m),
                 "source": "usda",
                 "name": m["name"],
                 "group": m["group"],
                 "kind": m["kind"],
-                **{k: raw[k] for k in NUTRIENTS.values() if k in raw},
+                **{k: round(raw[k] * scale, 3) for k in NUTRIENTS.values() if k in raw},
+                "ediblePortionPct": edible_pct(m["key"]),
                 "cookedYieldFactor": yield_factor,
                 "servings": servings,
                 "usdaDescription": names[m["fdc_raw"]],
@@ -109,13 +132,25 @@ def main(sr_dir: str) -> None:
 
     out = root / "assets" / "data" / "starter_foods.json"
     out.parent.mkdir(parents=True, exist_ok=True)
+    ids_by_key = {m["key"]: food_id(m) for m in mapping}
     payload = {
         "version": DATA_VERSION,
-        "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain.",
+        "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. "
+        "Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
         "foods": foods,
+        # FR-COST-1: each food's PriceCatcher item and the grams in one unit.
+        "priceMap": [
+            {
+                "foodId": ids_by_key[k],
+                "itemCode": int(r["item_code"]),
+                "gramsPerUnit": float(r["grams_per_unit"]),
+                "confidence": float(r["confidence"]),
+            }
+            for k, r in price_map.items()
+        ],
     }
     out.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Wrote {len(foods)} foods to {out.relative_to(root)}")
+    print(f"Wrote {len(foods)} foods, {len(price_map)} priced from PriceCatcher, to {out.relative_to(root)}")
 
 
 if __name__ == "__main__":

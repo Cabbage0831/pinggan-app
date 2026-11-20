@@ -1,11 +1,11 @@
 {
- "version": 1,
- "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain.",
+ "version": 2,
+ "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
  "foods": [
   {
    "id": "usda:171077",
    "source": "usda",
-   "name": "Chicken breast, skinless",
+   "name": "Chicken breast, boneless skinless",
    "group": "poultryEggs",
    "kind": "ingredient",
    "kcal100g": 120.0,
@@ -15,14 +15,33 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 45.0,
+   "ediblePortionPct": 80.0,
    "cookedYieldFactor": 0.725,
+   "servings": [],
+   "usdaDescription": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+  },
+  {
+   "id": "usda:171077:as-bought",
+   "source": "usda",
+   "name": "Chicken breast, bone-in (as bought)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 96.0,
+   "protein100g": 18.0,
+   "carb100g": 0.0,
+   "fat100g": 2.096,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 36.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
   },
   {
    "id": "usda:173627",
    "source": "usda",
-   "name": "Chicken thigh, skinless",
+   "name": "Chicken thigh, boneless skinless",
    "group": "poultryEggs",
    "kind": "ingredient",
    "kcal100g": 121.0,
@@ -32,6 +51,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 95.0,
+   "ediblePortionPct": 75.0,
    "cookedYieldFactor": 0.794,
    "servings": [
     {
@@ -42,9 +62,27 @@
    "usdaDescription": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw"
   },
   {
+   "id": "usda:173627:as-bought",
+   "source": "usda",
+   "name": "Chicken thigh, bone-in (as bought)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 90.75,
+   "protein100g": 14.745,
+   "carb100g": 0.0,
+   "fat100g": 3.09,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 71.25,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "usdaDescription": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw"
+  },
+  {
    "id": "usda:171447",
    "source": "usda",
-   "name": "Chicken, whole (meat and skin)",
+   "name": "Chicken meat (from a whole chicken)",
    "group": "poultryEggs",
    "kind": "ingredient",
    "kcal100g": 215.0,
@@ -54,7 +92,26 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 70.0,
+   "ediblePortionPct": 68.0,
    "cookedYieldFactor": 0.681,
+   "servings": [],
+   "usdaDescription": "Chicken, broilers or fryers, meat and skin, raw"
+  },
+  {
+   "id": "usda:171447:as-bought",
+   "source": "usda",
+   "name": "Chicken, whole (as bought)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 146.2,
+   "protein100g": 12.648,
+   "carb100g": 0.0,
+   "fat100g": 10.241,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 47.6,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Chicken, broilers or fryers, meat and skin, raw"
   },
@@ -71,6 +128,7 @@
    "sugar100g": 0.37,
    "fibre100g": 0.0,
    "sodiumMg100g": 142.0,
+   "ediblePortionPct": 88.0,
    "cookedYieldFactor": 0.998,
    "servings": [
     {
@@ -97,6 +155,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 60.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 0.741,
    "servings": [],
    "usdaDescription": "Beef, composite of trimmed retail cuts, separable lean only, trimmed to 0\" fat, all grades, raw"
@@ -114,6 +173,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 66.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 0.67,
    "servings": [],
    "usdaDescription": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)"
@@ -121,7 +181,7 @@
   {
    "id": "usda:172479",
    "source": "usda",
-   "name": "Mutton (lamb, lean and fat)",
+   "name": "Mutton meat (lamb, lean and fat)",
    "group": "redMeat",
    "kind": "ingredient",
    "kcal100g": 267.0,
@@ -130,14 +190,32 @@
    "fat100g": 21.59,
    "fibre100g": 0.0,
    "sodiumMg100g": 58.0,
+   "ediblePortionPct": 77.0,
    "cookedYieldFactor": 0.688,
+   "servings": [],
+   "usdaDescription": "Lamb, composite of trimmed retail cuts, separable lean and fat, trimmed to 1/4\" fat, choice, raw"
+  },
+  {
+   "id": "usda:172479:as-bought",
+   "source": "usda",
+   "name": "Mutton, bone-in (as bought)",
+   "group": "redMeat",
+   "kind": "ingredient",
+   "kcal100g": 205.59,
+   "protein100g": 12.998,
+   "carb100g": 0.0,
+   "fat100g": 16.624,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 44.66,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Lamb, composite of trimmed retail cuts, separable lean and fat, trimmed to 1/4\" fat, choice, raw"
   },
   {
    "id": "usda:175176",
    "source": "usda",
-   "name": "Tilapia",
+   "name": "Tilapia fillet",
    "group": "fishSeafood",
    "kind": "ingredient",
    "kcal100g": 96.0,
@@ -147,6 +225,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 52.0,
+   "ediblePortionPct": 37.0,
    "cookedYieldFactor": 0.768,
    "servings": [
     {
@@ -157,9 +236,27 @@
    "usdaDescription": "Fish, tilapia, raw"
   },
   {
+   "id": "usda:175176:as-bought",
+   "source": "usda",
+   "name": "Tilapia, whole fish (as bought)",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 35.52,
+   "protein100g": 7.43,
+   "carb100g": 0.0,
+   "fat100g": 0.629,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 19.24,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "usdaDescription": "Fish, tilapia, raw"
+  },
+  {
    "id": "usda:175179",
    "source": "usda",
-   "name": "Prawns",
+   "name": "Prawns, peeled",
    "group": "fishSeafood",
    "kind": "ingredient",
    "kcal100g": 85.0,
@@ -167,14 +264,31 @@
    "carb100g": 0.0,
    "fat100g": 0.51,
    "sodiumMg100g": 119.0,
+   "ediblePortionPct": 57.0,
    "cookedYieldFactor": 0.838,
+   "servings": [],
+   "usdaDescription": "Crustaceans, shrimp, raw"
+  },
+  {
+   "id": "usda:175179:as-bought",
+   "source": "usda",
+   "name": "Prawns, head-on (as bought)",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 48.45,
+   "protein100g": 11.457,
+   "carb100g": 0.0,
+   "fat100g": 0.291,
+   "sodiumMg100g": 67.83,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Crustaceans, shrimp, raw"
   },
   {
    "id": "usda:174223",
    "source": "usda",
-   "name": "Squid",
+   "name": "Squid, cleaned",
    "group": "fishSeafood",
    "kind": "ingredient",
    "kcal100g": 92.0,
@@ -184,6 +298,25 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 44.0,
+   "ediblePortionPct": 67.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "usdaDescription": "Mollusks, squid, mixed species, raw"
+  },
+  {
+   "id": "usda:174223:as-bought",
+   "source": "usda",
+   "name": "Squid, whole (as bought)",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 61.64,
+   "protein100g": 10.439,
+   "carb100g": 2.064,
+   "fat100g": 0.925,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 29.48,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Mollusks, squid, mixed species, raw"
@@ -201,6 +334,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 247.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -223,6 +357,7 @@
    "sugar100g": 0.43,
    "fibre100g": 0.1,
    "sodiumMg100g": 414.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -245,6 +380,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 59.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 0.924,
    "servings": [],
    "usdaDescription": "Fish, salmon, Atlantic, farmed, raw"
@@ -262,6 +398,7 @@
    "sugar100g": 3.24,
    "fibre100g": 0.0,
    "sodiumMg100g": 36.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -284,6 +421,7 @@
    "sugar100g": 2.26,
    "fibre100g": 0.0,
    "sodiumMg100g": 1671.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -305,6 +443,7 @@
    "fat100g": 8.72,
    "fibre100g": 2.3,
    "sodiumMg100g": 14.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -325,6 +464,7 @@
    "carb100g": 7.64,
    "fat100g": 10.8,
    "sodiumMg100g": 9.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Tempeh"
@@ -342,6 +482,7 @@
    "sugar100g": 2.03,
    "fibre100g": 10.7,
    "sodiumMg100g": 6.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 3.147,
    "servings": [],
    "usdaDescription": "Lentils, raw"
@@ -359,6 +500,7 @@
    "sugar100g": 10.7,
    "fibre100g": 12.2,
    "sodiumMg100g": 24.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.296,
    "servings": [],
    "usdaDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw"
@@ -376,6 +518,7 @@
    "sugar100g": 4.72,
    "fibre100g": 8.5,
    "sodiumMg100g": 18.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Peanuts, all types, raw"
@@ -393,6 +536,7 @@
    "sugar100g": 5.05,
    "fibre100g": 0.0,
    "sodiumMg100g": 43.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -415,6 +559,7 @@
    "sugar100g": 5.2,
    "fibre100g": 0.0,
    "sodiumMg100g": 44.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -437,6 +582,7 @@
    "sugar100g": 0.12,
    "fibre100g": 1.3,
    "sodiumMg100g": 5.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.838,
    "servings": [],
    "usdaDescription": "Rice, white, long-grain, regular, raw, enriched"
@@ -454,6 +600,7 @@
    "sugar100g": 0.66,
    "fibre100g": 3.6,
    "sodiumMg100g": 5.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.981,
    "servings": [],
    "usdaDescription": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)"
@@ -471,6 +618,7 @@
    "sugar100g": 0.99,
    "fibre100g": 10.1,
    "sodiumMg100g": 6.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 5.642,
    "servings": [],
    "usdaDescription": "Cereals, oats, regular and quick, not fortified, dry"
@@ -488,6 +636,7 @@
    "sugar100g": 4.34,
    "fibre100g": 6.0,
    "sodiumMg100g": 455.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -510,6 +659,7 @@
    "sugar100g": 5.67,
    "fibre100g": 2.7,
    "sodiumMg100g": 490.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -532,6 +682,7 @@
    "sugar100g": 0.12,
    "fibre100g": 1.6,
    "sodiumMg100g": 182.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 3.339,
    "servings": [],
    "usdaDescription": "Rice noodles, dry"
@@ -549,6 +700,7 @@
    "sugar100g": 2.67,
    "fibre100g": 3.2,
    "sodiumMg100g": 6.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.42,
    "servings": [],
    "usdaDescription": "Pasta, dry, enriched"
@@ -566,6 +718,7 @@
    "sugar100g": 4.18,
    "fibre100g": 3.0,
    "sodiumMg100g": 55.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -588,6 +741,7 @@
    "sugar100g": 1.15,
    "fibre100g": 2.4,
    "sodiumMg100g": 16.0,
+   "ediblePortionPct": 75.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -610,6 +764,7 @@
    "sugar100g": 6.26,
    "fibre100g": 2.0,
    "sodiumMg100g": 15.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -632,6 +787,7 @@
    "sugar100g": 1.7,
    "fibre100g": 2.6,
    "sodiumMg100g": 33.0,
+   "ediblePortionPct": 61.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Broccoli, raw"
@@ -648,6 +804,7 @@
    "fat100g": 0.2,
    "fibre100g": 2.1,
    "sodiumMg100g": 113.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Water convolvulus,raw"
@@ -665,6 +822,7 @@
    "sugar100g": 1.18,
    "fibre100g": 1.0,
    "sodiumMg100g": 65.0,
+   "ediblePortionPct": 88.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Cabbage, chinese (pak-choi), raw"
@@ -680,6 +838,7 @@
    "carb100g": 4.02,
    "fat100g": 0.33,
    "sodiumMg100g": 20.0,
+   "ediblePortionPct": 94.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Amaranth leaves, raw"
@@ -697,6 +856,7 @@
    "sugar100g": 3.2,
    "fibre100g": 2.5,
    "sodiumMg100g": 18.0,
+   "ediblePortionPct": 80.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Cabbage, raw"
@@ -714,6 +874,7 @@
    "sugar100g": 4.74,
    "fibre100g": 2.8,
    "sodiumMg100g": 69.0,
+   "ediblePortionPct": 89.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -736,6 +897,7 @@
    "sugar100g": 1.67,
    "fibre100g": 0.5,
    "sodiumMg100g": 2.0,
+   "ediblePortionPct": 97.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Cucumber, with peel, raw"
@@ -751,6 +913,7 @@
    "carb100g": 8.35,
    "fat100g": 0.4,
    "sodiumMg100g": 4.0,
+   "ediblePortionPct": 95.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Yardlong bean, raw"
@@ -768,6 +931,7 @@
    "sugar100g": 2.63,
    "fibre100g": 1.2,
    "sodiumMg100g": 5.0,
+   "ediblePortionPct": 91.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -790,6 +954,7 @@
    "sugar100g": 4.24,
    "fibre100g": 1.7,
    "sodiumMg100g": 4.0,
+   "ediblePortionPct": 90.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -812,6 +977,7 @@
    "sugar100g": 1.0,
    "fibre100g": 2.1,
    "sodiumMg100g": 17.0,
+   "ediblePortionPct": 87.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -834,6 +1000,7 @@
    "sugar100g": 12.23,
    "fibre100g": 2.6,
    "sodiumMg100g": 1.0,
+   "ediblePortionPct": 64.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -856,6 +1023,7 @@
    "sugar100g": 10.39,
    "fibre100g": 2.4,
    "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -878,6 +1046,7 @@
    "sugar100g": 7.82,
    "fibre100g": 1.7,
    "sodiumMg100g": 8.0,
+   "ediblePortionPct": 62.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Papayas, raw"
@@ -895,6 +1064,7 @@
    "sugar100g": 6.2,
    "fibre100g": 0.4,
    "sodiumMg100g": 1.0,
+   "ediblePortionPct": 52.0,
    "cookedYieldFactor": null,
    "servings": [],
    "usdaDescription": "Watermelon, raw"
@@ -912,6 +1082,7 @@
    "sugar100g": 9.35,
    "fibre100g": 2.4,
    "sodiumMg100g": 0.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -934,6 +1105,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 0.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -956,6 +1128,7 @@
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 2.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -978,6 +1151,7 @@
    "sugar100g": 0.06,
    "fibre100g": 0.0,
    "sodiumMg100g": 643.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -1000,6 +1174,7 @@
    "sugar100g": 10.49,
    "fibre100g": 5.0,
    "sodiumMg100g": 426.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -1022,6 +1197,7 @@
    "sugar100g": 4.35,
    "fibre100g": 12.5,
    "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -1044,6 +1220,7 @@
    "sugar100g": 0.66,
    "fibre100g": 6.7,
    "sodiumMg100g": 7.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -1066,6 +1243,7 @@
    "sugar100g": 99.8,
    "fibre100g": 0.0,
    "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -1088,6 +1266,7 @@
    "sugar100g": 82.12,
    "fibre100g": 0.2,
    "sodiumMg100g": 4.0,
+   "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [
     {
@@ -1096,6 +1275,248 @@
     }
    ],
    "usdaDescription": "Honey"
+  }
+ ],
+ "priceMap": [
+  {
+   "foodId": "usda:171077",
+   "itemCode": 1551,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:171077:as-bought",
+   "itemCode": 1551,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:173627",
+   "itemCode": 1552,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:173627:as-bought",
+   "itemCode": 1552,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:171447",
+   "itemCode": 1,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:171447:as-bought",
+   "itemCode": 1,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:171287",
+   "itemCode": 1110,
+   "gramsPerUnit": 1875.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:174760",
+   "itemCode": 14,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.7
+  },
+  {
+   "foodId": "usda:172479",
+   "itemCode": 9,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:172479:as-bought",
+   "itemCode": 9,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:175176",
+   "itemCode": 1921,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:175176:as-bought",
+   "itemCode": 1921,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:175179",
+   "itemCode": 1555,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:175179:as-bought",
+   "itemCode": 1555,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:174223",
+   "itemCode": 845,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:174223:as-bought",
+   "itemCode": 845,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:175140",
+   "itemCode": 191,
+   "gramsPerUnit": 425.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:172430",
+   "itemCode": 368,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.7
+  },
+  {
+   "foodId": "usda:168877",
+   "itemCode": 904,
+   "gramsPerUnit": 10000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:173904",
+   "itemCode": 1964,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.7
+  },
+  {
+   "foodId": "usda:169742",
+   "itemCode": 1584,
+   "gramsPerUnit": 400.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170028",
+   "itemCode": 1131,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170379",
+   "itemCode": 1479,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169301",
+   "itemCode": 1559,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:170390",
+   "itemCode": 2086,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:168385",
+   "itemCode": 1556,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:169975",
+   "itemCode": 104,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170393",
+   "itemCode": 109,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:168409",
+   "itemCode": 113,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169222",
+   "itemCode": 98,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170457",
+   "itemCode": 114,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170000",
+   "itemCode": 129,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169230",
+   "itemCode": 1564,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:173944",
+   "itemCode": 18,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169926",
+   "itemCode": 16,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:167765",
+   "itemCode": 21,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:171015",
+   "itemCode": 918,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:173410",
+   "itemCode": 1615,
+   "gramsPerUnit": 227.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:174266",
+   "itemCode": 1144,
+   "gramsPerUnit": 340.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169655",
+   "itemCode": 1589,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
   }
  ]
 }

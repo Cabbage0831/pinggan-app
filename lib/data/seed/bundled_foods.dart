@@ -57,6 +57,7 @@ Future<bool> importBundledFoods(
               fibre100g: Value(_num(f['fibre100g'])),
               sodiumMg100g: Value(_num(f['sodiumMg100g'])),
               cookedYieldFactor: Value(_num(f['cookedYieldFactor'])),
+              ediblePortionPct: Value(_num(f['ediblePortionPct']) ?? 100),
               updatedAt: Value(DateTime.now()),
             ),
           );
@@ -74,6 +75,26 @@ Future<bool> importBundledFoods(
               ),
             );
       }
+    }
+    // FR-COST-1: which PriceCatcher item prices each bundled food. The
+    // list is replaced whole, so a food dropped from it loses its link.
+    final bundledIds = foods.map((f) => f['id'] as String).toList();
+    await (db.delete(
+      db.foodPriceMaps,
+    )..where((m) => m.foodId.isIn(bundledIds))).go();
+    for (final m
+        in (data['priceMap'] as List? ?? const [])
+            .cast<Map<String, dynamic>>()) {
+      await db
+          .into(db.foodPriceMaps)
+          .insert(
+            FoodPriceMapsCompanion.insert(
+              foodId: m['foodId'] as String,
+              itemCode: m['itemCode'] as int,
+              gramsPerUnit: _num(m['gramsPerUnit'])!,
+              mappingConfidence: Value(_num(m['confidence']) ?? 1),
+            ),
+          );
     }
     await db
         .into(db.appMeta)

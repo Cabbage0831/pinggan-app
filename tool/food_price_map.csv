@@ -1,0 +1,41 @@
+food_key,item_code,grams_per_unit,edible_pct,edible_source,confidence,note
+chicken_breast,1551,1000,80,USDA SR28 05057 refuse 20% (bone),0.8,DADA AYAM (keel) is sold bone-in; skin not removed in the figure
+chicken_breast_bone_in,1551,1000,100,weighed as bought; nutrition scaled to 80% edible,0.8,DADA AYAM (keel) is sold bone-in; skin not removed in the figure
+chicken_thigh,1552,1000,75,USDA SR28 05096 refuse 25% (bone and skin),0.9,THIGH AYAM bone-in
+chicken_thigh_bone_in,1552,1000,100,weighed as bought; nutrition scaled to 75% edible,0.9,THIGH AYAM bone-in
+whole_chicken,1,1000,68,USDA SR28 05006 refuse 32% (bone),0.9,AYAM BERSIH - STANDARD
+whole_chicken_as_bought,1,1000,100,weighed as bought; nutrition scaled to 68% edible,0.9,AYAM BERSIH - STANDARD
+eggs,1110,1875,88,USDA SR28 01123 refuse 12% (shell),0.9,TELUR AYAM GRED B 30 biji; grade B is 60.0-64.9 g so 30 x 62.5 g
+beef,14,1000,100,boneless,0.7,DAGING KERBAU IMPORT (INDIA) TOPSIDE: imported buffalo is the most surveyed daging (823 obs in Oct vs 292 for local beef 1431)
+mutton,9,1000,77,USDA SR28 17001 refuse 23% (bone),0.8,DAGING KAMBING BEBIRI IMPORT BERTULANG (MUTTON) (AUSTRALIA)
+mutton_bone_in,9,1000,100,weighed as bought; nutrition scaled to 77% edible,0.8,DAGING KAMBING BEBIRI IMPORT BERTULANG (MUTTON) (AUSTRALIA)
+tilapia,1921,1000,37,"FAO FTP 309 Table 1: Tilapias nei, edible flesh 37% (provisional)",0.8,IKAN TILAPIA MERAH whole fish
+tilapia_whole,1921,1000,100,weighed as bought; nutrition scaled to 37% edible,0.8,IKAN TILAPIA MERAH whole fish
+prawns,1555,1000,57,"FAO FTP 309 Table 1: Penaeus shrimps nei, meat 57%",0.8,UDANG PUTIH/VANNAMEI 41-60 per kg; sold head-on
+prawns_head_on,1555,1000,100,weighed as bought; nutrition scaled to 57% edible,0.8,UDANG PUTIH/VANNAMEI 41-60 per kg; sold head-on
+squid,845,1000,67,"FAO FTP 309 Table 1: squids, meat 67%",0.8,SOTONG 11-17 per kg; sold whole
+squid_whole,845,1000,100,weighed as bought; nutrition scaled to 67% edible,0.8,SOTONG 11-17 per kg; sold whole
+canned_sardines,191,425,100,sauce is eaten,0.8,SARDIN CAP AYAM (SOS TOMATO) 425 g; USDA values are drained solids
+peanuts,368,1000,100,USDA SR28 16087 refuse 0%,0.7,KACANG TANAH (IMPORT): assumed shelled raw peanuts
+white_rice,904,10000,100,,0.9,BERAS SUPER CAP RAMBUTAN 5% (IMPORT) 10 kg
+oats,1964,1000,100,,0.7,QUAKER OATS INSTANT OATMEALS 1 kg; mostly national-level prices
+bihun,1584,400,100,,0.9,BIHUN KERING TEMPATAN (PELBAGAI JENAMA) 400 g
+potato,1131,1000,75,USDA SR28 11354 refuse 25% (parings),0.9,UBI KENTANG IMPORT (CHINA)
+broccoli,1479,1000,61,USDA SR28 11090 refuse 39% (stalk and leaves),0.9,BROKOLI
+kangkung,1559,1000,100,,0.8,KANGKUNG; USDA gives no refuse figure
+sawi,2086,1000,88,USDA SR28 11116 refuse 12%,0.8,SAWI PENDEK/JEPUN/SIOW PAK CHOY (matches USDA pak-choi)
+bayam,1556,1000,94,USDA SR28 11003 refuse 6%,0.8,BAYAM HIJAU
+cabbage,104,1000,80,USDA SR28 11109 refuse 20% (core and outer leaves),0.9,KUBIS BULAT IMPORT (CHINA)
+carrot,109,1000,89,USDA SR28 11124 refuse 11% (crown and peel),0.9,LOBAK MERAH
+cucumber,113,1000,97,USDA SR28 11205 refuse 3% (ends),0.9,TIMUN
+long_beans,98,1000,95,USDA SR28 11199 refuse 5% (ends),0.9,KACANG PANJANG
+tomato,114,1000,91,USDA SR28 11529 refuse 9% (core and stem),0.9,TOMATO
+onion,129,1000,90,USDA SR28 11282 refuse 10% (skin and ends),0.9,BAWANG BESAR KUNING/HOLLAND
+garlic,1564,1000,87,USDA SR28 11215 refuse 13% (skin),0.9,BAWANG PUTIH IMPORT (CHINA)
+banana,18,1000,64,USDA SR28 09040 refuse 36% (peel),0.9,PISANG BERANGAN
+papaya,16,1000,62,USDA SR28 09226 refuse 38% (seeds and skin),0.9,BETIK BIASA
+watermelon,21,1000,52,USDA SR28 09326 refuse 48% (rind and seeds),0.9,TEMBIKAI MERAH TANPA BIJI
+cooking_oil,918,1000,100,,0.9,MINYAK MASAK PAKET (PELBAGAI JENAMA) 1 kg (subsidised packet)
+butter,1615,227,100,,0.9,MENTEGA ANCHOR (SALTED) 227 g
+peanut_butter,1144,340,100,,0.9,MENTEGA KACANG HALUS LADY'S CHOICE 340 g
+sugar,1589,1000,100,,0.9,GULA PUTIH BERTAPIS KASAR 1 kg

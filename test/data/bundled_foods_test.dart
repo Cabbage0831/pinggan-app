@@ -85,4 +85,31 @@ void main() {
       expect(mine.single.name, 'My granola');
     },
   );
+
+  test(
+    'as-bought foods are scaled by their edible share and priced per unit',
+    () async {
+      await importBundledFoods(db, data);
+      final fillet = (await (db.select(
+        db.foods,
+      )..where((f) => f.id.equals('usda:175176'))).getSingle());
+      final whole = (await (db.select(
+        db.foods,
+      )..where((f) => f.id.equals('usda:175176:as-bought'))).getSingle());
+      // FAO FTP 309: tilapia is 37% edible flesh.
+      expect(fillet.ediblePortionPct, 37);
+      expect(whole.ediblePortionPct, 100);
+      expect(whole.kcal100g, closeTo(fillet.kcal100g * 0.37, 0.01));
+
+      final maps = await db.select(db.foodPriceMaps).get();
+      expect(maps, hasLength((data['priceMap'] as List).length));
+      final eggs = maps.singleWhere((m) => m.foodId == 'usda:171287');
+      expect(eggs.itemCode, 1110); // TELUR AYAM GRED B, 30 eggs
+      expect(eggs.gramsPerUnit, 1875);
+      expect(
+        maps.where((m) => m.itemCode == 1921).map((m) => m.foodId).toSet(),
+        {'usda:175176', 'usda:175176:as-bought'},
+      );
+    },
+  );
 }

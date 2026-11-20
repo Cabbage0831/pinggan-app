@@ -29,7 +29,7 @@ void main() {
   group('search', () {
     test('finds foods by part of the name, ignoring case', () async {
       final hits = await db.searchFoods('CHICKEN');
-      expect(hits.map((f) => f.name), contains('Chicken breast, skinless'));
+      expect(hits.map((f) => f.name), contains('Chicken breast, boneless skinless'));
     });
 
     test('the user\'s own foods come first (FR-LOG-11)', () async {
@@ -80,7 +80,7 @@ void main() {
       final entry = (await db.watchEntriesForDay(day).first).single;
       expect(entry.kcal, closeTo(240, 1e-6));
       expect(entry.proteinG, closeTo(45, 1e-6));
-      expect(entry.name, 'Chicken breast, skinless');
+      expect(entry.name, 'Chicken breast, boneless skinless');
     });
 
     test('cooked weight is logged through the yield factor', () async {
