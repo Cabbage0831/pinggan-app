@@ -1,0 +1,68 @@
+// Enums stored in the database.
+//
+// They are stored by NAME (Drift `textEnum`), so reordering values is safe but
+// RENAMING one breaks existing rows. To rename, add a migration.
+
+enum Sex { male, female }
+
+/// Activity outside the gym, as asked on the onboarding screen.
+enum ActivityLevel { mostlySitting, onFeetSome, onFeetMost }
+
+enum UnitSystem { metric, imperial }
+
+enum GoalType { bulk, cut, maintain, recomp }
+
+/// FR-LOG-5.
+enum MealSlot { breakfast, lunch, dinner, snack, preWorkout, postWorkout }
+
+enum FoodSource { usda, myfcd, custom }
+
+/// A dish (e.g. chicken rice) is costed from the price paid, not ingredients.
+enum FoodKind { ingredient, packaged, dish }
+
+/// Where an entry's price came from (FR-COST-4), in FR-COST-3 order.
+enum PriceLevel {
+  personal,
+  receipt,
+  premise,
+  district,
+  state,
+  national,
+  mealPrice,
+}
+
+/// Area level of a PriceCatcher median in the nightly price files.
+enum SnapshotLevel { premise, district, state, national }
+
+enum CostMethod { ingredients, mealPrice }
+
+enum InputMethod { manual, savedMeal }
+
+enum ReceiptStatus { draft, saved }
+
+enum Muscle {
+  chest,
+  back,
+  shoulders,
+  biceps,
+  triceps,
+  forearms,
+  quads,
+  hamstrings,
+  glutes,
+  calves,
+  abs,
+}
+
+enum Equipment {
+  barbell,
+  dumbbell,
+  cable,
+  machine,
+  bodyweight,
+  kettlebell,
+  band,
+  other,
+}
+
+enum ReminderKind { meal, workout, budget }

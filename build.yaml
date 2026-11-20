@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Readable ISO-8601 timestamps in the database and in exports.
+          store_date_time_values_as_text: true
