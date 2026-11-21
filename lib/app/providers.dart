@@ -9,6 +9,7 @@ import '../data/queries.dart';
 import '../data/seed/areas.dart';
 import '../data/seed/bundled_exercises.dart';
 import '../data/seed/bundled_foods.dart';
+import '../data/session_queries.dart';
 import '../data/workout_queries.dart';
 import '../domain/pricing.dart';
 import '../domain/splits.dart';
@@ -73,6 +74,18 @@ final exercisesProvider = StreamProvider<Map<String, Exercise>>(
 final activeSplitProvider = StreamProvider<SplitDraft?>(
   (ref) => ref.watch(databaseProvider).watchActiveSplit(),
 );
+
+/// The workout session not finished yet, if any (FR-WLOG-1).
+final openSessionProvider = StreamProvider<WorkoutSession?>(
+  (ref) => ref.watch(databaseProvider).watchOpenSession(),
+);
+
+/// Finished sessions, first day to last (both 'YYYY-MM-DD').
+final finishedSessionsProvider =
+    StreamProvider.family<List<WorkoutSession>, (String, String)>(
+      (ref, range) =>
+          ref.watch(databaseProvider).watchFinishedSessions(range.$1, range.$2),
+    );
 
 /// For downloading price files. Tests override it.
 final httpClientProvider = Provider<http.Client>((ref) {

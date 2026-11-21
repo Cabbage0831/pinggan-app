@@ -1,11 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Downloads the nightly price files (build item 5). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The rest timer's "rest over" notification fires on time, screen off
+         (FR-WLOG-3). USE_EXACT_ALARM is granted on install from Android 13;
+         older versions use SCHEDULE_EXACT_ALARM, also granted there. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
 
     <application
         android:label="Pinggan"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Shows scheduled notifications (flutter_local_notifications). -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

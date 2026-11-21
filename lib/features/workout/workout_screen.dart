@@ -5,6 +5,12 @@ import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
+import '../../app/rest_alarm.dart';
+import '../../data/queries.dart';
+import '../../data/session_queries.dart';
+import '../../domain/training.dart';
+import '../common/widgets.dart';
+import 'session_screen.dart';
 import 'split_editor_screen.dart';
 
 /// The Workout tab: this week's plan, today's session and sets per muscle
@@ -37,6 +43,27 @@ Future<void> openSplitEditor(
     builder: (_) => SplitEditorScreen(draft: draft, isNew: isNew),
   ),
 );
+
+/// Starts (or resumes) a session of [day] and opens it (FR-WLOG-1). The
+/// first time, asks to send the rest timer's notifications.
+Future<void> startSession(
+  BuildContext context,
+  WidgetRef ref,
+  DayDraft day,
+) async {
+  final navigator = Navigator.of(context);
+  await ref.read(restAlarmProvider).ensurePermission();
+  final id = await ref
+      .read(databaseProvider)
+      .startSession(splitDayId: day.id!, date: isoDay(DateTime.now()));
+  await navigator.push(
+    MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)),
+  );
+}
+
+Future<void> resumeSession(BuildContext context, String id) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)));
 
 class _PickSplit extends ConsumerWidget {
   const _PickSplit();
@@ -142,17 +169,34 @@ class _TemplateCard extends StatelessWidget {
   }
 }
 
-class _Plan extends StatelessWidget {
+class _Plan extends ConsumerWidget {
   const _Plan({required this.split, required this.library});
   final SplitDraft split;
   final Map<String, Exercise> library;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final today = DateTime.now().weekday;
+    final now = DateTime.now();
+    final today = now.weekday;
     final week = weekPlan(split.days);
     final todays = week[today - 1];
+    final monday = DateTime(now.year, now.month, now.day - (today - 1));
+    final finished =
+        ref
+            .watch(
+              finishedSessionsProvider((
+                isoDay(monday),
+                isoDay(monday.add(const Duration(days: 6))),
+              )),
+            )
+            .value ??
+        const <WorkoutSession>[];
+    final done = {for (final s in finished) DateTime.parse(s.date).weekday};
+    final open = ref.watch(openSessionProvider).value;
+    final doneToday =
+        todays != null &&
+        finished.any((s) => s.date == isoDay(now) && s.splitDayId == todays.id);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
       children: [
@@ -175,12 +219,32 @@ class _Plan extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        _WeekStrip(week: week, today: today),
+        _WeekStrip(week: week, today: today, done: done),
         const SizedBox(height: 14),
-        if (todays != null && !todays.isRest)
-          _TodayCard(day: todays, library: library)
+        if (open != null)
+          _ResumeCard(
+            session: open,
+            dayName:
+                split.days
+                    .where((d) => d.id == open.splitDayId)
+                    .firstOrNull
+                    ?.name ??
+                'Workout',
+          )
+        else if (todays != null && !todays.isRest)
+          _TodayCard(
+            day: todays,
+            library: library,
+            doneToday: doneToday,
+            onStart: () => startSession(context, ref, todays),
+          )
         else
-          _RestCard(week: week, today: today),
+          _RestCard(
+            week: week,
+            today: today,
+            trainingDays: split.trainingDays.toList(),
+            onStart: (d) => startSession(context, ref, d),
+          ),
         const SizedBox(height: 14),
         _SetsPerMuscle(split: split, library: library),
       ],
@@ -189,9 +253,16 @@ class _Plan extends StatelessWidget {
 }
 
 class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.week, required this.today});
+  const _WeekStrip({
+    required this.week,
+    required this.today,
+    this.done = const {},
+  });
   final List<DayDraft?> week;
   final int today;
+
+  /// Weekdays this week with a finished session.
+  final Set<int> done;
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +283,7 @@ class _WeekStrip extends StatelessWidget {
                   weekdayName(w),
                   if (w == today) 'today',
                   week[w - 1]?.name ?? 'nothing planned',
+                  if (done.contains(w)) 'done',
                 ].join(', '),
                 excludeSemantics: true,
                 child: Container(
@@ -234,7 +306,7 @@ class _WeekStrip extends StatelessWidget {
                           fontWeight: w == today ? FontWeight.w600 : null,
                         ),
                       ),
-                      _dot(week[w - 1], w == today),
+                      _dot(week[w - 1], w == today, done.contains(w)),
                       Text(
                         week[w - 1]?.name ?? '–',
                         maxLines: 2,
@@ -259,28 +331,45 @@ class _WeekStrip extends StatelessWidget {
     );
   }
 
-  /// Training days are an open ring (filled once logged, from build 6b);
-  /// rest and empty days a grey dot.
-  Widget _dot(DayDraft? day, bool today) => Container(
-    width: 28,
-    height: 28,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: day == null || day.isRest ? AppColors.segmentTrack : null,
-      border: day == null || day.isRest
-          ? null
-          : Border.all(
-              color: today ? AppColors.primary : AppColors.inputBorder,
-              width: today ? 2 : 1,
-            ),
-    ),
-  );
+  /// A tick once trained; planned training days an open ring; rest and
+  /// empty days a grey dot.
+  Widget _dot(DayDraft? day, bool today, bool trained) => trained
+      ? Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.primary,
+          ),
+          child: const Icon(Icons.check, size: 14, color: Colors.white),
+        )
+      : Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: day == null || day.isRest ? AppColors.segmentTrack : null,
+            border: day == null || day.isRest
+                ? null
+                : Border.all(
+                    color: today ? AppColors.primary : AppColors.inputBorder,
+                    width: today ? 2 : 1,
+                  ),
+          ),
+        );
 }
 
 class _TodayCard extends StatelessWidget {
-  const _TodayCard({required this.day, required this.library});
+  const _TodayCard({
+    required this.day,
+    required this.library,
+    required this.doneToday,
+    required this.onStart,
+  });
   final DayDraft day;
   final Map<String, Exercise> library;
+  final bool doneToday;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -304,9 +393,11 @@ class _TodayCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Today',
+                      doneToday ? 'Today · done' : 'Today',
                       style: text.bodySmall?.copyWith(
-                        color: AppColors.onDarkMuted,
+                        color: doneToday
+                            ? AppColors.linkOnDark
+                            : AppColors.onDarkMuted,
                       ),
                     ),
                     Text(
@@ -316,9 +407,12 @@ class _TodayCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                '$n exercise${n == 1 ? '' : 's'} · about ${estimateMinutes(day)} min',
-                style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+              Flexible(
+                child: Text(
+                  '$n exercise${n == 1 ? '' : 's'} · about ${estimateMinutes(day)} min',
+                  textAlign: TextAlign.right,
+                  style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                ),
               ),
             ],
           ),
@@ -334,16 +428,8 @@ class _TodayCard extends StatelessWidget {
               backgroundColor: AppColors.accentOnDark,
               foregroundColor: AppColors.onAccentOnDark,
             ),
-            onPressed: () => ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Logging sets comes in the next update (build 6b).',
-                  ),
-                ),
-              ),
-            child: const Text('Start session'),
+            onPressed: onStart,
+            child: Text(doneToday ? 'Train it again' : 'Start session'),
           ),
         ],
       ),
@@ -352,9 +438,41 @@ class _TodayCard extends StatelessWidget {
 }
 
 class _RestCard extends StatelessWidget {
-  const _RestCard({required this.week, required this.today});
+  const _RestCard({
+    required this.week,
+    required this.today,
+    required this.trainingDays,
+    required this.onStart,
+  });
   final List<DayDraft?> week;
   final int today;
+  final List<DayDraft> trainingDays;
+  final void Function(DayDraft) onStart;
+
+  Future<void> _pick(BuildContext context) async {
+    final day = await showModalBottomSheet<DayDraft>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final d in trainingDays)
+              ListTile(
+                title: Text(d.name),
+                subtitle: Text(
+                  '${d.exercises.length} exercises · about '
+                  '${estimateMinutes(d)} min',
+                ),
+                onTap: () => Navigator.pop(ctx, d),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (day != null) onStart(day);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -384,6 +502,15 @@ class _RestCard extends StatelessWidget {
                 : 'Next: ${next.$1.name} on ${weekdayName(next.$2)}.',
             style: text.bodySmall,
           ),
+          if (trainingDays.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _pick(context),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                child: const Text('Train anyway'),
+              ),
+            ),
         ],
       ),
     );
@@ -525,6 +652,57 @@ class _MuscleBar extends StatelessWidget {
                 color: flagged ? color : AppColors.text,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A session left open: resume it. Sets are saved as they're logged, so
+/// nothing is lost when the app closes (FR-WLOG-6).
+class _ResumeCard extends StatelessWidget {
+  const _ResumeCard({required this.session, required this.dayName});
+  final WorkoutSession session;
+  final String dayName;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final today = isoDay(DateTime.now()) == session.date;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.dark,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                today
+                    ? 'In progress · '
+                          '${clockLabel(DateTime.now().difference(session.startedAt))} so far'
+                    : 'Not finished · from ${shortDate(session.date)}',
+                style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+              ),
+              Text(
+                dayName,
+                style: text.headlineSmall?.copyWith(color: Colors.white),
+              ),
+            ],
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accentOnDark,
+              foregroundColor: AppColors.onAccentOnDark,
+            ),
+            onPressed: () => resumeSession(context, session.id),
+            child: const Text('Resume session'),
           ),
         ],
       ),
