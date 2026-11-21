@@ -7,17 +7,23 @@ import '../data/price_queries.dart';
 import '../data/prices/price_sync.dart';
 import '../data/queries.dart';
 import '../data/seed/areas.dart';
+import '../data/seed/bundled_exercises.dart';
 import '../data/seed/bundled_foods.dart';
+import '../data/workout_queries.dart';
 import '../domain/pricing.dart';
+import '../domain/splits.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
 final databaseProvider = Provider<AppDatabase>(
   (ref) => throw UnimplementedError('databaseProvider must be overridden'),
 );
 
-/// One-off start-up work: load the bundled foods if they're newer.
+/// One-off start-up work: load the bundled foods and exercises if they're
+/// newer.
 final startupProvider = FutureProvider<void>((ref) async {
-  await ensureBundledFoods(ref.watch(databaseProvider));
+  final db = ref.watch(databaseProvider);
+  await ensureBundledFoods(db);
+  await ensureBundledExercises(db);
 });
 
 final profileProvider = StreamProvider<Profile?>(
@@ -56,6 +62,16 @@ final paymentsBetweenProvider =
 /// IDs of dishes eaten out, whose entries show a portion instead of grams.
 final dishIdsProvider = StreamProvider<Set<String>>(
   (ref) => ref.watch(databaseProvider).watchDishIds(),
+);
+
+/// The exercise library by ID (FR-SPLIT-3).
+final exercisesProvider = StreamProvider<Map<String, Exercise>>(
+  (ref) => ref.watch(databaseProvider).watchExercises(),
+);
+
+/// The split in use, or null before one is picked (FR-SPLIT-1, 2).
+final activeSplitProvider = StreamProvider<SplitDraft?>(
+  (ref) => ref.watch(databaseProvider).watchActiveSplit(),
 );
 
 /// For downloading price files. Tests override it.

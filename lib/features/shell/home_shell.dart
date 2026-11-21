@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../theme/app_theme.dart';
 import '../log_food/log_food_screen.dart';
 import '../today/today_screen.dart';
+import '../workout/workout_screen.dart';
 
 /// The selected bottom tab, so other screens can switch it
 /// (e.g. "View on Today" after logging food).
@@ -43,7 +44,7 @@ class HomeShell extends ConsumerWidget {
         children: const [
           TodayScreen(),
           LogFoodScreen(),
-          _NotBuiltYet(title: 'Workout', when: 'build item 6'),
+          WorkoutScreen(),
           _NotBuiltYet(title: 'Progress', when: 'build item 7'),
           _NotBuiltYet(title: 'Settings', when: 'build item 8'),
         ],

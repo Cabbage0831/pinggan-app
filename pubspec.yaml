@@ -75,6 +75,7 @@ flutter:
   assets:
     - assets/data/starter_foods.json
     - assets/data/areas.json
+    - assets/data/exercises.json
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-SpaceGrotesk.txt
 

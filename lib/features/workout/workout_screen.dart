@@ -1,0 +1,533 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/database.dart';
+import '../../domain/splits.dart';
+import '../../theme/app_theme.dart';
+import 'split_editor_screen.dart';
+
+/// The Workout tab: this week's plan, today's session and sets per muscle
+/// (FR-SPLIT-5, 6). Before a split is picked, offers the templates
+/// (FR-SPLIT-1, 8).
+class WorkoutScreen extends ConsumerWidget {
+  const WorkoutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final split = ref.watch(activeSplitProvider);
+    final library = ref.watch(exercisesProvider).value ?? const {};
+    return SafeArea(
+      child: switch (split) {
+        AsyncData(value: final s?) => _Plan(split: s, library: library),
+        AsyncData() => const _PickSplit(),
+        AsyncError(:final error) => Center(child: Text('$error')),
+        _ => const Center(child: CircularProgressIndicator()),
+      },
+    );
+  }
+}
+
+Future<void> openSplitEditor(
+  BuildContext context,
+  SplitDraft draft, {
+  bool isNew = false,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => SplitEditorScreen(draft: draft, isNew: isNew),
+  ),
+);
+
+class _PickSplit extends ConsumerWidget {
+  const _PickSplit();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final days = ref.watch(profileProvider).value?.trainingDaysPerWeek ?? 0;
+    final pick = recommendedTemplate(days);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      children: [
+        Text('Workout', style: text.headlineMedium),
+        const SizedBox(height: 4),
+        Text(
+          'Pick a split to start from. You can change every day, exercise '
+          'and target afterwards.',
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: 16),
+        for (final t in splitTemplates) ...[
+          _TemplateCard(
+            template: t,
+            recommended: t == pick,
+            trainingDaysPerWeek: days,
+            onTap: () => openSplitEditor(context, t.build(), isNew: true),
+          ),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          onPressed: () => openSplitEditor(
+            context,
+            SplitDraft(
+              name: 'My split',
+              days: [DayDraft(name: 'Day 1', weekday: DateTime.monday)],
+            ),
+            isNew: true,
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text('Build your own'),
+        ),
+      ],
+    );
+  }
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({
+    required this.template,
+    required this.recommended,
+    required this.trainingDaysPerWeek,
+    required this.onTap,
+  });
+  final SplitTemplate template;
+  final bool recommended;
+  final int trainingDaysPerWeek;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: recommended ? AppColors.primary : AppColors.border,
+          width: recommended ? 2 : 1,
+        ),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(template.name, style: text.titleSmall),
+                    Text(template.blurb, style: text.bodySmall),
+                    if (recommended)
+                      Text(
+                        'Fits your $trainingDaysPerWeek training days a week',
+                        style: text.labelSmall?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Plan extends StatelessWidget {
+  const _Plan({required this.split, required this.library});
+  final SplitDraft split;
+  final Map<String, Exercise> library;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final today = DateTime.now().weekday;
+    final week = weekPlan(split.days);
+    final todays = week[today - 1];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(split.name, style: text.bodySmall),
+                  Text('Workout', style: text.headlineMedium),
+                ],
+              ),
+            ),
+            OutlinedButton(
+              onPressed: () => openSplitEditor(context, split.copy()),
+              child: const Text('Edit split'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _WeekStrip(week: week, today: today),
+        const SizedBox(height: 14),
+        if (todays != null && !todays.isRest)
+          _TodayCard(day: todays, library: library)
+        else
+          _RestCard(week: week, today: today),
+        const SizedBox(height: 14),
+        _SetsPerMuscle(split: split, library: library),
+      ],
+    );
+  }
+}
+
+class _WeekStrip extends StatelessWidget {
+  const _WeekStrip({required this.week, required this.today});
+  final List<DayDraft?> week;
+  final int today;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Row(
+        children: [
+          for (var w = 1; w <= 7; w++)
+            Expanded(
+              child: Semantics(
+                label: [
+                  weekdayName(w),
+                  if (w == today) 'today',
+                  week[w - 1]?.name ?? 'nothing planned',
+                ].join(', '),
+                excludeSemantics: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: w == today
+                      ? BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                        )
+                      : null,
+                  child: Column(
+                    spacing: 6,
+                    children: [
+                      Text(
+                        w == today ? 'Today' : weekdayShort(w),
+                        style: text.labelSmall?.copyWith(
+                          color: w == today
+                              ? AppColors.primary
+                              : AppColors.textMuted,
+                          fontWeight: w == today ? FontWeight.w600 : null,
+                        ),
+                      ),
+                      _dot(week[w - 1], w == today),
+                      Text(
+                        week[w - 1]?.name ?? '–',
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          fontWeight: week[w - 1]?.isRest == false
+                              ? FontWeight.w600
+                              : null,
+                          color: week[w - 1]?.isRest == false
+                              ? (w == today ? AppColors.primary : null)
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Training days are an open ring (filled once logged, from build 6b);
+  /// rest and empty days a grey dot.
+  Widget _dot(DayDraft? day, bool today) => Container(
+    width: 28,
+    height: 28,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: day == null || day.isRest ? AppColors.segmentTrack : null,
+      border: day == null || day.isRest
+          ? null
+          : Border.all(
+              color: today ? AppColors.primary : AppColors.inputBorder,
+              width: today ? 2 : 1,
+            ),
+    ),
+  );
+}
+
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({required this.day, required this.library});
+  final DayDraft day;
+  final Map<String, Exercise> library;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final n = day.exercises.length;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.dark,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Today',
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.onDarkMuted,
+                      ),
+                    ),
+                    Text(
+                      day.name,
+                      style: text.headlineSmall?.copyWith(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$n exercise${n == 1 ? '' : 's'} · about ${estimateMinutes(day)} min',
+                style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+              ),
+            ],
+          ),
+          Text(
+            [
+              for (final e in day.exercises)
+                library[e.exerciseId]?.name ?? 'Exercise',
+            ].join(', '),
+            style: text.bodyMedium?.copyWith(color: const Color(0xFFE6E8EB)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accentOnDark,
+              foregroundColor: AppColors.onAccentOnDark,
+            ),
+            onPressed: () => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Logging sets comes in the next update (build 6b).',
+                  ),
+                ),
+              ),
+            child: const Text('Start session'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RestCard extends StatelessWidget {
+  const _RestCard({required this.week, required this.today});
+  final List<DayDraft?> week;
+  final int today;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    // The next training day this week or next, from tomorrow.
+    final next = [
+      for (var i = 1; i <= 7; i++)
+        if (week[(today - 1 + i) % 7] case final d? when !d.isRest)
+          (d, (today - 1 + i) % 7 + 1),
+    ].firstOrNull;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Text('Rest day', style: text.titleMedium),
+          Text(
+            next == null
+                ? 'No training days are on the calendar. Set weekdays in '
+                      'Edit split.'
+                : 'Next: ${next.$1.name} on ${weekdayName(next.$2)}.',
+            style: text.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SetsPerMuscle extends StatelessWidget {
+  const _SetsPerMuscle({required this.split, required this.library});
+  final SplitDraft split;
+  final Map<String, Exercise> library;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final sets = setsPerMuscle(split.days, (id) {
+      final e = library[id];
+      return e == null
+          ? null
+          : (primary: e.primaryMuscle, secondary: e.secondaryMuscles);
+    });
+    final flags = muscleFlags(sets);
+    final flagged = {for (final (m, _) in flags) m};
+    final scale = [25.0, ...sets.values].reduce((a, b) => a > b ? a : b);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Sets per muscle, per week',
+                  style: text.titleSmall,
+                ),
+              ),
+              Text(
+                'aim $setsPerWeekLow–$setsPerWeekHigh',
+                style: text.bodySmall,
+              ),
+            ],
+          ),
+          for (final m in Muscle.values)
+            if (sets[m] case final s?)
+              _MuscleBar(
+                name: muscleName(m),
+                sets: s,
+                share: s / scale,
+                flagged: flagged.contains(m),
+              ),
+          if (sets.isEmpty)
+            Text('Add exercises to see the sets.', style: text.bodySmall),
+          for (final (m, s) in flags.take(2))
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.userPriceBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                s.round() < setsPerWeekLow
+                    ? '${muscleName(m)} gets ${_n(s)} sets a week, below '
+                          '$setsPerWeekLow. Add an exercise for it to one of '
+                          'your days.'
+                    : '${muscleName(m)} gets ${_n(s)} sets a week, above '
+                          '$setsPerWeekHigh. Fewer sets may recover better.',
+                style: text.bodySmall?.copyWith(color: AppColors.userPriceText),
+              ),
+            ),
+          Text(
+            'Indirect work counts half: a bench press set is 1 chest set '
+            'and ½ a triceps set.',
+            style: text.labelSmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _n(double s) =>
+    s == s.roundToDouble() ? '${s.round()}' : s.toStringAsFixed(1);
+
+class _MuscleBar extends StatelessWidget {
+  const _MuscleBar({
+    required this.name,
+    required this.sets,
+    required this.share,
+    required this.flagged,
+  });
+  final String name;
+  final double sets;
+  final double share;
+  final bool flagged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final color = flagged ? AppColors.fat : AppColors.primary;
+    return Semantics(
+      label: '$name, ${_n(sets)} sets${flagged ? ', outside 10 to 20' : ''}',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              name,
+              style: text.bodySmall?.copyWith(
+                color: flagged ? color : AppColors.text,
+                fontWeight: flagged ? FontWeight.w600 : null,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: share.clamp(0, 1),
+                minHeight: 8,
+                color: color,
+                backgroundColor: AppColors.barTrack,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 36,
+            child: Text(
+              _n(sets),
+              textAlign: TextAlign.right,
+              style: text.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: flagged ? color : AppColors.text,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
