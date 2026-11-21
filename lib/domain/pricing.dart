@@ -1,0 +1,228 @@
+import '../data/database.dart';
+import '../data/queries.dart';
+
+/// A favourite shop's price is used only while it is this fresh (FR-COST-3).
+const premiseMaxAgeDays = 7;
+
+/// National medians are stored under this area key.
+const nationalAreaKey = 'MY';
+
+/// The price that costs a food, and where it came from (FR-COST-3, 4).
+class PriceQuote {
+  const PriceQuote({
+    required this.level,
+    required this.rm,
+    required this.unitGrams,
+    required this.unitLabel,
+    required this.date,
+    this.area,
+    this.ediblePct = 100,
+  });
+
+  final PriceLevel level;
+
+  /// RM for one [unitGrams] unit, e.g. RM 14.19 for 30 eggs (1,875 g).
+  final double rm;
+  final double unitGrams;
+
+  /// The unit as shown: "kg", "30 eggs", "425 g".
+  final String unitLabel;
+
+  /// 'YYYY-MM-DD': the newest price behind a median, or when the user set
+  /// their price.
+  final String date;
+
+  /// District, state or shop name, for medians and shop prices.
+  final String? area;
+
+  /// The share of the bought weight that is eaten. A PriceCatcher unit is
+  /// sold with bones, shells or peel; the user's own price is per gram
+  /// logged, so it stays 100.
+  final double ediblePct;
+
+  /// Cost of [rawGrams] eaten (FR-COST-2): grams bought ÷ grams per unit ×
+  /// unit price, where grams bought = grams eaten ÷ edible share.
+  double costFor(double rawGrams) =>
+      rawGrams * 100 / ediblePct / unitGrams * rm;
+
+  /// RM per 100 g eaten, for comparing foods.
+  double get per100g => costFor(100);
+}
+
+/// What resolves prices: everything [PriceBook.quoteFor] needs, read from
+/// the database in one go so a list of foods can be priced without a query
+/// each (see `loadPriceBook`).
+class PriceBook {
+  PriceBook({
+    required this.today,
+    this.state,
+    this.district,
+    this.premiseCode,
+    this.premiseName,
+    this.overrides = const {},
+    this.maps = const {},
+    this.snapshots = const {},
+    this.units = const {},
+  });
+
+  /// An empty book: no prices at all.
+  factory PriceBook.empty(DateTime today) => PriceBook(today: today);
+
+  final DateTime today;
+  final String? state;
+  final String? district;
+  final int? premiseCode;
+  final String? premiseName;
+
+  /// The user's standing prices, by food ID (FR-COST-8).
+  final Map<String, PriceOverride> overrides;
+
+  /// Each food's PriceCatcher item, by food ID (FR-COST-1).
+  final Map<String, FoodPriceMap> maps;
+
+  /// Medians by (item code, level, area key).
+  final Map<(int, SnapshotLevel, String), PriceSnapshot> snapshots;
+
+  /// DOSM's unit per item code, e.g. "1kg", "30 biji".
+  final Map<int, String> units;
+
+  bool get hasMedians => snapshots.isNotEmpty;
+
+  /// The first price that exists, in FR-COST-3 order, or null when the user
+  /// must be asked (FR-COST-7).
+  PriceQuote? quoteFor(Food food) {
+    final own = overrides[food.id];
+    if (own != null) {
+      return PriceQuote(
+        level: PriceLevel.personal,
+        rm: own.priceRm,
+        unitGrams: own.unitGrams,
+        unitLabel: gramsLabel(own.unitGrams),
+        date: isoDay(own.updatedAt),
+      );
+    }
+    final map = maps[food.id];
+    if (map == null) return null;
+
+    PriceQuote? from(SnapshotLevel level, String? key, String? area) {
+      if (key == null) return null;
+      final s = snapshots[(map.itemCode, level, key)];
+      if (s == null) return null;
+      return PriceQuote(
+        level: switch (level) {
+          SnapshotLevel.premise => PriceLevel.premise,
+          SnapshotLevel.district => PriceLevel.district,
+          SnapshotLevel.state => PriceLevel.state,
+          SnapshotLevel.national => PriceLevel.national,
+        },
+        rm: s.medianRm,
+        unitGrams: map.gramsPerUnit,
+        unitLabel: unitLabel(units[map.itemCode], map.gramsPerUnit),
+        date: s.asOfDate,
+        area: area,
+        ediblePct: food.ediblePortionPct,
+      );
+    }
+
+    final shop = from(
+      SnapshotLevel.premise,
+      premiseCode?.toString(),
+      premiseName,
+    );
+    if (shop != null && _ageDays(shop.date) < premiseMaxAgeDays) return shop;
+    return from(SnapshotLevel.district, district, district) ??
+        from(SnapshotLevel.state, state, state) ??
+        from(SnapshotLevel.national, nationalAreaKey, null);
+  }
+
+  int _ageDays(String isoDate) => DateTime(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.parse(isoDate)).inDays;
+}
+
+/// DOSM's unit as shown to the user: "1kg" → "kg", "30 biji" → "30 eggs",
+/// "227g" → "227 g". Falls back to the unit's weight.
+String unitLabel(String? dosmUnit, double gramsPerUnit) {
+  final m = RegExp(
+    r'^(\d+(?:\.\d+)?)\s*(kg|g|biji|ml|l)$',
+    caseSensitive: false,
+  ).firstMatch(dosmUnit?.trim() ?? '');
+  if (m == null) return gramsLabel(gramsPerUnit);
+  final n = m.group(1)!;
+  final unit = m.group(2)!.toLowerCase();
+  if (n == '1' && unit != 'biji') return unit;
+  return '$n ${unit == 'biji' ? 'eggs' : unit}';
+}
+
+/// 1000 → "kg", 500 → "500 g".
+String gramsLabel(double g) => g == 1000
+    ? 'kg'
+    : '${g == g.roundToDouble() ? g.round() : g.toStringAsFixed(1)} g';
+
+/// Splits a meal's price across its items by their share of its calories
+/// (FR-COST-14), in whole sen that add up to the price exactly. Items with
+/// no calories share equally when the whole meal has none.
+List<double> splitByCalories(double priceRm, List<double> kcals) {
+  if (kcals.isEmpty) return const [];
+  final total = kcals.fold(0.0, (a, b) => a + b);
+  final weights = total > 0 ? kcals : List.filled(kcals.length, 1.0);
+  final sum = total > 0 ? total : kcals.length.toDouble();
+  final sen = (priceRm * 100).round();
+  final exact = [for (final w in weights) sen * w / sum];
+  final shares = [for (final x in exact) x.floor()];
+  // Hand the sen lost to rounding down to the largest remainders.
+  var left = sen - shares.fold(0, (a, b) => a + b);
+  final order = List.generate(kcals.length, (i) => i)
+    ..sort((a, b) => (exact[b] - shares[b]).compareTo(exact[a] - shares[a]));
+  for (final i in order) {
+    if (left == 0) break;
+    shares[i]++;
+    left--;
+  }
+  return [for (final s in shares) s / 100];
+}
+
+/// Food spend over some entries (FR-COST-10).
+class Spend {
+  const Spend({
+    required this.rm,
+    required this.pricedProteinG,
+    required this.unpriced,
+  });
+
+  /// Total RM: priced entries, plus prices paid for meals eaten out.
+  final double rm;
+
+  /// Protein from the entries counted in [rm].
+  final double pricedProteinG;
+
+  /// Entries with no price, left out of [rm].
+  final int unpriced;
+
+  /// RM per 10 g of protein, or null with no priced protein.
+  double? get per10gProtein =>
+      pricedProteinG > 0 ? rm / pricedProteinG * 10 : null;
+}
+
+/// Spend for [entries] and the [payments] made for meals among them. An
+/// entry covered by a payment counts through the payment, so the total is
+/// exactly what was paid even before its items are logged.
+Spend spendOf(Iterable<MealEntry> entries, Iterable<MealPayment> payments) {
+  final paid = {for (final p in payments) p.id};
+  var rm = payments.fold(0.0, (a, p) => a + p.priceRm);
+  var protein = 0.0;
+  var unpriced = 0;
+  for (final e in entries) {
+    if (e.mealPaymentId != null && paid.contains(e.mealPaymentId)) {
+      protein += e.proteinG;
+    } else if (e.costRm != null) {
+      rm += e.costRm!;
+      protein += e.proteinG;
+    } else {
+      unpriced++;
+    }
+  }
+  return Spend(rm: rm, pricedProteinG: protein, unpriced: unpriced);
+}

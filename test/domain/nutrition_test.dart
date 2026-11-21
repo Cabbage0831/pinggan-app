@@ -13,6 +13,7 @@ Food food({double? yieldFactor}) => Food(
   fat100g: 2.62,
   ediblePortionPct: 100,
   cookedYieldFactor: yieldFactor,
+  macrosEstimated: false,
   updatedAt: DateTime(2026),
   deleted: false,
 );
@@ -110,5 +111,67 @@ void main() {
     expect(slotForTime(DateTime(2026, 1, 1, 12, 30)), MealSlot.lunch);
     expect(slotForTime(DateTime(2026, 1, 1, 16)), MealSlot.snack);
     expect(slotForTime(DateTime(2026, 1, 1, 20)), MealSlot.dinner);
+  });
+  group('quick estimate of a dish eaten out', () {
+    test('blank carbs and fat split what protein leaves 50:35', () {
+      final r = estimateDish(kcal: 600, proteinG: 30);
+      expect(r.estimated, isTrue);
+      final rest = 600 - 4 * 30;
+      expect(r.plate.carbG, closeTo(rest * 50 / 85 / 4, 1e-9));
+      expect(r.plate.fatG, closeTo(rest * 35 / 85 / 9, 1e-9));
+      // The filled-in macros add back up to the calories.
+      final total = 4 * r.plate.proteinG + 4 * r.plate.carbG + 9 * r.plate.fatG;
+      expect(total, closeTo(600, 1e-9));
+    });
+
+    test('one known macro: the other takes the remaining calories', () {
+      final c = estimateDish(kcal: 600, proteinG: 30, carbG: 70);
+      expect(c.plate.carbG, 70);
+      expect(c.plate.fatG, closeTo((600 - 120 - 280) / 9, 1e-9));
+      expect(c.estimated, isTrue);
+
+      final f = estimateDish(kcal: 600, proteinG: 30, fatG: 20);
+      expect(f.plate.fatG, 20);
+      expect(f.plate.carbG, closeTo((600 - 120 - 180) / 4, 1e-9));
+    });
+
+    test('all four given: kept as entered, not estimated', () {
+      final r = estimateDish(kcal: 600, proteinG: 30, carbG: 70, fatG: 22);
+      expect(r.estimated, isFalse);
+      expect(r.plate.carbG, 70);
+      expect(r.plate.fatG, 22);
+    });
+
+    test('a known macro over the calories leaves nothing, not negatives', () {
+      final r = estimateDish(kcal: 400, proteinG: 20, carbG: 85);
+      expect(r.plate.fatG, 0);
+    });
+
+    test('rejects numbers that can\'t be right', () {
+      expect(() => estimateDish(kcal: 0, proteinG: 10), throwsArgumentError);
+      expect(
+        () => estimateDish(kcal: maxDishKcal + 1, proteinG: 10),
+        throwsArgumentError,
+      );
+      expect(() => estimateDish(kcal: 300, proteinG: 90), throwsArgumentError);
+      expect(() => estimateDish(kcal: 300, proteinG: -1), throwsArgumentError);
+    });
+  });
+
+  test('dish portions are named, other amounts counted in plates', () {
+    expect(dishPortionName(300), 'Small');
+    expect(dishPortionName(dishPlateGrams), 'Regular');
+    expect(dishPortionName(560), 'Large');
+    expect(dishPortionName(800), '2 plates');
+    expect(dishPortionName(401.5), '1 plate');
+    expect(dishPortionName(400 * 1.2), '1.2 plates');
+  });
+
+  test('a dish is stored per 100 g of its nominal plate', () {
+    final v = dishPer100g(
+      const Macros(kcal: 600, proteinG: 30, carbG: 70, fatG: 22),
+    );
+    expect(v.kcal * dishPlateGrams / 100, closeTo(600, 1e-9));
+    expect(v.proteinG * dishPlateGrams / 100, closeTo(30, 1e-9));
   });
 }

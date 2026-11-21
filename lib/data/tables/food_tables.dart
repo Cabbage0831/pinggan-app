@@ -54,6 +54,11 @@ class Foods extends Table with SyncColumns {
   RealColumn get densityGPerMl =>
       real().nullable().check(densityGPerMl.isBiggerThanValue(0))();
 
+  /// Carbs and fat were filled in from the calories, not entered (a quick
+  /// estimate of a dish eaten out). Added in schema 2.
+  BoolColumn get macrosEstimated =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

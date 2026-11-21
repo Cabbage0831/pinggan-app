@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/providers.dart';
 import '../../theme/app_theme.dart';
 import '../log_food/log_food_screen.dart';
 import '../today/today_screen.dart';
@@ -34,6 +35,8 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tab = ref.watch(homeTabProvider);
+    // Look for new price files in the background (build item 5).
+    ref.listen(priceSyncProvider, (_, _) {});
     return Scaffold(
       body: IndexedStack(
         index: tab,

@@ -8,6 +8,8 @@ import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/queries.dart';
 
+import 'support/fake_prices.dart';
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -26,7 +28,10 @@ void main() {
   Future<void> pumpApp(WidgetTester tester, Finder until) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          httpClientProvider.overrideWithValue(offlineClient()),
+        ],
         child: const PingganApp(),
       ),
     );

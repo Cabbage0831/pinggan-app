@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
+import 'package:pinggan_app/data/price_queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
 
@@ -29,7 +30,10 @@ void main() {
   group('search', () {
     test('finds foods by part of the name, ignoring case', () async {
       final hits = await db.searchFoods('CHICKEN');
-      expect(hits.map((f) => f.name), contains('Chicken breast, boneless skinless'));
+      expect(
+        hits.map((f) => f.name),
+        contains('Chicken breast, boneless skinless'),
+      );
     });
 
     test('the user\'s own foods come first (FR-LOG-11)', () async {
@@ -172,5 +176,90 @@ void main() {
       pricePer100g(packGrams: price.unitGrams, priceRm: price.priceRm),
       closeTo(1.05, 1e-9),
     );
+  });
+  group('dishes eaten out', () {
+    const plate = Macros(kcal: 600, proteinG: 30, carbG: 70, fatG: 22);
+
+    test('a dish gets Small, Regular and Large portions', () async {
+      final dish = await db.addDish(name: 'Chicken rice', plate: plate);
+      expect(dish.kind, FoodKind.dish);
+      expect(dish.source, FoodSource.custom);
+      expect(dish.macrosEstimated, isFalse);
+      final m = macrosFor(dish, grams: dishPlateGrams);
+      expect(m.kcal, closeTo(600, 1e-9));
+      expect(m.proteinG, closeTo(30, 1e-9));
+      expect(
+        [for (final s in await db.servingsFor(dish.id)) (s.name, s.grams)],
+        [('Small', 300.0), ('Regular', 400.0), ('Large', 560.0)],
+      );
+    });
+
+    test('on its own, a dish costs what was paid, and remembers it', () async {
+      final dish = await db.addDish(
+        name: 'Nasi lemak ayam',
+        plate: plate,
+        estimated: true,
+      );
+      await db.logDishEatenOut(
+        dish: dish,
+        day: day,
+        slot: MealSlot.lunch,
+        grams: 560,
+        priceRm: 12.5,
+      );
+      final [entry] = await db.watchEntriesForDay(day).first;
+      expect(entry.costRm, 12.5);
+      expect(entry.priceLevel, PriceLevel.personal);
+      expect(entry.kcal, closeTo(600 * 1.4, 1e-9));
+      expect(await db.paymentFor(day, MealSlot.lunch), isNull);
+
+      final last = (await db.loadPriceBook()).quoteFor(dish)!;
+      expect(last.rm, 12.5);
+      expect((await db.foodById(dish.id))!.macrosEstimated, isTrue);
+    });
+
+    test('in a meal with a price paid, the price adds to it', () async {
+      final eggs = (await db.foodById('usda:171287'))!;
+      await db.logFood(food: eggs, day: day, slot: MealSlot.dinner, grams: 100);
+      await db.setMealPrice(day, MealSlot.dinner, 3);
+      final dish = await db.addDish(name: 'Teh tarik', plate: plate);
+      await db.logDishEatenOut(
+        dish: dish,
+        day: day,
+        slot: MealSlot.dinner,
+        grams: dishPlateGrams,
+        priceRm: 2,
+      );
+      expect((await db.paymentFor(day, MealSlot.dinner))!.priceRm, 5);
+      final entries = await db.watchEntriesForDay(day).first;
+      expect(entries, hasLength(2));
+      expect(entries.fold(0.0, (a, e) => a + e.costRm!), closeTo(5, 1e-9));
+      expect(
+        entries.every((e) => e.priceLevel == PriceLevel.mealPrice),
+        isTrue,
+      );
+    });
+
+    test('My dishes: only dishes, most recently eaten first', () async {
+      await labelFood('Granola');
+      final a = await db.addDish(name: 'A dish', plate: plate);
+      final b = await db.addDish(name: 'B dish', plate: plate);
+      expect(
+        [for (final d in await db.myDishes()) d.name],
+        ['A dish', 'B dish'],
+      );
+      await db.logDishEatenOut(
+        dish: b,
+        day: day,
+        slot: MealSlot.lunch,
+        grams: dishPlateGrams,
+        priceRm: 8,
+      );
+      expect(
+        [for (final d in await db.myDishes()) d.name],
+        ['B dish', 'A dish'],
+      );
+      expect(await db.watchDishIds().first, {a.id, b.id});
+    });
   });
 }

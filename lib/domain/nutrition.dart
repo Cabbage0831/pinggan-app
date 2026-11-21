@@ -148,6 +148,68 @@ Per100g labelToPer100g(
 double pricePer100g({required double packGrams, required double priceRm}) =>
     priceRm / packGrams * 100;
 
+/// Dishes eaten out are stored per 100 g of a nominal plate, so S/M/L
+/// portions scale them. The weight is a convention, not a measurement.
+const dishPlateGrams = 400.0;
+
+/// Portions offered for a dish, as shares of a regular plate.
+const dishPortions = [('Small', 0.75), ('Regular', 1.0), ('Large', 1.4)];
+
+/// "Regular" for a dish entry of a regular plate's weight, "1.2 plates" for
+/// one changed by hand.
+String dishPortionName(double grams) {
+  for (final (name, share) in dishPortions) {
+    if ((grams - share * dishPlateGrams).abs() < 1) return name;
+  }
+  final n = (grams / dishPlateGrams).toStringAsFixed(1);
+  final shown = n.endsWith('.0') ? n.substring(0, n.length - 2) : n;
+  return '$shown plate${shown == '1' ? '' : 's'}';
+}
+
+/// Per 100 g of the nominal plate, from a whole plate's totals.
+Per100g dishPer100g(Macros plate) {
+  final f = 100 / dishPlateGrams;
+  return Per100g(
+    kcal: plate.kcal * f,
+    proteinG: plate.proteinG * f,
+    carbG: plate.carbG * f,
+    fatG: plate.fatG * f,
+  );
+}
+
+/// Most a quick estimate accepts for one plate.
+const maxDishKcal = 3000.0;
+
+/// A whole plate from a quick estimate: calories and protein, with carbs and
+/// fat when known. Blank ones are filled from the calories that protein
+/// leaves, split as a typical hawker plate (about 50% of calories from carbs
+/// and 35% from fat). Throws [ArgumentError] when the numbers can't be right.
+({Macros plate, bool estimated}) estimateDish({
+  required double kcal,
+  required double proteinG,
+  double? carbG,
+  double? fatG,
+}) {
+  if (kcal <= 0 || kcal > maxDishKcal) {
+    throw ArgumentError.value(kcal, 'kcal', 'must be 1 to $maxDishKcal');
+  }
+  if (proteinG < 0 || (carbG ?? 0) < 0 || (fatG ?? 0) < 0) {
+    throw ArgumentError('Grams can\'t be negative');
+  }
+  // Labels round, so allow 10% over before calling the numbers impossible.
+  final known = 4 * proteinG + 4 * (carbG ?? 0) + 9 * (fatG ?? 0);
+  if (known > kcal * 1.1) {
+    throw ArgumentError('More protein, carbs and fat than the calories allow');
+  }
+  final rest = (kcal - known).clamp(0.0, kcal);
+  final carbs = carbG ?? (fatG == null ? rest * 50 / 85 : rest) / 4;
+  final fat = fatG ?? (carbG == null ? rest * 35 / 85 : rest) / 9;
+  return (
+    plate: Macros(kcal: kcal, proteinG: proteinG, carbG: carbs, fatG: fat),
+    estimated: carbG == null || fatG == null,
+  );
+}
+
 /// Meal slot to suggest from the time of day.
 MealSlot slotForTime(DateTime t) {
   final h = t.hour + t.minute / 60;

@@ -39,6 +39,36 @@ String grams(num g) => g < 10 && g != g.roundToDouble()
 /// Whole kilocalories with thousands separators.
 String kcal(num k) => '${groupDigits(k.round())} kcal';
 
+/// 2.8 -> "RM 2.80".
+String rm(num v) => 'RM ${NumberFormat('#,##0.00', 'en').format(v)}';
+
+/// '2026-11-12' -> "12 Nov".
+String shortDate(String isoDate) =>
+    DateFormat('d MMM').format(DateTime.parse(isoDate));
+
+/// Where a price came from (FR-COST-4), e.g. "District median, Petaling".
+String priceLevelName(PriceLevel level, {String? area}) => switch (level) {
+  PriceLevel.personal => 'Your price',
+  PriceLevel.receipt => 'Your receipt',
+  PriceLevel.premise => area ?? 'Your shop',
+  PriceLevel.district => 'District median${area == null ? '' : ', $area'}',
+  PriceLevel.state => 'State median${area == null ? '' : ', $area'}',
+  PriceLevel.national => 'National median',
+  PriceLevel.mealPrice => 'Price paid',
+};
+
+/// True for prices that come from DOSM PriceCatcher.
+bool isPriceCatcher(PriceLevel level) => switch (level) {
+  PriceLevel.premise ||
+  PriceLevel.district ||
+  PriceLevel.state ||
+  PriceLevel.national => true,
+  _ => false,
+};
+
+/// FR-COST-4: shown with every PriceCatcher price.
+const priceCatcherCredit = 'Source: DOSM PriceCatcher';
+
 /// White rounded card with the design's border and padding.
 class SectionCard extends StatelessWidget {
   const SectionCard({

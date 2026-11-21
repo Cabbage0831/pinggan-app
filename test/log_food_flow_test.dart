@@ -9,6 +9,8 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
 
+import 'support/fake_prices.dart';
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -63,11 +65,16 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          httpClientProvider.overrideWithValue(FakePriceServer().client),
+        ],
         child: const PingganApp(),
       ),
     );
     await waitFor(find.text('Breakfast'));
+    // Prices download in the background (build item 5).
+    await waitFor(find.textContaining('Selangor · updated 19 Nov'));
 
     // Breakfast is empty, so its row offers "Add food".
     await tester.tap(find.widgetWithText(OutlinedButton, 'Add food').first);
@@ -83,8 +90,17 @@ void main() {
 
     await tester.tap(find.text('1 large egg · 50 g'));
     await tester.pump();
-    // 50 g of USDA whole egg at 143 kcal per 100 g.
-    await tester.tap(find.text('Add 50 g · 72 kcal'));
+    // The cost and where its price comes from (FR-COST-4).
+    expect(
+      find.text(
+        'District median, Petaling · RM 14.19 per 30 eggs · price from 19 Nov',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Source: DOSM PriceCatcher'), findsOneWidget);
+    // 50 g of USDA whole egg at 143 kcal per 100 g; 50 g ÷ 88% edible of a
+    // 1,875 g tray at RM 14.19.
+    await tester.tap(find.text('Add 50 g · 72 kcal · RM 0.43'));
     await waitFor(find.textContaining('Added 50 g Eggs to breakfast'));
     expect(find.textContaining("See it in Today's meals"), findsOneWidget);
 
@@ -100,12 +116,16 @@ void main() {
     );
     expect(find.text('Meals'), findsOneWidget);
     expect(find.text('72 kcal'), findsWidgets);
+    // Today's spend and the breakfast row (FR-COST-10).
+    expect(find.text('RM 0.43'), findsWidgets);
 
     final entries = await tester.runAsync(
       () => db.watchEntriesForDay(isoDay(DateTime.now())).first,
     );
     expect(entries!.single.slot, MealSlot.breakfast);
     expect(entries.single.kcal, closeTo(71.5, 1e-9));
+    expect(entries.single.costRm, 0.43);
+    expect(entries.single.priceLevel, PriceLevel.district);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);

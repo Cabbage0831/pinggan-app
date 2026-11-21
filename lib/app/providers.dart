@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import '../data/database.dart';
 import '../data/food_queries.dart';
+import '../data/price_queries.dart';
+import '../data/prices/price_sync.dart';
 import '../data/queries.dart';
 import '../data/seed/areas.dart';
 import '../data/seed/bundled_foods.dart';
+import '../domain/pricing.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -34,3 +38,58 @@ final areasProvider = FutureProvider<List<StateAreas>>((ref) => loadAreas());
 final entriesForDayProvider = StreamProvider.family<List<MealEntry>, String>(
   (ref, day) => ref.watch(databaseProvider).watchEntriesForDay(day),
 );
+
+/// Entries from the first day to the last, both included.
+final entriesBetweenProvider =
+    StreamProvider.family<List<MealEntry>, (String, String)>(
+      (ref, range) =>
+          ref.watch(databaseProvider).watchEntriesBetween(range.$1, range.$2),
+    );
+
+/// Prices paid for meals eaten out, first day to last (FR-COST-13).
+final paymentsBetweenProvider =
+    StreamProvider.family<List<MealPayment>, (String, String)>(
+      (ref, range) =>
+          ref.watch(databaseProvider).watchPaymentsBetween(range.$1, range.$2),
+    );
+
+/// IDs of dishes eaten out, whose entries show a portion instead of grams.
+final dishIdsProvider = StreamProvider<Set<String>>(
+  (ref) => ref.watch(databaseProvider).watchDishIds(),
+);
+
+/// For downloading price files. Tests override it.
+final httpClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Fetches new price files for the user's state once they're set up, and
+/// again whenever the state changes. Never throws: offline, the prices on
+/// the phone are used.
+final priceSyncProvider = FutureProvider<PriceSyncResult>((ref) async {
+  final state = ref.watch(profileProvider.select((p) => p.value?.state));
+  if (state == null) return PriceSyncResult.notDue;
+  return PriceSync(
+    ref.watch(databaseProvider),
+    ref.watch(httpClientProvider),
+  ).refresh(state: state);
+});
+
+/// Today's prices for the user's area. Refreshed after a download; screens
+/// that change a price invalidate it.
+final priceBookProvider = FutureProvider<PriceBook>((ref) async {
+  await ref.watch(priceSyncProvider.future);
+  ref.watch(profileProvider);
+  return ref.watch(databaseProvider).loadPriceBook();
+});
+
+/// The newest PriceCatcher date in the files on the phone, or null before
+/// the first download.
+final pricesUpdatedProvider = StreamProvider<String?>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.appMeta)..where((m) => m.key.equals(windowToKey)))
+      .watchSingleOrNull()
+      .map((m) => m?.value);
+});

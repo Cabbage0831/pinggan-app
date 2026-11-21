@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
  "foods": [
   {
@@ -1517,6 +1517,239 @@
    "itemCode": 1589,
    "gramsPerUnit": 1000.0,
    "confidence": 0.9
+  }
+ ],
+ "pcItems": [
+  {
+   "itemCode": 1,
+   "item": "AYAM BERSIH - STANDARD",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "AYAM"
+  },
+  {
+   "itemCode": 9,
+   "item": "DAGING KAMBING BEBIRI IMPORT BERTULANG (MUTTON) (AUSTRALIA - KOTAK)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "DAGING"
+  },
+  {
+   "itemCode": 14,
+   "item": "DAGING KERBAU IMPORT (INDIA) * (TOP SIDE)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "DAGING"
+  },
+  {
+   "itemCode": 16,
+   "item": "BETIK BIASA",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BUAH-BUAHAN"
+  },
+  {
+   "itemCode": 18,
+   "item": "PISANG BERANGAN",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BUAH-BUAHAN"
+  },
+  {
+   "itemCode": 21,
+   "item": "TEMBIKAI MERAH TANPA BIJI",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BUAH-BUAHAN"
+  },
+  {
+   "itemCode": 98,
+   "item": "KACANG PANJANG",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 104,
+   "item": "KUBIS BULAT IMPORT (CHINA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 109,
+   "item": "LOBAK MERAH",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 113,
+   "item": "TIMUN",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 114,
+   "item": "TOMATO",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 129,
+   "item": "BAWANG BESAR KUNING/HOLLAND",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN KERING",
+   "itemCategory": "BAWANG"
+  },
+  {
+   "itemCode": 191,
+   "item": "SARDIN CAP AYAM (SOS TOMATO)",
+   "unit": "425 g",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "IKAN DALAM TIN"
+  },
+  {
+   "itemCode": 368,
+   "item": "KACANG TANAH (IMPORT)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN KERING",
+   "itemCategory": "KACANG"
+  },
+  {
+   "itemCode": 845,
+   "item": "SOTONG (ANTARA 11 HINGGA17 EKOR SEKILOGRAM)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BAHAN LAUT"
+  },
+  {
+   "itemCode": 904,
+   "item": "BERAS SUPER CAP RAMBUTAN 5% (IMPORT)",
+   "unit": "10 kg",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "BERAS"
+  },
+  {
+   "itemCode": 918,
+   "item": "MINYAK MASAK PAKET (PELBAGAI JENAMA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "MINYAK DAN LEMAK"
+  },
+  {
+   "itemCode": 1110,
+   "item": "TELUR AYAM GRED B",
+   "unit": "30 biji",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "TELUR"
+  },
+  {
+   "itemCode": 1131,
+   "item": "UBI KENTANG IMPORT (CHINA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN KERING",
+   "itemCategory": "UBI KENTANG"
+  },
+  {
+   "itemCode": 1144,
+   "item": "MENTEGA KACANG HALUS LADY'S CHOICE",
+   "unit": "340 g",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "SAPUAN (SPREADS)"
+  },
+  {
+   "itemCode": 1479,
+   "item": "BROKOLI",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 1551,
+   "item": "DADA AYAM (CHICKEN KEEL)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "AYAM"
+  },
+  {
+   "itemCode": 1552,
+   "item": "THIGH AYAM",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "AYAM"
+  },
+  {
+   "itemCode": 1555,
+   "item": "UDANG PUTIH/VANNAMEI (TERNAK) (ANTARA 41 HINGGA 60 EKOR SEKILOGRAM)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BAHAN LAUT"
+  },
+  {
+   "itemCode": 1556,
+   "item": "BAYAM HIJAU",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 1559,
+   "item": "KANGKUNG",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 1564,
+   "item": "BAWANG PUTIH IMPORT (CHINA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN KERING",
+   "itemCategory": "BAWANG"
+  },
+  {
+   "itemCode": 1584,
+   "item": "BIHUN KERING TEMPATAN (PELBAGAI JENAMA)",
+   "unit": "400 g",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "BIHUN"
+  },
+  {
+   "itemCode": 1589,
+   "item": "GULA PUTIH BERTAPIS KASAR (PELBAGAI JENAMA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "GULA"
+  },
+  {
+   "itemCode": 1615,
+   "item": "MENTEGA ANCHOR (SALTED)",
+   "unit": "227g",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "MENTEGA"
+  },
+  {
+   "itemCode": 1921,
+   "item": "IKAN TILAPIA MERAH (ANTARA 2 HINGGA 5 EKOR SEKILOGRAM)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "IKAN DARAT"
+  },
+  {
+   "itemCode": 1964,
+   "item": "QUAKER OATS INSTANT OATMEALS",
+   "unit": "1kg",
+   "itemGroup": "MINUMAN",
+   "itemCategory": "BAHAN-BAHAN MINUMAN"
+  },
+  {
+   "itemCode": 2086,
+   "item": "SAWI PENDEK/JEPUN/SIOW PAK CHOY (1KG)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
   }
  ]
 }

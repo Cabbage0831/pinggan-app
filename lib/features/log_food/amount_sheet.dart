@@ -3,13 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
 import '../../domain/nutrition.dart';
+import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 
 typedef Amount = ({double grams, bool cooked});
 
-/// Asks how much of [food] was eaten (FR-LOG-2, 3, 4). Returns null if
-/// dismissed.
+/// Asks how much of [food] was eaten (FR-LOG-2, 3, 4) and shows what it
+/// costs (FR-COST-2, 4). Returns null if dismissed.
+///
+/// [price] is the food's resolved price; [onSetPrice] lets the user enter
+/// their own and returns the new price (FR-COST-7, 8). With [mealPaid] the
+/// item is costed from the price paid for its meal instead (FR-COST-14).
 Future<Amount?> showAmountSheet(
   BuildContext context, {
   required Food food,
@@ -17,6 +22,9 @@ Future<Amount?> showAmountSheet(
   double initialGrams = 100,
   bool initialCooked = false,
   String action = 'Add',
+  PriceQuote? price,
+  Future<PriceQuote?> Function()? onSetPrice,
+  bool mealPaid = false,
 }) => showModalBottomSheet<Amount>(
   context: context,
   isScrollControlled: true,
@@ -28,6 +36,9 @@ Future<Amount?> showAmountSheet(
     initialGrams: initialGrams,
     initialCooked: initialCooked,
     action: action,
+    price: price,
+    onSetPrice: onSetPrice,
+    mealPaid: mealPaid,
   ),
 );
 
@@ -38,12 +49,18 @@ class _AmountSheet extends StatefulWidget {
     required this.initialGrams,
     required this.initialCooked,
     required this.action,
+    this.price,
+    this.onSetPrice,
+    this.mealPaid = false,
   });
   final Food food;
   final List<FoodServing> servings;
   final double initialGrams;
   final bool initialCooked;
   final String action;
+  final PriceQuote? price;
+  final Future<PriceQuote?> Function()? onSetPrice;
+  final bool mealPaid;
 
   @override
   State<_AmountSheet> createState() => _AmountSheetState();
@@ -54,6 +71,12 @@ class _AmountSheetState extends State<_AmountSheet> {
   late bool _cooked =
       widget.initialCooked && widget.food.cookedYieldFactor != null;
   late final _field = TextEditingController(text: _fmt(_grams));
+  late PriceQuote? _price = widget.price;
+
+  Future<void> _setPrice() async {
+    final p = await widget.onSetPrice?.call();
+    if (p != null && mounted) setState(() => _price = p);
+  }
 
   static String _fmt(double g) =>
       g == g.roundToDouble() ? '${g.round()}' : g.toStringAsFixed(1);
@@ -74,9 +97,20 @@ class _AmountSheetState extends State<_AmountSheet> {
     final text = Theme.of(context).textTheme;
     final f = widget.food;
     final m = macrosFor(f, grams: _grams, cooked: _cooked);
+    final raw = rawGrams(
+      grams: _grams,
+      cooked: _cooked,
+      cookedYieldFactor: f.cookedYieldFactor,
+    );
+    final cost = widget.mealPaid ? null : _price?.costFor(raw);
+    final dish = f.kind == FoodKind.dish;
     final source = switch (f.source) {
       FoodSource.usda => 'USDA FoodData Central',
       FoodSource.myfcd => 'Malaysian Food Composition Database',
+      FoodSource.custom when dish =>
+        f.macrosEstimated
+            ? 'My dish · your estimate, carbs and fat filled in'
+            : 'My dish · your estimate',
       FoodSource.custom => f.brand == null ? 'My food' : 'My food · ${f.brand}',
     };
 
@@ -190,17 +224,26 @@ class _AmountSheetState extends State<_AmountSheet> {
               runSpacing: 8,
               children: [
                 for (final s in widget.servings)
-                  ActionChip(
-                    label: Text('${s.name} · ${grams(s.grams)}'),
-                    onPressed: () => _set(s.grams),
-                  ),
-                for (final g in const [100.0, 150.0, 200.0, 250.0])
-                  ChoiceChip(
-                    label: Text(grams(g)),
-                    selected: _grams == g,
-                    showCheckmark: false,
-                    onSelected: (_) => _set(g),
-                  ),
+                  if (dish)
+                    ChoiceChip(
+                      label: Text(s.name),
+                      selected: (_grams - s.grams).abs() < 1,
+                      showCheckmark: false,
+                      onSelected: (_) => _set(s.grams),
+                    )
+                  else
+                    ActionChip(
+                      label: Text('${s.name} · ${grams(s.grams)}'),
+                      onPressed: () => _set(s.grams),
+                    ),
+                if (!dish)
+                  for (final g in const [100.0, 150.0, 200.0, 250.0])
+                    ChoiceChip(
+                      label: Text(grams(g)),
+                      selected: _grams == g,
+                      showCheckmark: false,
+                      onSelected: (_) => _set(g),
+                    ),
               ],
             ),
             if (_cooked)
@@ -217,6 +260,12 @@ class _AmountSheetState extends State<_AmountSheet> {
                 stat(grams(m.fatG), 'fat'),
               ],
             ),
+            _CostBox(
+              price: _price,
+              cost: cost,
+              mealPaid: widget.mealPaid,
+              onSetPrice: widget.onSetPrice == null ? null : _setPrice,
+            ),
             FilledButton(
               onPressed: _grams > 0
                   ? () =>
@@ -224,11 +273,113 @@ class _AmountSheetState extends State<_AmountSheet> {
                             .pop((grams: _grams, cooked: _cooked))
                   : null,
               child: Text(
-                '${widget.action} ${grams(_grams)} · ${kcal(m.kcal)}',
+                [
+                  '${widget.action} ${dish ? dishPortionName(_grams) : grams(_grams)}',
+                  kcal(m.kcal),
+                  if (cost != null) rm(cost),
+                ].join(' · '),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The cost of the amount chosen and where its price comes from.
+class _CostBox extends StatelessWidget {
+  const _CostBox({
+    required this.price,
+    required this.cost,
+    required this.mealPaid,
+    required this.onSetPrice,
+  });
+  final PriceQuote? price;
+  final double? cost;
+  final bool mealPaid;
+  final VoidCallback? onSetPrice;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final p = price;
+    final small = text.bodySmall?.copyWith(fontSize: 12);
+    final lines = <Widget>[
+      if (mealPaid)
+        Text(
+          'Part of the price paid for this meal, shared by calories.',
+          style: small,
+        )
+      else if (p == null)
+        Text('No price for this food yet.', style: small)
+      else ...[
+        Text(
+          [
+            priceLevelName(p.level, area: p.area),
+            '${rm(p.rm)} per ${p.unitLabel}',
+            if (p.level == PriceLevel.personal)
+              'set ${shortDate(p.date)}'
+            else
+              'price from ${shortDate(p.date)}',
+          ].join(' · '),
+          style: small,
+        ),
+        if (isPriceCatcher(p.level))
+          Text(
+            p.ediblePct < 100
+                ? '$priceCatcherCredit. Sold with bones, shells or peel: '
+                      'about ${p.ediblePct.round()}% is eaten.'
+                : priceCatcherCredit,
+            style: small,
+          ),
+      ],
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Row(
+            children: [
+              Text('Cost', style: text.labelLarge?.copyWith(fontSize: 14)),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  cost == null ? '–' : rm(cost!),
+                  style: text.titleMedium?.copyWith(
+                    fontFamily: AppFonts.display,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          ...lines,
+          if (!mealPaid && onSetPrice != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onSetPrice,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 0),
+                ),
+                child: Text(
+                  p == null
+                      ? 'Add your price'
+                      : p.level == PriceLevel.personal
+                      ? 'Change my price'
+                      : 'Use my own price',
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

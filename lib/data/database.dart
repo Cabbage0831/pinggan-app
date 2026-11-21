@@ -17,7 +17,8 @@ part 'database.g.dart';
 ///
 /// After changing any table, run:
 ///   dart run build_runner build
-/// and, once the app has shipped, bump [schemaVersion] and add a migration.
+/// then bump [schemaVersion] and add a step to [migration]: phones already
+/// hold real data.
 @DriftDatabase(
   tables: [
     // Profile and goals
@@ -58,10 +59,15 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pinggan'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // 2: dishes eaten out can have estimated carbs and fat.
+      if (from < 2) await m.addColumn(foods, foods.macrosEstimated);
+    },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, per connection.
       await customStatement('PRAGMA foreign_keys = ON');

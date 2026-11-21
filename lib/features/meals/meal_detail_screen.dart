@@ -5,13 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
+import '../../data/price_queries.dart';
 import '../../domain/nutrition.dart';
+import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../log_food/amount_sheet.dart';
 import '../log_food/log_food_screen.dart';
+import '../prices/price_dialogs.dart';
+import 'ate_out_sheet.dart';
+import 'meal_price_sheet.dart';
 
-/// One meal of one day: its items and totals (FR-LOG-8, FR-LOG-7).
+/// One meal of one day: its items, totals and cost (FR-LOG-7, 8,
+/// FR-COST-4, 8, 10, 13).
 class MealDetailScreen extends ConsumerWidget {
   const MealDetailScreen({super.key, required this.day, required this.slot});
   final String day;
@@ -26,6 +32,17 @@ class MealDetailScreen extends ConsumerWidget {
             .where((e) => e.slot == slot)
             .toList();
     final total = totalOf(entries);
+    final payment =
+        (ref.watch(paymentsBetweenProvider((day, day))).value ??
+                const <MealPayment>[])
+            .where((p) => p.slot == slot)
+            .firstOrNull;
+    final spend = spendOf(entries, [?payment]);
+    final priced = payment != null || spend.unpriced < entries.length;
+    final dishIds = ref.watch(dishIdsProvider).value ?? const <String>{};
+    String amountOf(MealEntry e) => dishIds.contains(e.foodId)
+        ? dishPortionName(e.grams)
+        : '${grams(e.grams)}${e.isCooked ? ' cooked' : ''}';
 
     void toast(String m) => ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -35,6 +52,7 @@ class MealDetailScreen extends ConsumerWidget {
       final food = e.foodId == null ? null : await db.foodById(e.foodId!);
       if (food == null) return;
       final servings = await db.servingsFor(food.id);
+      final book = await db.loadPriceBook();
       if (!context.mounted) return;
       final amount = await showAmountSheet(
         context,
@@ -43,6 +61,8 @@ class MealDetailScreen extends ConsumerWidget {
         initialGrams: e.grams,
         initialCooked: e.isCooked,
         action: 'Save',
+        price: book.quoteFor(food),
+        mealPaid: payment != null,
       );
       if (amount != null) {
         await db.updateEntryAmount(
@@ -51,6 +71,18 @@ class MealDetailScreen extends ConsumerWidget {
           cooked: amount.cooked,
         );
       }
+    }
+
+    Future<void> setPrice(MealEntry e) async {
+      final p = await showEntryPriceDialog(
+        context,
+        itemName: e.name,
+        amount: amountOf(e),
+        currentRm: e.costRm,
+      );
+      if (p == null) return;
+      await db.setEntryPrice(e, priceRm: p.rm, remember: p.remember);
+      ref.invalidate(priceBookProvider);
     }
 
     Future<void> saveAsMeal() async {
@@ -129,16 +161,49 @@ class MealDetailScreen extends ConsumerWidget {
                     color: AppColors.primary,
                   ),
                   stat(grams(total.carbG), 'carbs'),
-                  stat(grams(total.fatG), 'fat'),
+                  stat(priced ? rm(spend.rm) : '–', 'cost'),
                 ],
               ),
             ],
           ),
+          if (payment != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+              decoration: BoxDecoration(
+                color: AppColors.userPriceBg,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Ate out · ${rm(payment.priceRm)} paid, shared by calories',
+                      style: text.bodyMedium,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        showMealPriceSheet(context, day: day, slot: slot),
+                    child: const Text('Change'),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Text(
             entries.isEmpty
                 ? 'Nothing logged'
-                : '${entries.length} item${entries.length == 1 ? '' : 's'}',
+                : [
+                    '${entries.length} item${entries.length == 1 ? '' : 's'}',
+                    if (payment != null)
+                      'price paid'
+                    else if (spend.unpriced == 0)
+                      'all priced'
+                    else
+                      '${spend.unpriced} without a price',
+                  ].join(' · '),
             style: text.labelMedium?.copyWith(color: AppColors.textMuted),
           ),
           const SizedBox(height: 8),
@@ -155,7 +220,9 @@ class MealDetailScreen extends ConsumerWidget {
                     if (i > 0) const Divider(),
                     _EntryRow(
                       entry: e,
+                      amount: amountOf(e),
                       onEdit: () => edit(e),
+                      onSetPrice: payment == null ? () => setPrice(e) : null,
                       onDuplicate: () async {
                         await db.duplicateEntry(e);
                         toast('Duplicated ${e.name}');
@@ -171,6 +238,7 @@ class MealDetailScreen extends ConsumerWidget {
             ),
           const SizedBox(height: 8),
           Text(
+            'Prices: DOSM PriceCatcher (CC BY 4.0), or your own. '
             'Nutrition: USDA FoodData Central, or your own labels.',
             style: text.labelSmall,
           ),
@@ -183,6 +251,18 @@ class MealDetailScreen extends ConsumerWidget {
             ),
             icon: const Icon(Icons.add),
             label: const Text('Add food'),
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              final added = await showAteOutSheet(
+                context,
+                day: day,
+                slot: slot,
+              );
+              if (added != null) toast('Added $added');
+            },
+            icon: const Icon(Icons.storefront_outlined),
+            label: const Text('Ate out? Pick the dish and price'),
           ),
           if (entries.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -202,43 +282,90 @@ class MealDetailScreen extends ConsumerWidget {
   }
 }
 
-Future<String?> _askName(BuildContext context, String suggestion) {
-  final c = TextEditingController(text: suggestion);
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
+Future<String?> _askName(BuildContext context, String suggestion) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(suggestion: suggestion),
+    );
+
+/// Owns its controller, disposed only once the dialog has finished closing
+/// (disposing when the Future completes crashes the closing animation).
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.suggestion});
+  final String suggestion;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.suggestion);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
       title: const Text('Save as a meal'),
       content: TextField(
-        controller: c,
+        controller: _name,
         autofocus: true,
         decoration: const InputDecoration(labelText: 'Name'),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(ctx),
+          onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         TextButton(
-          onPressed: () =>
-              Navigator.pop(ctx, c.text.trim().isEmpty ? null : c.text.trim()),
+          onPressed: () {
+            final name = _name.text.trim();
+            Navigator.pop(context, name.isEmpty ? null : name);
+          },
           child: const Text('Save'),
         ),
       ],
-    ),
-  ).whenComplete(c.dispose);
+    );
+  }
 }
 
-enum _Action { edit, duplicate, delete }
+enum _Action { edit, price, duplicate, delete }
+
+/// Where an entry's saved cost came from (FR-COST-4).
+String _costSource(MealEntry e) {
+  final level = e.priceLevel;
+  if (e.costRm == null || level == null) return 'No price · add one from ⋮';
+  final date = e.priceDate == null ? '' : ' · ${shortDate(e.priceDate!)}';
+  return switch (level) {
+    PriceLevel.mealPrice => 'Share of price paid, by calories',
+    PriceLevel.personal => 'Your price$date',
+    PriceLevel.receipt => 'Your receipt$date',
+    PriceLevel.premise => 'PriceCatcher · your shop$date',
+    PriceLevel.district => 'PriceCatcher · district median$date',
+    PriceLevel.state => 'PriceCatcher · state median$date',
+    PriceLevel.national => 'PriceCatcher · national median$date',
+  };
+}
 
 class _EntryRow extends StatelessWidget {
   const _EntryRow({
     required this.entry,
+    required this.amount,
     required this.onEdit,
+    required this.onSetPrice,
     required this.onDuplicate,
     required this.onDelete,
   });
   final MealEntry entry;
+
+  /// "150 g", "150 g cooked" or, for a dish, "Regular".
+  final String amount;
   final VoidCallback onEdit;
+  final VoidCallback? onSetPrice;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
 
@@ -256,34 +383,51 @@ class _EntryRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${e.name} · ${grams(e.grams)}${e.isCooked ? ' cooked' : ''}',
-                    style: text.titleSmall,
-                  ),
+                  Text('${e.name} · $amount', style: text.titleSmall),
                   Text(
                     '${kcal(e.kcal)} · ${grams(e.proteinG)} protein',
                     style: text.bodySmall,
                   ),
+                  Text(
+                    _costSource(e),
+                    style: text.labelSmall?.copyWith(
+                      color: e.costRm == null ? AppColors.fat : null,
+                    ),
+                  ),
                 ],
               ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              e.costRm == null ? '–' : rm(e.costRm!),
+              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             PopupMenuButton<_Action>(
               tooltip: 'More for ${e.name}',
               onSelected: (a) => switch (a) {
                 _Action.edit => onEdit(),
+                _Action.price => onSetPrice?.call(),
                 _Action.duplicate => onDuplicate(),
                 _Action.delete => onDelete(),
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
+              itemBuilder: (_) => [
+                const PopupMenuItem(
                   value: _Action.edit,
                   child: Text('Change amount'),
                 ),
-                PopupMenuItem(
+                if (onSetPrice != null)
+                  const PopupMenuItem(
+                    value: _Action.price,
+                    child: Text('Change price'),
+                  ),
+                const PopupMenuItem(
                   value: _Action.duplicate,
                   child: Text('Duplicate'),
                 ),
-                PopupMenuItem(value: _Action.delete, child: Text('Delete')),
+                const PopupMenuItem(
+                  value: _Action.delete,
+                  child: Text('Delete'),
+                ),
               ],
             ),
           ],

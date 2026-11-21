@@ -96,6 +96,22 @@ Future<bool> importBundledFoods(
             ),
           );
     }
+    // Names and units of those items, e.g. "30 biji" for eggs.
+    for (final i
+        in (data['pcItems'] as List? ?? const [])
+            .cast<Map<String, dynamic>>()) {
+      await db
+          .into(db.pcItems)
+          .insertOnConflictUpdate(
+            PcItemsCompanion.insert(
+              itemCode: Value(i['itemCode'] as int),
+              item: i['item'] as String,
+              unit: i['unit'] as String,
+              itemGroup: i['itemGroup'] as String,
+              itemCategory: i['itemCategory'] as String,
+            ),
+          );
+    }
     await db
         .into(db.appMeta)
         .insertOnConflictUpdate(

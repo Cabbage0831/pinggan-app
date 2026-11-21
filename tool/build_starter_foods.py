@@ -9,7 +9,9 @@ holds food.csv, food_nutrient.csv and food_portion.csv.
 
 The food list, its USDA IDs and its servings are curated by hand in
 tool/starter_foods.csv, and each food's PriceCatcher item, unit weight and
-edible share in tool/food_price_map.csv. This script only copies those
+edible share in tool/food_price_map.csv, and those items' names and units
+(copied from DOSM's PriceCatcher item lookup) in tool/pc_items.csv. This
+script only copies those
 numbers; it never invents one. Local fish and noodles will come from MyFCD.
 
 "As bought" foods (e.g. a whole tilapia, bone-in chicken) are weighed as
@@ -36,7 +38,7 @@ NUTRIENTS = {
 REQUIRED = ("kcal100g", "protein100g", "carb100g", "fat100g")
 
 # Bump when the food list or values change, so phones re-import it.
-DATA_VERSION = 2
+DATA_VERSION = 3
 
 
 def leading_amount(label: str) -> Fraction:
@@ -50,6 +52,10 @@ def main(sr_dir: str) -> None:
     sr = Path(sr_dir)
     mapping = list(csv.DictReader(open(root / "tool" / "starter_foods.csv", encoding="utf-8")))
     price_map = {r["food_key"]: r for r in csv.DictReader(open(root / "tool" / "food_price_map.csv", encoding="utf-8"))}
+    pc_items = {int(r["item_code"]): r for r in csv.DictReader(open(root / "tool" / "pc_items.csv", encoding="utf-8"))}
+    missing = {int(r["item_code"]) for r in price_map.values()} - pc_items.keys()
+    if missing:
+        sys.exit(f"food_price_map.csv uses items not in pc_items.csv: {sorted(missing)}")
     unknown = price_map.keys() - {m["key"] for m in mapping}
     if unknown:
         sys.exit(f"food_price_map.csv names foods not in starter_foods.csv: {sorted(unknown)}")
@@ -147,6 +153,17 @@ def main(sr_dir: str) -> None:
                 "confidence": float(r["confidence"]),
             }
             for k, r in price_map.items()
+        ],
+        # The items' names and units, as in DOSM's PriceCatcher item lookup.
+        "pcItems": [
+            {
+                "itemCode": code,
+                "item": r["item"],
+                "unit": r["unit"],
+                "itemGroup": r["item_group"],
+                "itemCategory": r["item_category"],
+            }
+            for code, r in sorted(pc_items.items())
         ],
     }
     out.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

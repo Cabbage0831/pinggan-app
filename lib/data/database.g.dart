@@ -2769,6 +2769,21 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _macrosEstimatedMeta = const VerificationMeta(
+    'macrosEstimated',
+  );
+  @override
+  late final GeneratedColumn<bool> macrosEstimated = GeneratedColumn<bool>(
+    'macros_estimated',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("macros_estimated" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     updatedAt,
@@ -2789,6 +2804,7 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
     ediblePortionPct,
     cookedYieldFactor,
     densityGPerMl,
+    macrosEstimated,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2914,6 +2930,15 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
         ),
       );
     }
+    if (data.containsKey('macros_estimated')) {
+      context.handle(
+        _macrosEstimatedMeta,
+        macrosEstimated.isAcceptableOrUnknown(
+          data['macros_estimated']!,
+          _macrosEstimatedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3001,6 +3026,10 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
         DriftSqlType.double,
         data['${effectivePrefix}density_g_per_ml'],
       ),
+      macrosEstimated: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}macros_estimated'],
+      )!,
     );
   }
 
@@ -3050,6 +3079,10 @@ class Food extends DataClass implements Insertable<Food> {
 
   /// Grams per millilitre, for foods logged in ml (FR-LOG-2).
   final double? densityGPerMl;
+
+  /// Carbs and fat were filled in from the calories, not entered (a quick
+  /// estimate of a dish eaten out). Added in schema 2.
+  final bool macrosEstimated;
   const Food({
     required this.updatedAt,
     required this.deleted,
@@ -3069,6 +3102,7 @@ class Food extends DataClass implements Insertable<Food> {
     required this.ediblePortionPct,
     this.cookedYieldFactor,
     this.densityGPerMl,
+    required this.macrosEstimated,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3113,6 +3147,7 @@ class Food extends DataClass implements Insertable<Food> {
     if (!nullToAbsent || densityGPerMl != null) {
       map['density_g_per_ml'] = Variable<double>(densityGPerMl);
     }
+    map['macros_estimated'] = Variable<bool>(macrosEstimated);
     return map;
   }
 
@@ -3150,6 +3185,7 @@ class Food extends DataClass implements Insertable<Food> {
       densityGPerMl: densityGPerMl == null && nullToAbsent
           ? const Value.absent()
           : Value(densityGPerMl),
+      macrosEstimated: Value(macrosEstimated),
     );
   }
 
@@ -3185,6 +3221,7 @@ class Food extends DataClass implements Insertable<Food> {
         json['cookedYieldFactor'],
       ),
       densityGPerMl: serializer.fromJson<double?>(json['densityGPerMl']),
+      macrosEstimated: serializer.fromJson<bool>(json['macrosEstimated']),
     );
   }
   @override
@@ -3215,6 +3252,7 @@ class Food extends DataClass implements Insertable<Food> {
       'ediblePortionPct': serializer.toJson<double>(ediblePortionPct),
       'cookedYieldFactor': serializer.toJson<double?>(cookedYieldFactor),
       'densityGPerMl': serializer.toJson<double?>(densityGPerMl),
+      'macrosEstimated': serializer.toJson<bool>(macrosEstimated),
     };
   }
 
@@ -3237,6 +3275,7 @@ class Food extends DataClass implements Insertable<Food> {
     double? ediblePortionPct,
     Value<double?> cookedYieldFactor = const Value.absent(),
     Value<double?> densityGPerMl = const Value.absent(),
+    bool? macrosEstimated,
   }) => Food(
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
@@ -3260,6 +3299,7 @@ class Food extends DataClass implements Insertable<Food> {
     densityGPerMl: densityGPerMl.present
         ? densityGPerMl.value
         : this.densityGPerMl,
+    macrosEstimated: macrosEstimated ?? this.macrosEstimated,
   );
   Food copyWithCompanion(FoodsCompanion data) {
     return Food(
@@ -3291,6 +3331,9 @@ class Food extends DataClass implements Insertable<Food> {
       densityGPerMl: data.densityGPerMl.present
           ? data.densityGPerMl.value
           : this.densityGPerMl,
+      macrosEstimated: data.macrosEstimated.present
+          ? data.macrosEstimated.value
+          : this.macrosEstimated,
     );
   }
 
@@ -3314,7 +3357,8 @@ class Food extends DataClass implements Insertable<Food> {
           ..write('sodiumMg100g: $sodiumMg100g, ')
           ..write('ediblePortionPct: $ediblePortionPct, ')
           ..write('cookedYieldFactor: $cookedYieldFactor, ')
-          ..write('densityGPerMl: $densityGPerMl')
+          ..write('densityGPerMl: $densityGPerMl, ')
+          ..write('macrosEstimated: $macrosEstimated')
           ..write(')'))
         .toString();
   }
@@ -3339,6 +3383,7 @@ class Food extends DataClass implements Insertable<Food> {
     ediblePortionPct,
     cookedYieldFactor,
     densityGPerMl,
+    macrosEstimated,
   );
   @override
   bool operator ==(Object other) =>
@@ -3361,7 +3406,8 @@ class Food extends DataClass implements Insertable<Food> {
           other.sodiumMg100g == this.sodiumMg100g &&
           other.ediblePortionPct == this.ediblePortionPct &&
           other.cookedYieldFactor == this.cookedYieldFactor &&
-          other.densityGPerMl == this.densityGPerMl);
+          other.densityGPerMl == this.densityGPerMl &&
+          other.macrosEstimated == this.macrosEstimated);
 }
 
 class FoodsCompanion extends UpdateCompanion<Food> {
@@ -3383,6 +3429,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
   final Value<double> ediblePortionPct;
   final Value<double?> cookedYieldFactor;
   final Value<double?> densityGPerMl;
+  final Value<bool> macrosEstimated;
   final Value<int> rowid;
   const FoodsCompanion({
     this.updatedAt = const Value.absent(),
@@ -3403,6 +3450,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     this.ediblePortionPct = const Value.absent(),
     this.cookedYieldFactor = const Value.absent(),
     this.densityGPerMl = const Value.absent(),
+    this.macrosEstimated = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FoodsCompanion.insert({
@@ -3424,6 +3472,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     this.ediblePortionPct = const Value.absent(),
     this.cookedYieldFactor = const Value.absent(),
     this.densityGPerMl = const Value.absent(),
+    this.macrosEstimated = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name),
        source = Value(source),
@@ -3451,6 +3500,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     Expression<double>? ediblePortionPct,
     Expression<double>? cookedYieldFactor,
     Expression<double>? densityGPerMl,
+    Expression<bool>? macrosEstimated,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3472,6 +3522,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
       if (ediblePortionPct != null) 'edible_portion_pct': ediblePortionPct,
       if (cookedYieldFactor != null) 'cooked_yield_factor': cookedYieldFactor,
       if (densityGPerMl != null) 'density_g_per_ml': densityGPerMl,
+      if (macrosEstimated != null) 'macros_estimated': macrosEstimated,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3495,6 +3546,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     Value<double>? ediblePortionPct,
     Value<double?>? cookedYieldFactor,
     Value<double?>? densityGPerMl,
+    Value<bool>? macrosEstimated,
     Value<int>? rowid,
   }) {
     return FoodsCompanion(
@@ -3516,6 +3568,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
       ediblePortionPct: ediblePortionPct ?? this.ediblePortionPct,
       cookedYieldFactor: cookedYieldFactor ?? this.cookedYieldFactor,
       densityGPerMl: densityGPerMl ?? this.densityGPerMl,
+      macrosEstimated: macrosEstimated ?? this.macrosEstimated,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3583,6 +3636,9 @@ class FoodsCompanion extends UpdateCompanion<Food> {
     if (densityGPerMl.present) {
       map['density_g_per_ml'] = Variable<double>(densityGPerMl.value);
     }
+    if (macrosEstimated.present) {
+      map['macros_estimated'] = Variable<bool>(macrosEstimated.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3610,6 +3666,7 @@ class FoodsCompanion extends UpdateCompanion<Food> {
           ..write('ediblePortionPct: $ediblePortionPct, ')
           ..write('cookedYieldFactor: $cookedYieldFactor, ')
           ..write('densityGPerMl: $densityGPerMl, ')
+          ..write('macrosEstimated: $macrosEstimated, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14977,6 +15034,7 @@ typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
   Value<double> ediblePortionPct,
   Value<double?> cookedYieldFactor,
   Value<double?> densityGPerMl,
+  Value<bool> macrosEstimated,
   Value<int> rowid,
 });
 typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
@@ -14998,6 +15056,7 @@ typedef $$FoodsTableUpdateCompanionBuilder = FoodsCompanion Function({
   Value<double> ediblePortionPct,
   Value<double?> cookedYieldFactor,
   Value<double?> densityGPerMl,
+  Value<bool> macrosEstimated,
   Value<int> rowid,
 });
 
@@ -15230,6 +15289,11 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
 
   ColumnFilters<double> get densityGPerMl => $composableBuilder(
     column: $table.densityGPerMl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get macrosEstimated => $composableBuilder(
+    column: $table.macrosEstimated,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15507,6 +15571,11 @@ class $$FoodsTableOrderingComposer
     column: $table.densityGPerMl,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get macrosEstimated => $composableBuilder(
+    column: $table.macrosEstimated,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoodsTableAnnotationComposer
@@ -15579,6 +15648,11 @@ class $$FoodsTableAnnotationComposer
 
   GeneratedColumn<double> get densityGPerMl => $composableBuilder(
     column: $table.densityGPerMl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get macrosEstimated => $composableBuilder(
+    column: $table.macrosEstimated,
     builder: (column) => column,
   );
 
@@ -15812,6 +15886,7 @@ class $$FoodsTableTableManager
                 Value<double> ediblePortionPct = const Value.absent(),
                 Value<double?> cookedYieldFactor = const Value.absent(),
                 Value<double?> densityGPerMl = const Value.absent(),
+                Value<bool> macrosEstimated = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoodsCompanion(
                 updatedAt: updatedAt,
@@ -15832,6 +15907,7 @@ class $$FoodsTableTableManager
                 ediblePortionPct: ediblePortionPct,
                 cookedYieldFactor: cookedYieldFactor,
                 densityGPerMl: densityGPerMl,
+                macrosEstimated: macrosEstimated,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -15854,6 +15930,7 @@ class $$FoodsTableTableManager
                 Value<double> ediblePortionPct = const Value.absent(),
                 Value<double?> cookedYieldFactor = const Value.absent(),
                 Value<double?> densityGPerMl = const Value.absent(),
+                Value<bool> macrosEstimated = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoodsCompanion.insert(
                 updatedAt: updatedAt,
@@ -15874,6 +15951,7 @@ class $$FoodsTableTableManager
                 ediblePortionPct: ediblePortionPct,
                 cookedYieldFactor: cookedYieldFactor,
                 densityGPerMl: densityGPerMl,
+                macrosEstimated: macrosEstimated,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

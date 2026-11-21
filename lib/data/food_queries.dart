@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 
 import '../domain/nutrition.dart';
+import '../domain/pricing.dart';
 import 'database.dart';
+import 'price_queries.dart';
 
 /// What the Log food filter chips show.
 enum FoodFilter { all, myFoods, recent }
@@ -98,7 +100,15 @@ extension FoodQueries on AppDatabase {
             ..orderBy([(e) => OrderingTerm.asc(e.createdAt)]))
           .watch();
 
-  /// Logs [grams] of [food], saving its nutrition as it is now.
+  /// Entries from [from] to [to], both 'YYYY-MM-DD' and included.
+  Stream<List<MealEntry>> watchEntriesBetween(String from, String to) =>
+      (select(mealEntries)..where(
+            (e) => e.date.isBetweenValues(from, to) & e.deleted.equals(false),
+          ))
+          .watch();
+
+  /// Logs [grams] of [food], saving its nutrition and cost as they are now
+  /// (FR-COST-2, 3). Pass [book] when logging several foods at once.
   Future<void> logFood({
     required Food food,
     required String day,
@@ -106,9 +116,16 @@ extension FoodQueries on AppDatabase {
     required double grams,
     bool cooked = false,
     InputMethod inputMethod = InputMethod.manual,
-  }) {
+    PriceBook? book,
+  }) => transaction(() async {
     final m = macrosFor(food, grams: grams, cooked: cooked);
-    return into(mealEntries).insert(
+    final cost = costColumns(
+      book ?? await loadPriceBook(),
+      food,
+      grams: grams,
+      cooked: cooked,
+    );
+    await into(mealEntries).insert(
       MealEntriesCompanion.insert(
         date: day,
         slot: slot,
@@ -120,24 +137,43 @@ extension FoodQueries on AppDatabase {
         proteinG: m.proteinG,
         carbG: m.carbG,
         fatG: m.fatG,
+        costRm: cost.costRm,
+        priceLevel: cost.priceLevel,
+        priceDate: cost.priceDate,
         inputMethod: Value(inputMethod),
         // Set here, not by SQLite's clock, which only keeps whole seconds.
         createdAt: Value(DateTime.now()),
       ),
     );
-  }
+    // A meal eaten out shares its price with the new item (FR-COST-14).
+    await refreshSlotCosts(day, slot);
+  });
 
-  /// Changes an entry's amount (FR-LOG-8), recomputed from its food.
+  /// Changes an entry's amount (FR-LOG-8), recomputed from its food. An
+  /// item priced by hand keeps its price per gram.
   Future<void> updateEntryAmount(
     MealEntry entry, {
     required double grams,
     required bool cooked,
-  }) async {
+  }) => transaction(() async {
     final food = entry.foodId == null ? null : await foodById(entry.foodId!);
     if (food == null) return;
     final m = macrosFor(food, grams: grams, cooked: cooked);
+    final cost =
+        entry.priceLevel == PriceLevel.personal &&
+            entry.costRm != null &&
+            entry.costMethod == CostMethod.ingredients
+        ? MealEntriesCompanion(
+            costRm: Value(entry.costRm! * grams / entry.grams),
+          )
+        : costColumns(
+            await loadPriceBook(),
+            food,
+            grams: grams,
+            cooked: cooked,
+          );
     await (update(mealEntries)..where((e) => e.id.equals(entry.id))).write(
-      MealEntriesCompanion(
+      cost.copyWith(
         grams: Value(grams),
         isCooked: Value(cooked && food.cookedYieldFactor != null),
         kcal: Value(m.kcal),
@@ -147,30 +183,43 @@ extension FoodQueries on AppDatabase {
         updatedAt: Value(DateTime.now()),
       ),
     );
-  }
+    await refreshSlotCosts(entry.date, entry.slot);
+  });
 
   /// Copies an entry, by default into the same day and slot (FR-LOG-8).
   Future<void> duplicateEntry(MealEntry entry, {String? day, MealSlot? slot}) =>
-      into(mealEntries).insert(
-        entry
-            .toCompanion(false)
-            .copyWith(
-              id: const Value.absent(),
-              date: Value(day ?? entry.date),
-              slot: Value(slot ?? entry.slot),
-              createdAt: Value(DateTime.now()),
-              updatedAt: Value(DateTime.now()),
-            ),
-      );
+      transaction(() async {
+        final toDay = day ?? entry.date;
+        final toSlot = slot ?? entry.slot;
+        await into(mealEntries).insert(
+          entry
+              .toCompanion(false)
+              .copyWith(
+                id: const Value.absent(),
+                date: Value(toDay),
+                slot: Value(toSlot),
+                createdAt: Value(DateTime.now()),
+                updatedAt: Value(DateTime.now()),
+              ),
+        );
+        await refreshSlotCosts(toDay, toSlot);
+      });
 
   /// Marks entries deleted, kept as tombstones for sync (FR-SYNC-3).
-  Future<void> deleteEntries(Iterable<String> ids) =>
-      (update(mealEntries)..where((e) => e.id.isIn(ids))).write(
-        MealEntriesCompanion(
-          deleted: const Value(true),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
+  Future<void> deleteEntries(Iterable<String> ids) => transaction(() async {
+    final gone = await (select(
+      mealEntries,
+    )..where((e) => e.id.isIn(ids))).get();
+    await (update(mealEntries)..where((e) => e.id.isIn(ids))).write(
+      MealEntriesCompanion(
+        deleted: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    for (final (day, slot) in {for (final e in gone) (e.date, e.slot)}) {
+      await refreshSlotCosts(day, slot);
+    }
+  });
 
   /// Saves food entries as a named meal (FR-LOG-7). Recipe entries are skipped.
   Future<void> saveAsMeal(String name, List<MealEntry> entries) =>
@@ -216,6 +265,7 @@ extension FoodQueries on AppDatabase {
     required String day,
     required MealSlot slot,
   }) => transaction(() async {
+    final book = await loadPriceBook(); // today's prices (FR-COST-6)
     for (final item in meal.items) {
       final food = item.foodId == null ? null : await foodById(item.foodId!);
       if (food == null || food.deleted) continue;
@@ -226,6 +276,7 @@ extension FoodQueries on AppDatabase {
         grams: item.grams,
         cooked: item.isCooked,
         inputMethod: InputMethod.savedMeal,
+        book: book,
       );
     }
   });
@@ -275,5 +326,83 @@ extension FoodQueries on AppDatabase {
       );
     }
     return food;
+  });
+
+  /// Saves a dish eaten out from a whole plate's totals, with Small,
+  /// Regular and Large portions (FR-COST-13).
+  Future<Food> addDish({
+    required String name,
+    required Macros plate,
+    bool estimated = false,
+  }) => transaction(() async {
+    final v = dishPer100g(plate);
+    final food = await into(foods).insertReturning(
+      FoodsCompanion.insert(
+        name: name,
+        source: FoodSource.custom,
+        kind: FoodKind.dish,
+        kcal100g: v.kcal,
+        protein100g: v.proteinG,
+        carb100g: v.carbG,
+        fat100g: v.fatG,
+        macrosEstimated: Value(estimated),
+      ),
+    );
+    for (final (portion, share) in dishPortions) {
+      await into(foodServings).insert(
+        FoodServingsCompanion.insert(
+          foodId: food.id,
+          name: portion,
+          grams: share * dishPlateGrams,
+        ),
+      );
+    }
+    return food;
+  });
+
+  /// The user's dishes eaten out, most recently logged first.
+  Future<List<Food>> myDishes() async {
+    final dishes =
+        await (select(foods)
+              ..where(
+                (f) =>
+                    f.kind.equalsValue(FoodKind.dish) &
+                    f.source.equalsValue(FoodSource.custom) &
+                    f.deleted.equals(false),
+              )
+              ..orderBy([(f) => OrderingTerm.asc(f.name)]))
+            .get();
+    final recent = [for (final f in await recentFoods(limit: 300)) f.id];
+    int rank(Food f) {
+      final i = recent.indexOf(f.id);
+      return i < 0 ? recent.length : i;
+    }
+
+    return dishes..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  /// IDs of all dishes, so their entries can show a portion, not grams.
+  Stream<Set<String>> watchDishIds() =>
+      (selectOnly(foods)
+            ..addColumns([foods.id])
+            ..where(foods.kind.equalsValue(FoodKind.dish)))
+          .watch()
+          .map((rows) => {for (final r in rows) r.read(foods.id)!});
+
+  /// Logs [grams] of a dish bought for [priceRm], which becomes the dish's
+  /// price next time. On its own the dish costs what was paid; in a meal
+  /// that already has a price paid, the price is added to it and the
+  /// total shared by calories (FR-COST-13, 14).
+  Future<void> logDishEatenOut({
+    required Food dish,
+    required String day,
+    required MealSlot slot,
+    required double grams,
+    required double priceRm,
+  }) => transaction(() async {
+    await setPersonalPrice(dish.id, priceRm: priceRm, unitGrams: grams);
+    final paid = await paymentFor(day, slot);
+    await logFood(food: dish, day: day, slot: slot, grams: grams);
+    if (paid != null) await setMealPrice(day, slot, paid.priceRm + priceRm);
   });
 }

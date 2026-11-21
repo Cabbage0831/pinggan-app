@@ -4,17 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
+import '../../data/price_queries.dart';
 import '../../data/queries.dart';
 import '../../domain/nutrition.dart';
+import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../meals/ate_out_sheet.dart';
+import '../prices/price_dialogs.dart';
 import '../shell/home_shell.dart';
 import 'add_from_label_screen.dart';
 import 'amount_sheet.dart';
 
 enum _Show { all, myFoods, recent, savedMeals }
 
-/// Log food (FR-LOG-1, 2, 5, 7, 11). Used as a tab ([pushed] false) and
+/// Log food (FR-LOG-1, 2, 5, 7, 11; costs FR-COST-2 to 8, 13). Used as a tab ([pushed] false) and
 /// as a page opened from Today or Meal detail for one slot.
 class LogFoodScreen extends ConsumerStatefulWidget {
   const LogFoodScreen({super.key, this.slot, this.pushed = false});
@@ -31,15 +35,19 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   _Show _show = _Show.all;
   late Future<List<Object>> _results = _load();
 
+  /// Prices for the rows, loaded with each search.
+  PriceBook _book = PriceBook.empty(DateTime.now());
+
   AppDatabase get _db => ref.read(databaseProvider);
 
-  Future<List<Object>> _load() {
+  Future<List<Object>> _load() async {
     final q = _search.text;
+    _book = await _db.loadPriceBook();
     return switch (_show) {
-      _Show.all => _db.searchFoods(q),
-      _Show.myFoods => _db.searchFoods(q, filter: FoodFilter.myFoods),
-      _Show.recent => _db.searchFoods(q, filter: FoodFilter.recent),
-      _Show.savedMeals => _db.savedMealsWithItems(query: q),
+      _Show.savedMeals => await _db.savedMealsWithItems(query: q),
+      _Show.all => await _db.searchFoods(q),
+      _Show.myFoods => await _db.searchFoods(q, filter: FoodFilter.myFoods),
+      _Show.recent => await _db.searchFoods(q, filter: FoodFilter.recent),
     };
   }
 
@@ -75,27 +83,72 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   }
 
   Future<void> _pickFood(Food food) async {
+    final day = isoDay(DateTime.now());
     final servings = await _db.servingsFor(food.id);
+    final book = await _db.loadPriceBook();
+    final paid = await _db.paymentFor(day, _slot) != null;
     if (!mounted) return;
     final amount = await showAmountSheet(
       context,
       food: food,
       servings: servings,
-      initialGrams: servings.isNotEmpty && food.source == FoodSource.custom
+      initialGrams: food.kind == FoodKind.dish
+          ? dishPlateGrams
+          : servings.isNotEmpty && food.source == FoodSource.custom
           ? servings.first.grams
           : 100,
+      price: book.quoteFor(food),
+      mealPaid: paid,
+      onSetPrice: () => _askPrice(food, book.quoteFor(food)),
     );
     if (amount == null) return;
     await _db.logFood(
       food: food,
-      day: isoDay(DateTime.now()),
+      day: day,
       slot: _slot,
       grams: amount.grams,
       cooked: amount.cooked,
     );
+    if (!mounted) return;
+    _reload();
+    final amountLabel = food.kind == FoodKind.dish
+        ? dishPortionName(amount.grams)
+        : grams(amount.grams);
     _toast(
-      'Added ${grams(amount.grams)} ${food.name} to ${slotName(_slot).toLowerCase()}',
+      'Added $amountLabel ${food.name} to ${slotName(_slot).toLowerCase()}',
     );
+  }
+
+  /// Asks for the user's own price and returns the food's new price.
+  Future<PriceQuote?> _askPrice(Food food, PriceQuote? current) async {
+    final own = current?.level == PriceLevel.personal ? current : null;
+    final servings = await _db.servingsFor(food.id);
+    if (!mounted) return null;
+    final p = await showPersonalPriceDialog(
+      context,
+      foodName: food.name,
+      currentRm: own?.rm,
+      initialGrams:
+          own?.unitGrams ??
+          (food.source == FoodSource.custom && servings.isNotEmpty
+              ? servings.last.grams
+              : 1000),
+    );
+    if (p == null) return null;
+    await _db.setPersonalPrice(food.id, priceRm: p.rm, unitGrams: p.grams);
+    ref.invalidate(priceBookProvider);
+    return (await _db.loadPriceBook()).quoteFor(food);
+  }
+
+  Future<void> _ateOut() async {
+    final added = await showAteOutSheet(
+      context,
+      day: isoDay(DateTime.now()),
+      slot: _slot,
+    );
+    if (added == null || !mounted) return;
+    _reload();
+    _toast('Added $added to ${slotName(_slot).toLowerCase()}');
   }
 
   Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
@@ -232,6 +285,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                     itemBuilder: (_, i) => switch (items[i]) {
                       final Food f => _FoodRow(
                         food: f,
+                        price: _book.quoteFor(f),
                         onTap: () => _pickFood(f),
                       ),
                       final SavedMealWithItems m => _SavedMealRow(
@@ -244,6 +298,16 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                 },
               ),
             ),
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: TextButton.icon(
+                onPressed: _ateOut,
+                icon: const Icon(Icons.storefront_outlined),
+                label: const Text('Ate out? Pick the dish and price'),
+              ),
+            ),
           ],
         ),
       ),
@@ -252,8 +316,13 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 }
 
 class _FoodRow extends StatelessWidget {
-  const _FoodRow({required this.food, required this.onTap});
+  const _FoodRow({
+    required this.food,
+    required this.price,
+    required this.onTap,
+  });
   final Food food;
+  final PriceQuote? price;
   final VoidCallback onTap;
 
   @override
@@ -297,10 +366,17 @@ class _FoodRow extends StatelessWidget {
                           ),
                         Flexible(
                           child: Text(
-                            [
-                              if (food.brand != null) food.brand!,
-                              '${food.kcal100g.round()} kcal per 100 g',
-                            ].join(' · '),
+                            food.kind == FoodKind.dish
+                                ? [
+                                    '${kcal(food.kcal100g * dishPlateGrams / 100)} a plate',
+                                    if (price case final p?) 'last ${rm(p.rm)}',
+                                  ].join(' · ')
+                                : [
+                                    if (food.brand != null) food.brand!,
+                                    '${food.kcal100g.round()} kcal per 100 g',
+                                    if (price case final p?)
+                                      '${rm(p.per100g)} / 100 g',
+                                  ].join(' · '),
                             style: text.bodySmall,
                             overflow: TextOverflow.ellipsis,
                           ),
