@@ -12,7 +12,12 @@ tool/starter_foods.csv, and each food's PriceCatcher item, unit weight and
 edible share in tool/food_price_map.csv, and those items' names and units
 (copied from DOSM's PriceCatcher item lookup) in tool/pc_items.csv. This
 script only copies those
-numbers; it never invents one. Local fish and noodles will come from MyFCD.
+numbers; it never invents one.
+
+Local foods USDA lacks are typed in by hand in tool/local_foods.csv, per 100 g
+edible portion, from the Singapore Food Insights Database (SG FoodID, Health
+Promotion Board). Its terms allow reuse, including commercial, if the app
+credits SG FoodID and links its terms of use. MyFCD has no download or licence.
 
 "As bought" foods (e.g. a whole tilapia, bone-in chicken) are weighed as
 sold. Their values are their cleaned version's, scaled by its edible share,
@@ -38,7 +43,9 @@ NUTRIENTS = {
 REQUIRED = ("kcal100g", "protein100g", "carb100g", "fat100g")
 
 # Bump when the food list or values change, so phones re-import it.
-DATA_VERSION = 3
+DATA_VERSION = 4
+
+SG_FOODID_TERMS = "https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf"
 
 
 def leading_amount(label: str) -> Fraction:
@@ -51,12 +58,13 @@ def main(sr_dir: str) -> None:
     root = Path(__file__).resolve().parent.parent
     sr = Path(sr_dir)
     mapping = list(csv.DictReader(open(root / "tool" / "starter_foods.csv", encoding="utf-8")))
+    local = list(csv.DictReader(open(root / "tool" / "local_foods.csv", encoding="utf-8")))
     price_map = {r["food_key"]: r for r in csv.DictReader(open(root / "tool" / "food_price_map.csv", encoding="utf-8"))}
     pc_items = {int(r["item_code"]): r for r in csv.DictReader(open(root / "tool" / "pc_items.csv", encoding="utf-8"))}
     missing = {int(r["item_code"]) for r in price_map.values()} - pc_items.keys()
     if missing:
         sys.exit(f"food_price_map.csv uses items not in pc_items.csv: {sorted(missing)}")
-    unknown = price_map.keys() - {m["key"] for m in mapping}
+    unknown = price_map.keys() - {m["key"] for m in mapping} - {r["key"] for r in local}
     if unknown:
         sys.exit(f"food_price_map.csv names foods not in starter_foods.csv: {sorted(unknown)}")
 
@@ -136,12 +144,34 @@ def main(sr_dir: str) -> None:
             }
         )
 
+    # Hand-typed local foods: copied as written, blanks left out.
+    for r in local:
+        lacking = [k for k in REQUIRED if not r[k]]
+        if lacking:
+            sys.exit(f"{r['key']}: local_foods.csv has no {lacking}")
+        foods.append(
+            {
+                "id": f"{r['source'].lower()}:{r['source_id']}",
+                "source": r["source"],
+                "name": r["name"],
+                "group": r["group"],
+                "kind": r["kind"],
+                **{k: float(r[k]) for k in NUTRIENTS.values() if r[k]},
+                "ediblePortionPct": float(r["edible_pct"] or 100),
+                "cookedYieldFactor": None,
+                "servings": [],
+            }
+        )
+
     out = root / "assets" / "data" / "starter_foods.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     ids_by_key = {m["key"]: food_id(m) for m in mapping}
+    ids_by_key.update({r["key"]: f"{r['source'].lower()}:{r['source_id']}" for r in local})
     payload = {
         "version": DATA_VERSION,
         "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. "
+        "Ikan kembung and ikan bilis: Singapore Food Insights Database (SG FoodID), "
+        f"Health Promotion Board, accessed 22 Nov 2026, used under {SG_FOODID_TERMS}. "
         "Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
         "foods": foods,
         # FR-COST-1: each food's PriceCatcher item and the grams in one unit.

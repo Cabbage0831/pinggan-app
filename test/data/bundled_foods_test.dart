@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 
 void main() {
@@ -30,6 +31,17 @@ void main() {
     expect(breast.protein100g, 22.5);
     expect(breast.foodGroup, FoodGroup.poultryEggs);
     expect(breast.cookedYieldFactor, closeTo(0.725, 0.001));
+  });
+
+  test('imports the SG FoodID local foods, blanks left empty', () async {
+    await importBundledFoods(db, data);
+    final kembung = (await db.foodById('sgfoodid:F03010023'))!;
+    expect(kembung.source, FoodSource.sgFoodId);
+    expect(kembung.protein100g, 22.05);
+    expect(kembung.sodiumMg100g, isNull);
+    expect(kembung.ediblePortionPct, 50);
+    final bilis = (await db.foodById('sgfoodid:F03010001'))!;
+    expect(bilis.sodiumMg100g, 2219);
   });
 
   test('imports servings, e.g. a large egg is 50 g', () async {

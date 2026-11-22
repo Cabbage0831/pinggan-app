@@ -239,7 +239,7 @@ class MealDetailScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             'Prices: DOSM PriceCatcher (CC BY 4.0), or your own. '
-            'Nutrition: USDA FoodData Central, or your own labels.',
+            'Nutrition: USDA FoodData Central, SG FoodID (HPB Singapore), or your own labels.',
             style: text.labelSmall,
           ),
           const SizedBox(height: 16),

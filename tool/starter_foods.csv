@@ -62,3 +62,6 @@ almonds,Almonds,fatsExtras,ingredient,170567,,,1 oz (about 23 almonds)=oz (23 wh
 avocado,Avocado,fatsExtras,ingredient,171705,,,1 avocado=avocado,
 sugar,Sugar,fatsExtras,ingredient,169655,,,1 tsp=tsp,
 honey,Honey,fatsExtras,ingredient,169640,,,1 tbsp=tbsp,
+basmati,"Rice, basmati",carbs,ingredient,169756,169757,carb,,
+ikan_selar,Ikan selar (scad),fishSeafood,ingredient,173672,171994,protein,,
+mee_kuning,"Mee kuning (yellow noodles, wet)",carbs,ingredient,168919,,,,

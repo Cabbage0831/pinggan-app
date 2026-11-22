@@ -6,7 +6,8 @@ import 'package:flutter/services.dart';
 import '../database.dart';
 
 /// The starter food list shipped in the APK, built by
-/// `tool/build_starter_foods.py` from USDA FoodData Central.
+/// `tool/build_starter_foods.py` from USDA FoodData Central, plus a few
+/// local foods from SG FoodID (`tool/local_foods.csv`).
 const bundledFoodsAsset = 'assets/data/starter_foods.json';
 
 const _versionKey = 'bundled_foods_version';

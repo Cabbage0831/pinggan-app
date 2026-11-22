@@ -15,7 +15,8 @@ enum GoalType { bulk, cut, maintain, recomp }
 /// FR-LOG-5.
 enum MealSlot { breakfast, lunch, dinner, snack, preWorkout, postWorkout }
 
-enum FoodSource { usda, myfcd, custom }
+/// sgFoodId: Singapore Food Insights Database (HPB), credited under its terms.
+enum FoodSource { usda, myfcd, sgFoodId, custom }
 
 /// A dish (e.g. chicken rice) is costed from the price paid, not ingredients.
 enum FoodKind { ingredient, packaged, dish }

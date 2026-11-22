@@ -1,0 +1,3 @@
+key,name,group,kind,source,source_id,kcal100g,protein100g,carb100g,fat100g,sugar100g,fibre100g,sodiumMg100g,edible_pct,note
+ikan_kembung,Ikan kembung (Indian mackerel),fishSeafood,ingredient,sgFoodId,F03010023,120,22.05,0,3.52,,0,,50,"SG FoodID 'Indian mackerel (Kembong), raw'; carbohydrate shown as Trace, sugar and sodium not given"
+ikan_bilis,"Ikan bilis, dried",fishSeafood,ingredient,sgFoodId,F03010001,303,64.88,1.42,4.24,1.18,0,2219,100,"SG FoodID 'Ikan bilis', dried, head, entrails and bones removed; lab analysis 2010"

@@ -107,6 +107,7 @@ class _AmountSheetState extends State<_AmountSheet> {
     final source = switch (f.source) {
       FoodSource.usda => 'USDA FoodData Central',
       FoodSource.myfcd => 'Malaysian Food Composition Database',
+      FoodSource.sgFoodId => 'SG FoodID, Health Promotion Board Singapore',
       FoodSource.custom when dish =>
         f.macrosEstimated
             ? 'My dish · your estimate, carbs and fat filled in'
