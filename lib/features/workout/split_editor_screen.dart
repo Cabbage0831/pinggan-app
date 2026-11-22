@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
+import '../../data/queries.dart';
 import '../../data/workout_queries.dart';
 import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
@@ -157,8 +158,44 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
     final fresh = t.build();
     _change(() {
       // Keep the split itself (and its ID); its old days are replaced.
-      _split = SplitDraft(id: _split.id, name: fresh.name, days: fresh.days);
+      _split = SplitDraft(
+        id: _split.id,
+        name: fresh.name,
+        days: fresh.days,
+        weeks: _split.weeks,
+        deloadWeek: _split.deloadWeek,
+        startDate: _split.startDate,
+        rollMissedDays: _split.rollMissedDays,
+      );
       _day = 0;
+    });
+  }
+
+  Future<void> _editSchedule() async {
+    final r = await showModalBottomSheet<_Schedule>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (_) => _ScheduleSheet(
+        initial: (
+          weeks: _split.weeks,
+          deloadWeek: _split.deloadWeek,
+          roll: _split.rollMissedDays,
+        ),
+      ),
+    );
+    if (r == null) return;
+    _change(() {
+      final startsBlock = r.weeks != null && _split.weeks == null;
+      _split
+        ..weeks = r.weeks
+        ..deloadWeek = r.deloadWeek
+        ..rollMissedDays = r.roll;
+      // A new block, or the first rolling calendar, starts this week.
+      if (startsBlock || _split.startDate == null) {
+        _split.startDate = isoDay(mondayOf(DateTime.now()));
+      }
     });
   }
 
@@ -248,6 +285,29 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            InkWell(
+              onTap: _editSchedule,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    const Icon(
+                      Icons.event_repeat,
+                      size: 20,
+                      color: AppColors.textMuted,
+                    ),
+                    Expanded(
+                      child: Text(
+                        scheduleSummary(_split),
+                        style: text.bodySmall,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                  ],
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Wrap(
@@ -736,4 +796,127 @@ class _NameDialogState extends State<_NameDialog> {
       ),
     ],
   );
+}
+
+typedef _Schedule = ({int? weeks, int? deloadWeek, bool roll});
+
+/// "6-week blocks · deload in week 6 · missed days roll forward".
+String scheduleSummary(SplitDraft s) => [
+  if (s.weeks case final w?) ...[
+    '$w-week blocks',
+    if (s.deloadWeek case final d?) 'deload in week $d',
+  ] else
+    'No blocks',
+  s.rollMissedDays ? 'missed days roll forward' : 'missed days are skipped',
+].join(' · ');
+
+/// Block length, deload week (FR-SPLIT-7) and rolling missed days
+/// (FR-SPLIT-6).
+class _ScheduleSheet extends StatefulWidget {
+  const _ScheduleSheet({required this.initial});
+  final _Schedule initial;
+
+  @override
+  State<_ScheduleSheet> createState() => _ScheduleSheetState();
+}
+
+class _ScheduleSheetState extends State<_ScheduleSheet> {
+  late int? _weeks = widget.initial.weeks;
+  late int? _deload = widget.initial.deloadWeek;
+  late bool _roll = widget.initial.roll;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            Text(
+              'Blocks and calendar',
+              style: text.titleMedium?.copyWith(fontSize: 18),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Train in blocks'),
+              subtitle: const Text(
+                'Count the weeks of a 4–8 week block, with an optional '
+                'lighter week.',
+              ),
+              value: _weeks != null,
+              onChanged: (on) => setState(() {
+                _weeks = on ? 6 : null;
+                _deload = on ? 6 : null;
+              }),
+            ),
+            if (_weeks case final weeks?) ...[
+              Text('Weeks in a block', style: text.labelLarge),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (var w = 4; w <= 8; w++)
+                    ChoiceChip(
+                      label: Text('$w'),
+                      selected: weeks == w,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() {
+                        // Keep a last-week deload last.
+                        if (_deload == weeks || (_deload ?? 0) > w) _deload = w;
+                        _weeks = w;
+                      }),
+                    ),
+                ],
+              ),
+              Text('Deload week', style: text.labelLarge),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    label: const Text('None'),
+                    selected: _deload == null,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _deload = null),
+                  ),
+                  for (var w = 1; w <= weeks; w++)
+                    ChoiceChip(
+                      label: Text('Week $w'),
+                      selected: _deload == w,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _deload = w),
+                    ),
+                ],
+              ),
+              Text(
+                'In the deload week, sessions plan half the sets at your '
+                'usual loads, and no load increases.',
+                style: text.bodySmall,
+              ),
+            ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Roll missed days forward'),
+              subtitle: const Text(
+                'Miss Wednesday\'s Pull and Friday shows Pull; the days '
+                'after it move along. Off: a missed day is skipped.',
+              ),
+              value: _roll,
+              onChanged: (on) => setState(() => _roll = on),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop<_Schedule>(context, (
+                weeks: _weeks,
+                deloadWeek: _deload,
+                roll: _roll,
+              )),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

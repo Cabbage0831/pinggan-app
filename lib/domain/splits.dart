@@ -92,17 +92,45 @@ class DayDraft {
 
 /// A whole split being edited.
 class SplitDraft {
-  SplitDraft({this.id, required this.name, List<DayDraft>? days})
-    : days = days ?? [];
+  SplitDraft({
+    this.id,
+    required this.name,
+    List<DayDraft>? days,
+    this.weeks,
+    this.deloadWeek,
+    this.startDate,
+    this.rollMissedDays = false,
+  }) : days = days ?? [];
 
   String? id;
   String name;
   final List<DayDraft> days;
 
+  /// Length of a training block in weeks, 4–8, or null for no blocks
+  /// (FR-SPLIT-7).
+  int? weeks;
+
+  /// The block's lighter week, 1-based, or null for none.
+  int? deloadWeek;
+
+  /// 'YYYY-MM-DD' the block (and the rolling calendar) counts from.
+  String? startDate;
+
+  /// A missed training day moves to the next training slot instead of
+  /// being skipped (FR-SPLIT-6).
+  bool rollMissedDays;
+
   Iterable<DayDraft> get trainingDays => days.where((d) => !d.isRest);
 
-  SplitDraft copy() =>
-      SplitDraft(id: id, name: name, days: [for (final d in days) d.copy()]);
+  SplitDraft copy() => SplitDraft(
+    id: id,
+    name: name,
+    days: [for (final d in days) d.copy()],
+    weeks: weeks,
+    deloadWeek: deloadWeek,
+    startDate: startDate,
+    rollMissedDays: rollMissedDays,
+  );
 
   /// Why this split can't be saved yet, or null.
   String? get problem {
@@ -110,6 +138,12 @@ class SplitDraft {
     if (name.trim().isEmpty) return 'Give the split a name.';
     if (n == 0) return 'Add at least one training day.';
     if (n > 7) return 'A split has at most 7 training days.';
+    if (weeks case final w? when w < 4 || w > 8) {
+      return 'A block is 4 to 8 weeks.';
+    }
+    if (deloadWeek case final d? when weeks == null || d < 1 || d > weeks!) {
+      return 'The deload week has to be inside the block.';
+    }
     final used = <int>{};
     for (final d in days) {
       if (d.name.trim().isEmpty) return 'Every day needs a name.';
@@ -201,6 +235,146 @@ int estimateMinutes(DayDraft day) {
 List<DayDraft?> weekPlan(Iterable<DayDraft> days) => [
   for (var w = 1; w <= 7; w++) days.where((d) => d.weekday == w).firstOrNull,
 ];
+
+// --- Blocks and the calendar (FR-SPLIT-6, 7) ---
+
+DateTime _midnight(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// [d] moved by [n] calendar days, at midnight (safe across clock changes).
+DateTime _plus(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+
+/// Days since 1970 for [d]'s calendar date, ignoring the time of day.
+int _dayNo(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+
+/// Monday of [d]'s week, at midnight.
+DateTime mondayOf(DateTime d) => _plus(d, 1 - d.weekday);
+
+String _iso(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Which week of the block [date] falls in, 1-based, or null without a
+/// block. Past the last week it keeps counting, so callers can tell the
+/// block is over.
+int? blockWeek(SplitDraft split, DateTime date) {
+  final start = split.startDate;
+  if (split.weeks == null || start == null) return null;
+  final days = _dayNo(date) - _dayNo(DateTime.parse(start));
+  return days < 0 ? null : days ~/ 7 + 1;
+}
+
+/// Whether [date] is in the block's deload week.
+bool isDeload(SplitDraft split, DateTime date) =>
+    split.deloadWeek != null && blockWeek(split, date) == split.deloadWeek;
+
+/// "week 3 of 6", "deload · week 6 of 6", "block done", or null.
+String? blockLabel(SplitDraft split, DateTime date) {
+  final w = blockWeek(split, date);
+  if (w == null) return null;
+  if (w > split.weeks!) return 'block done';
+  return '${isDeload(split, date) ? 'deload · ' : ''}week $w of ${split.weeks}';
+}
+
+/// Sets to do in a deload week: half, rounded up.
+int deloadSets(int sets) => (sets + 1) ~/ 2;
+
+/// A day on the calendar: what's planned and how it went.
+class DayPlan {
+  const DayPlan(this.day, {this.done = false, this.missed = false});
+  final DayDraft day;
+  final bool done;
+
+  /// A training day in the past with nothing logged.
+  final bool missed;
+}
+
+/// A finished session, as the calendar needs it.
+typedef DoneSession = ({String date, String? dayId});
+
+/// The plan for each day of [today]'s week, Monday first (FR-SPLIT-6).
+///
+/// Without rolling, each day sits on its weekday. With rolling, the
+/// training days form a queue in weekday order: each training slot takes
+/// the next day not done yet, so a missed day moves to the next slot and
+/// the rest move along. The queue counts from the split's start date.
+/// Days still to come assume they'll be done as planned.
+List<DayPlan?> weekSchedule(
+  SplitDraft split, {
+  required DateTime today,
+  required List<DoneSession> finished,
+}) {
+  final now = _midnight(today);
+  final monday = mondayOf(now);
+  final byDate = <String, List<String?>>{};
+  for (final s in finished) {
+    (byDate[s.date] ??= []).add(s.dayId);
+  }
+  final rest = {
+    for (final d in split.days)
+      if (d.isRest && d.weekday != null) d.weekday!: d,
+  };
+  final week = List<DayPlan?>.filled(7, null);
+
+  if (!split.rollMissedDays) {
+    for (final d in split.days) {
+      final w = d.weekday;
+      if (w == null) continue;
+      final date = _plus(monday, w - 1);
+      final done = byDate[_iso(date)]?.isNotEmpty ?? false;
+      week[w - 1] = DayPlan(
+        d,
+        done: !d.isRest && done,
+        missed: !d.isRest && !done && date.isBefore(now),
+      );
+    }
+    return week;
+  }
+
+  final queue = [
+    for (final d in split.trainingDays)
+      if (d.weekday != null) d,
+  ]..sort((a, b) => a.weekday!.compareTo(b.weekday!));
+  final slots = {for (final d in queue) d.weekday!};
+  for (final MapEntry(key: w, value: d) in rest.entries) {
+    week[w - 1] = DayPlan(d);
+  }
+  if (queue.isEmpty) return week;
+
+  final anchor = split.startDate == null
+      ? monday
+      : DateTime.parse(split.startDate!);
+  final from = anchor.isAfter(monday) ? monday : anchor;
+  final sunday = _plus(monday, 6);
+  var p = 0;
+  for (var d = from; !d.isAfter(sunday); d = _plus(d, 1)) {
+    final doneIds = byDate[_iso(d)] ?? const [];
+    final inWeek = !d.isBefore(monday);
+    final counting = !d.isBefore(anchor);
+    if (slots.contains(d.weekday)) {
+      final planned = queue[p % queue.length];
+      final done = doneIds.contains(planned.id);
+      if (inWeek) {
+        week[d.weekday - 1] = DayPlan(
+          planned,
+          done: done,
+          missed: !done && d.isBefore(now),
+        );
+      }
+      // Done, or still to come: the queue moves on. Missed: it waits.
+      if (counting && (done || !d.isBefore(now))) {
+        p++;
+        continue;
+      }
+    }
+    // A day trained off its slot ("Train anyway") still counts as done.
+    if (counting && !d.isAfter(now)) {
+      for (final id in doneIds) {
+        if (id == queue[p % queue.length].id) p++;
+      }
+    }
+  }
+  return week;
+}
 
 String muscleName(Muscle m) => switch (m) {
   Muscle.chest => 'Chest',

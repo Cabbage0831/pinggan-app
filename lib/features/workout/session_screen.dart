@@ -73,6 +73,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   final _reps = TextEditingController();
   double? _rpe;
   int _current = 0;
+
+  /// The block's lighter week: half the sets, no load increases
+  /// (FR-SPLIT-7). Set from the split each build.
+  bool _deload = false;
   final _extraSets = <String, int>{};
   Timer? _tick;
 
@@ -106,10 +110,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final sets = ref.watch(_setsProvider(widget.sessionId)).value;
     final library = ref.watch(exercisesProvider).value ?? const {};
     final rest = ref.watch(restTimerProvider);
+    final split = ref.watch(activeSplitProvider).value;
 
     if (session == null || history == null || sets == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    _deload = split != null && isDeload(split, DateTime.parse(session.date));
 
     final plan = _planOf(history.day, sets);
     final byExercise = <String, List<SetLog>>{};
@@ -179,7 +185,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   _PlanRow(
                     name: library[t.exerciseId]?.name ?? 'Exercise',
                     done: (byExercise[t.exerciseId] ?? const []).length,
-                    planned: t.sets + (_extraSets[t.exerciseId] ?? 0),
+                    planned: _planned(t),
                     target: t,
                     current: i == _current,
                     onTap: () => setState(() {
@@ -216,7 +222,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     return plan;
   }
 
-  int _planned(ExerciseTarget t) => t.sets + (_extraSets[t.exerciseId] ?? 0);
+  int _planned(ExerciseTarget t) =>
+      (_deload ? deloadSets(t.sets) : t.sets) + (_extraSets[t.exerciseId] ?? 0);
 
   /// The first set number not logged yet, or null when all are done.
   int? _nextSetNo(ExerciseTarget t, List<SetLog> logged) {
@@ -231,7 +238,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ExerciseTarget t,
     _History h,
     Exercise? e,
-  ) => e == null
+  ) => e == null || _deload
       ? null
       : suggestIncrease(
           previous: h.previous[t.exerciseId] ?? const [],
@@ -309,14 +316,20 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               Text(name, style: text.headlineSmall),
               Text(
                 [
-                  '${t.sets} sets × ${t.repMin == t.repMax ? t.repMin : '${t.repMin}–${t.repMax}'} reps',
+                  '${_planned(t)} set${_planned(t) == 1 ? '' : 's'} × ${t.repMin == t.repMax ? t.repMin : '${t.repMin}–${t.repMax}'} reps',
                   if (t.rpe case final r?) 'RPE ${kgLabel(r)}',
                 ].join(' · '),
                 style: text.bodySmall,
               ),
             ],
           ),
-          if (increase != null)
+          if (_deload)
+            const _Note(
+              text:
+                  'Deload week: half the sets at your usual loads. Stop 2–3 '
+                  'reps short of failure.',
+            )
+          else if (increase != null)
             _Note(text: increase.reason)
           else if (previous.isEmpty)
             const _Note(
@@ -960,7 +973,7 @@ class _PlanRow extends StatelessWidget {
             Expanded(child: Text(name, style: text.titleSmall)),
             Text(
               done == 0
-                  ? '${target.sets} × ${target.repMin == target.repMax ? target.repMin : '${target.repMin}–${target.repMax}'}'
+                  ? '$planned × ${target.repMin == target.repMax ? target.repMin : '${target.repMin}–${target.repMax}'}'
                   : '$done of $planned sets',
               style: text.bodySmall,
             ),

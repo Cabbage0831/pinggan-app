@@ -132,6 +132,33 @@ void main() {
     final still = await tester.runAsync(() => db.watchActiveSplit().first);
     expect(still!.days, hasLength(4));
 
+    // Blocks and rolling (FR-SPLIT-6, 7): set in the editor, shown here.
+    await tester.tap(find.text('Edit split'));
+    await waitFor(find.text('No blocks · missed days are skipped'));
+    await settle();
+    await tester.tap(find.text('No blocks · missed days are skipped'));
+    await settle();
+    await tester.tap(find.text('Train in blocks'));
+    await settle();
+    await tester.tap(find.text('Roll missed days forward'));
+    await settle();
+    await tester.tap(find.text('Done'));
+    await settle();
+    expect(
+      find.text('6-week blocks · deload in week 6 · missed days roll forward'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Save split'));
+    await waitFor(find.text('Upper/Lower · week 1 of 6'));
+    final blocked = await tester.runAsync(() => db.watchActiveSplit().first);
+    expect(blocked!.rollMissedDays, isTrue);
+    expect(
+      blocked.startDate,
+      isoDay(
+        DateTime.now().subtract(Duration(days: DateTime.now().weekday - 1)),
+      ),
+    );
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
   });

@@ -124,4 +124,22 @@ void main() {
     await expectLater(db.saveSplit(bad), throwsStateError);
     expect(await db.select(db.splits).get(), isEmpty);
   });
+
+  test('block and calendar settings save, and a new block restarts', () async {
+    final draft = template('ppl_3')
+      ..weeks = 6
+      ..deloadWeek = 6
+      ..startDate = '2026-11-16'
+      ..rollMissedDays = true;
+    final id = await db.saveSplit(draft);
+    var back = await db.loadSplit(id);
+    expect(
+      (back.weeks, back.deloadWeek, back.startDate, back.rollMissedDays),
+      (6, 6, '2026-11-16', true),
+    );
+    await db.startNewBlock(id, '2026-12-28');
+    back = await db.loadSplit(id);
+    expect(back.startDate, '2026-12-28');
+    expect(back.weeks, 6);
+  });
 }

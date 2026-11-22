@@ -72,6 +72,10 @@ extension WorkoutQueries on AppDatabase {
     return SplitDraft(
       id: split.id,
       name: split.name,
+      weeks: split.weeks,
+      deloadWeek: split.deloadWeek,
+      startDate: split.startDate,
+      rollMissedDays: split.rollMissedDays,
       days: [
         for (final d in days)
           DayDraft(
@@ -115,6 +119,10 @@ extension WorkoutQueries on AppDatabase {
     await (update(splits)..where((s) => s.id.equals(splitId))).write(
       SplitsCompanion(
         name: Value(draft.name.trim()),
+        weeks: Value(draft.weeks),
+        deloadWeek: Value(draft.deloadWeek),
+        startDate: Value(draft.startDate),
+        rollMissedDays: Value(draft.rollMissedDays),
         isActive: const Value(true),
         updatedAt: Value(now),
       ),
@@ -193,4 +201,14 @@ extension WorkoutQueries on AppDatabase {
         );
     return splitId;
   });
+
+  /// Starts the block again from [monday] (FR-SPLIT-7). The rolling
+  /// calendar counts from there too.
+  Future<void> startNewBlock(String splitId, String monday) =>
+      (update(splits)..where((s) => s.id.equals(splitId))).write(
+        SplitsCompanion(
+          startDate: Value(monday),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 }

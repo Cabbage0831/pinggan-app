@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../app/rest_alarm.dart';
 import '../../data/queries.dart';
 import '../../data/session_queries.dart';
+import '../../data/workout_queries.dart';
 import '../../domain/training.dart';
 import '../common/widgets.dart';
 import 'session_screen.dart';
@@ -179,24 +180,42 @@ class _Plan extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final now = DateTime.now();
     final today = now.weekday;
-    final week = weekPlan(split.days);
-    final todays = week[today - 1];
-    final monday = DateTime(now.year, now.month, now.day - (today - 1));
+    final monday = mondayOf(now);
+    // Rolling counts from the split's start, so read sessions from there.
+    final from = switch (split.startDate) {
+      final d? when d.compareTo(isoDay(monday)) < 0 => d,
+      _ => isoDay(monday),
+    };
     final finished =
         ref
             .watch(
               finishedSessionsProvider((
-                isoDay(monday),
-                isoDay(monday.add(const Duration(days: 6))),
+                from,
+                isoDay(DateTime(monday.year, monday.month, monday.day + 6)),
               )),
             )
             .value ??
         const <WorkoutSession>[];
-    final done = {for (final s in finished) DateTime.parse(s.date).weekday};
+    final plan = weekSchedule(
+      split,
+      today: now,
+      finished: [for (final s in finished) (date: s.date, dayId: s.splitDayId)],
+    );
+    final week = [for (final p in plan) p?.day];
+    final todays = week[today - 1];
+    final done = {
+      for (var w = 1; w <= 7; w++)
+        if (plan[w - 1]?.done ?? false) w,
+    };
+    final missed = {
+      for (var w = 1; w <= 7; w++)
+        if (plan[w - 1]?.missed ?? false) w,
+    };
     final open = ref.watch(openSessionProvider).value;
-    final doneToday =
-        todays != null &&
-        finished.any((s) => s.date == isoDay(now) && s.splitDayId == todays.id);
+    final doneToday = plan[today - 1]?.done ?? false;
+    final block = blockLabel(split, now);
+    final blockOver = block == 'block done';
+    final deload = isDeload(split, now);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
       children: [
@@ -207,7 +226,7 @@ class _Plan extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(split.name, style: text.bodySmall),
+                  Text([split.name, ?block].join(' · '), style: text.bodySmall),
                   Text('Workout', style: text.headlineMedium),
                 ],
               ),
@@ -219,8 +238,17 @@ class _Plan extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 14),
-        _WeekStrip(week: week, today: today, done: done),
+        _WeekStrip(week: week, today: today, done: done, missed: missed),
         const SizedBox(height: 14),
+        if (blockOver) ...[
+          _BlockDoneCard(
+            weeks: split.weeks!,
+            onStart: () => ref
+                .read(databaseProvider)
+                .startNewBlock(split.id!, isoDay(monday)),
+          ),
+          const SizedBox(height: 14),
+        ],
         if (open != null)
           _ResumeCard(
             session: open,
@@ -236,6 +264,7 @@ class _Plan extends ConsumerWidget {
             day: todays,
             library: library,
             doneToday: doneToday,
+            deload: deload,
             onStart: () => startSession(context, ref, todays),
           )
         else
@@ -257,12 +286,16 @@ class _WeekStrip extends StatelessWidget {
     required this.week,
     required this.today,
     this.done = const {},
+    this.missed = const {},
   });
   final List<DayDraft?> week;
   final int today;
 
   /// Weekdays this week with a finished session.
   final Set<int> done;
+
+  /// Training days already past with nothing logged.
+  final Set<int> missed;
 
   @override
   Widget build(BuildContext context) {
@@ -284,6 +317,7 @@ class _WeekStrip extends StatelessWidget {
                   if (w == today) 'today',
                   week[w - 1]?.name ?? 'nothing planned',
                   if (done.contains(w)) 'done',
+                  if (missed.contains(w)) 'missed',
                 ].join(', '),
                 excludeSemantics: true,
                 child: Container(
@@ -306,7 +340,12 @@ class _WeekStrip extends StatelessWidget {
                           fontWeight: w == today ? FontWeight.w600 : null,
                         ),
                       ),
-                      _dot(week[w - 1], w == today, done.contains(w)),
+                      _dot(
+                        week[w - 1],
+                        w == today,
+                        done.contains(w),
+                        missed.contains(w),
+                      ),
                       Text(
                         week[w - 1]?.name ?? '–',
                         maxLines: 2,
@@ -333,7 +372,17 @@ class _WeekStrip extends StatelessWidget {
 
   /// A tick once trained; planned training days an open ring; rest and
   /// empty days a grey dot.
-  Widget _dot(DayDraft? day, bool today, bool trained) => trained
+  Widget _dot(DayDraft? day, bool today, bool trained, bool missed) => missed
+      ? Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.fat, width: 1.5),
+          ),
+          child: const Icon(Icons.close, size: 14, color: AppColors.fat),
+        )
+      : trained
       ? Container(
           width: 28,
           height: 28,
@@ -365,10 +414,14 @@ class _TodayCard extends StatelessWidget {
     required this.library,
     required this.doneToday,
     required this.onStart,
+    this.deload = false,
   });
   final DayDraft day;
   final Map<String, Exercise> library;
   final bool doneToday;
+
+  /// The block's lighter week: half the sets (FR-SPLIT-7).
+  final bool deload;
   final VoidCallback onStart;
 
   @override
@@ -393,7 +446,11 @@ class _TodayCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      doneToday ? 'Today · done' : 'Today',
+                      [
+                        'Today',
+                        if (deload) 'deload, half the sets',
+                        if (doneToday) 'done',
+                      ].join(' · '),
                       style: text.bodySmall?.copyWith(
                         color: doneToday
                             ? AppColors.linkOnDark
@@ -703,6 +760,41 @@ class _ResumeCard extends StatelessWidget {
             ),
             onPressed: () => resumeSession(context, session.id),
             child: const Text('Resume session'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The block's last week has passed: offer the next one (FR-SPLIT-7).
+class _BlockDoneCard extends StatelessWidget {
+  const _BlockDoneCard({required this.weeks, required this.onStart});
+  final int weeks;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Text('$weeks-week block done', style: text.titleSmall),
+          Text(
+            'Start the next block this week, or change the split first.',
+            style: text.bodySmall,
+          ),
+          TextButton(
+            onPressed: onStart,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            child: const Text('Start the next block'),
           ),
         ],
       ),
