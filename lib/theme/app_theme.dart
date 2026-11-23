@@ -20,6 +20,9 @@ abstract final class AppColors {
   static const primarySoft = Color(0xFFE3F1EE);
   static const primarySoftText = Color(0xFF2E5E57);
 
+  /// Today's bar on the calorie chart: still filling up.
+  static const primaryLight = Color(0xFF9FD3C9);
+
   // Macro bars (protein uses [primary])
   static const carbs = Color(0xFF2F64C4);
   static const fat = Color(0xFFB4530A);

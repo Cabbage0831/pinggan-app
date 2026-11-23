@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../theme/app_theme.dart';
 import '../log_food/log_food_screen.dart';
+import '../progress/progress_screen.dart';
 import '../today/today_screen.dart';
 import '../workout/workout_screen.dart';
 
@@ -25,6 +26,8 @@ final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
+  static const workoutTab = 2;
+
   static const _tabs = [
     (icon: Icons.track_changes, label: 'Today'),
     (icon: Icons.add, label: 'Log food'),
@@ -45,7 +48,7 @@ class HomeShell extends ConsumerWidget {
           TodayScreen(),
           LogFoodScreen(),
           WorkoutScreen(),
-          _NotBuiltYet(title: 'Progress', when: 'build item 7'),
+          ProgressScreen(),
           _NotBuiltYet(title: 'Settings', when: 'build item 8'),
         ],
       ),

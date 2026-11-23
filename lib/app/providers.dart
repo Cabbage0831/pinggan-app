@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../data/database.dart';
 import '../data/food_queries.dart';
 import '../data/price_queries.dart';
+import '../data/progress_queries.dart';
 import '../data/prices/price_sync.dart';
 import '../data/queries.dart';
 import '../data/seed/areas.dart';
@@ -12,6 +13,7 @@ import '../data/seed/bundled_foods.dart';
 import '../data/session_queries.dart';
 import '../data/workout_queries.dart';
 import '../domain/pricing.dart';
+import '../domain/progress.dart';
 import '../domain/splits.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
@@ -37,6 +39,18 @@ final activeGoalProvider = StreamProvider<Goal?>(
 
 final latestWeightProvider = StreamProvider<BodyMetric?>(
   (ref) => ref.watch(databaseProvider).watchLatestWeight(),
+);
+
+/// Weigh-ins from the first day to the last, oldest first.
+final weightsBetweenProvider =
+    StreamProvider.family<List<BodyMetric>, (String, String)>(
+      (ref, range) =>
+          ref.watch(databaseProvider).watchWeightsBetween(range.$1, range.$2),
+    );
+
+/// Sets from finished sessions since a day, for the 1RM trend.
+final setsSinceProvider = StreamProvider.family<List<DatedSet>, String>(
+  (ref, from) => ref.watch(databaseProvider).watchSetsSince(from),
 );
 
 final areasProvider = FutureProvider<List<StateAreas>>((ref) => loadAreas());

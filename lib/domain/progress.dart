@@ -1,0 +1,224 @@
+import '../data/database.dart';
+import '../data/queries.dart';
+import 'training.dart';
+
+/// The Progress tab's sums (FR-DASH-2, 3). Pure functions over rows the
+/// screen already watches, so they're easy to test.
+
+/// How far back the weight chart and the protein list look.
+const progressWindowDays = 28;
+
+/// How far back the strength card looks.
+const strengthWindowDays = 84;
+
+/// A weigh-in. [date] is 'YYYY-MM-DD'.
+typedef WeightPoint = ({String date, double kg});
+
+/// A lift's best estimated 1RM on one day.
+typedef OneRmPoint = ({String date, double kg});
+
+int _dayNo(String isoDate) {
+  final d = DateTime.parse(isoDate);
+  return DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+      86400000;
+}
+
+/// Whole days from [from] to [to], both 'YYYY-MM-DD'.
+int daysBetween(String from, String to) => _dayNo(to) - _dayNo(from);
+
+/// The weight change per week: the least-squares slope through the
+/// weigh-ins, so one heavy morning doesn't swing it. Null with fewer than
+/// two weigh-ins or under a week between the first and last.
+double? kgPerWeek(List<WeightPoint> points) {
+  if (points.length < 2) return null;
+  final first = points.first.date;
+  final xs = [for (final p in points) daysBetween(first, p.date).toDouble()];
+  if (xs.last - xs.first < 7) return null;
+  final n = points.length;
+  final mx = xs.reduce((a, b) => a + b) / n;
+  final my = points.fold(0.0, (a, p) => a + p.kg) / n;
+  var num = 0.0;
+  var den = 0.0;
+  for (var i = 0; i < n; i++) {
+    num += (xs[i] - mx) * (points[i].kg - my);
+    den += (xs[i] - mx) * (xs[i] - mx);
+  }
+  return den == 0 ? null : num / den * 7;
+}
+
+enum Pace { onTrack, tooSlow, tooFast }
+
+/// Within half to one and a half times the planned rate counts as on track;
+/// on maintain, within 0.2 kg a week either way.
+Pace paceFor(GoalType type, double rateKgPerWeek, double kgPerWeek) {
+  if (type == GoalType.maintain || rateKgPerWeek <= 0) {
+    return kgPerWeek.abs() <= 0.2 ? Pace.onTrack : Pace.tooFast;
+  }
+  // Positive = moving the way the goal wants.
+  final toward = type == GoalType.bulk ? kgPerWeek : -kgPerWeek;
+  if (toward < rateKgPerWeek * 0.5) return Pace.tooSlow;
+  if (toward > rateKgPerWeek * 1.5) return Pace.tooFast;
+  return Pace.onTrack;
+}
+
+/// The words under the weight chart.
+String paceSentence(GoalType type, double rateKgPerWeek, double kgPerWeek) {
+  final change = kgPerWeek.abs() < 0.005
+      ? 'Steady'
+      : '${kgPerWeek < 0 ? 'Down' : 'Up'} ${kgPerWeek.abs().toStringAsFixed(2)} kg a week';
+  final goal = type == GoalType.maintain || rateKgPerWeek <= 0
+      ? 'Your goal is to hold steady.'
+      : 'Your goal is ${kgLabel(rateKgPerWeek)} kg.';
+  return '$change. $goal';
+}
+
+/// One day of the calorie chart.
+typedef DayIntake = ({String date, double kcal, double proteinG, bool logged});
+
+/// Monday to Sunday of [monday]'s week, with what was logged each day.
+List<DayIntake> weekIntake(DateTime monday, Iterable<MealEntry> entries) {
+  final days = [
+    for (var i = 0; i < 7; i++)
+      isoDay(DateTime(monday.year, monday.month, monday.day + i)),
+  ];
+  return [
+    for (final d in days)
+      () {
+        final mine = entries.where((e) => e.date == d);
+        return (
+          date: d,
+          kcal: mine.fold(0.0, (a, e) => a + e.kcal),
+          proteinG: mine.fold(0.0, (a, e) => a + e.proteinG),
+          logged: mine.isNotEmpty,
+        );
+      }(),
+  ];
+}
+
+/// The average over finished days that have something logged; today
+/// counts only when no earlier day does. Null when nothing is logged.
+({double kcal, double proteinG})? weekAverage(
+  List<DayIntake> week,
+  String today,
+) {
+  var days = week.where((d) => d.logged && d.date.compareTo(today) < 0);
+  if (days.isEmpty) days = week.where((d) => d.logged && d.date == today);
+  if (days.isEmpty) return null;
+  final n = days.length;
+  return (
+    kcal: days.fold(0.0, (a, d) => a + d.kcal) / n,
+    proteinG: days.fold(0.0, (a, d) => a + d.proteinG) / n,
+  );
+}
+
+/// What the week will cost at this rate: spend so far ÷ days gone
+/// (today included) × 7.
+double spendPace(double spentRm, DateTime monday, DateTime today) {
+  final gone = daysBetween(isoDay(monday), isoDay(today)) + 1;
+  return spentRm / gone.clamp(1, 7) * 7;
+}
+
+/// One line of "Cheapest protein you logged".
+typedef ProteinCost = ({String name, double per10gRm, bool eatenOut});
+
+/// Ignore foods with less protein than this over the window: a few grams
+/// from rice or vegetables would rank on noise.
+const minProteinForRanking = 10.0;
+
+/// RM per 10 g protein for each food logged with a price, and for each
+/// meal eaten out (price paid over its protein), cheapest first.
+List<ProteinCost> cheapestProtein(
+  Iterable<MealEntry> entries,
+  Iterable<MealPayment> payments, {
+  int limit = 3,
+}) {
+  final paid = {for (final p in payments) p.id: p};
+  final rm = <String, double>{};
+  final protein = <String, double>{};
+  final eatenOut = <String>{};
+
+  // A food's variants ("Chicken breast, bone-in") count as one.
+  String short(String name) => name.split(',').first.trim();
+
+  for (final e in entries) {
+    if (e.mealPaymentId != null && paid.containsKey(e.mealPaymentId)) {
+      continue;
+    }
+    final cost = e.costRm;
+    if (cost == null) continue;
+    final key = short(e.name);
+    rm[key] = (rm[key] ?? 0) + cost;
+    protein[key] = (protein[key] ?? 0) + e.proteinG;
+  }
+  for (final p in payments) {
+    final items = entries.where((e) => e.mealPaymentId == p.id).toList();
+    if (items.isEmpty) continue;
+    final key = {for (final e in items) short(e.name)}.join(' + ');
+    eatenOut.add(key);
+    rm[key] = (rm[key] ?? 0) + p.priceRm;
+    protein[key] =
+        (protein[key] ?? 0) + items.fold(0.0, (a, e) => a + e.proteinG);
+  }
+  final out = [
+    for (final k in rm.keys)
+      if ((protein[k] ?? 0) >= minProteinForRanking)
+        (
+          name: k,
+          per10gRm: rm[k]! / protein[k]! * 10,
+          eatenOut: eatenOut.contains(k),
+        ),
+  ]..sort((a, b) => a.per10gRm.compareTo(b.per10gRm));
+  return out.take(limit).toList();
+}
+
+/// A logged set with the day of its session.
+typedef DatedSet = ({String exerciseId, String date, double loadKg, int reps});
+
+/// Each lift's best estimated 1RM per training day, oldest first.
+Map<String, List<OneRmPoint>> oneRmHistory(Iterable<DatedSet> sets) {
+  final best = <String, Map<String, double>>{};
+  for (final s in sets) {
+    final e = epley1Rm(s.loadKg, s.reps);
+    if (e == null) continue;
+    final days = best.putIfAbsent(s.exerciseId, () => {});
+    if (e > (days[s.date] ?? 0)) days[s.date] = e;
+  }
+  return {
+    for (final MapEntry(:key, :value) in best.entries)
+      key: [
+        for (final d in value.keys.toList()..sort()) (date: d, kg: value[d]!),
+      ],
+  };
+}
+
+/// The lift to show first: the one trained on the most days, then the one
+/// trained most recently.
+String? mainLift(Map<String, List<OneRmPoint>> history) {
+  if (history.isEmpty) return null;
+  final ids = history.keys.toList()
+    ..sort((a, b) {
+      final byCount = history[b]!.length.compareTo(history[a]!.length);
+      if (byCount != 0) return byCount;
+      return history[b]!.last.date.compareTo(history[a]!.last.date);
+    });
+  return ids.first;
+}
+
+/// "Up 6.5 kg in 3 weeks", from the first point to the last. Null with
+/// one point.
+String? oneRmChange(List<OneRmPoint> points) {
+  if (points.length < 2) return null;
+  final diff = points.last.kg - points.first.kg;
+  final weeks = (daysBetween(points.first.date, points.last.date) / 7)
+      .round()
+      .clamp(1, 1000);
+  final span = '$weeks week${weeks == 1 ? '' : 's'}';
+  if (diff.abs() < 0.05) return 'Same as $span ago';
+  return '${diff > 0 ? 'Up' : 'Down'} ${kgLabel(_round1(diff.abs()))} kg in $span';
+}
+
+double _round1(double v) => (v * 10).round() / 10;
+
+/// Week of the goal, counting the start date's week as week 1.
+int goalWeek(String startDate, String today) =>
+    (daysBetween(startDate, today) ~/ 7) + 1;
