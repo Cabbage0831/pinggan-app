@@ -1,0 +1,79 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/database.dart';
+import '../../data/settings_queries.dart';
+import '../../domain/pricing.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+
+final personalPricesProvider = StreamProvider<List<(PriceOverride, Food)>>(
+  (ref) => ref.watch(databaseProvider).watchPersonalPrices(),
+);
+
+/// The prices the user set for foods (FR-COST-8), with a way to drop one
+/// so PriceCatcher prices it again.
+class MyPricesScreen extends ConsumerWidget {
+  const MyPricesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final prices = ref.watch(personalPricesProvider).value ?? const [];
+    return Scaffold(
+      appBar: AppBar(title: const Text('My prices')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text(
+            'Prices you set for a food are used before PriceCatcher\'s. '
+            'Remove one to go back to the area price. Meals already logged '
+            'keep their cost.',
+            style: text.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          if (prices.isEmpty)
+            Text(
+              'No prices of your own yet. Set one from a food\'s amount '
+              'sheet when you log it.',
+              style: text.bodyMedium,
+            )
+          else
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+              ),
+              child: Column(
+                children: [
+                  for (final (i, (o, f)) in prices.indexed) ...[
+                    if (i > 0) const Divider(),
+                    ListTile(
+                      title: Text(f.name.split(',').first),
+                      subtitle: Text(
+                        '${rm(o.priceRm)} for ${gramsLabel(o.unitGrams) == 'kg' ? '1 kg' : gramsLabel(o.unitGrams)}'
+                        ' · ${rm(o.priceRm / o.unitGrams * 100)} per 100 g',
+                      ),
+                      trailing: IconButton(
+                        tooltip:
+                            'Remove your price for ${f.name.split(',').first}',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          await ref
+                              .read(databaseProvider)
+                              .removePersonalPrice(o.foodId);
+                          ref.invalidate(priceBookProvider);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

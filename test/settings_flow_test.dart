@@ -1,0 +1,194 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pinggan_app/app/app.dart';
+import 'package:pinggan_app/app/providers.dart';
+import 'package:pinggan_app/app/reminders.dart';
+import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/data/seed/bundled_exercises.dart';
+import 'package:pinggan_app/domain/reminders.dart';
+import 'package:pinggan_app/features/settings/file_actions.dart';
+
+import 'support/fake_prices.dart';
+
+class FakeScheduler implements ReminderScheduler {
+  List<ReminderPlan> applied = const [];
+  final shown = <String>[];
+  var cancelledAll = false;
+
+  @override
+  Future<bool> ensurePermission() async => true;
+
+  @override
+  Future<void> apply(List<ReminderPlan> plans) async => applied = plans;
+
+  @override
+  Future<void> showNow(
+    int id, {
+    required String title,
+    required String body,
+  }) async => shown.add(title);
+
+  @override
+  Future<void> cancelAll() async => cancelledAll = true;
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('Settings: budget, sets range, reminder, export, delete all', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final today = isoDay(DateTime.now());
+    await tester.runAsync(() async {
+      await importBundledExercises(
+        db,
+        jsonDecode(File('assets/data/exercises.json').readAsStringSync())
+            as Map<String, dynamic>,
+      );
+      await db.saveOnboarding(
+        profile: ProfilesCompanion.insert(
+          sex: Sex.male,
+          birthYear: 1996,
+          heightCm: 172,
+          activityLevel: ActivityLevel.mostlySitting,
+          trainingDaysPerWeek: 4,
+          state: 'Selangor',
+          district: 'Petaling',
+        ),
+        goal: GoalsCompanion.insert(
+          type: GoalType.cut,
+          rateKgPerWeek: 0.5,
+          kcalTarget: 2450,
+          proteinG: 160,
+          carbG: 250,
+          fatG: 70,
+          startDate: today,
+        ),
+        weight: BodyMetricsCompanion.insert(date: today, weightKg: 80),
+      );
+    });
+
+    final scheduler = FakeScheduler();
+    final shared = <OutFile>[];
+
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(finder, findsWidgets);
+    }
+
+    Future<void> scrollTo(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).hitTestable().first,
+      );
+      await settle();
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          httpClientProvider.overrideWithValue(offlineClient()),
+          reminderSchedulerProvider.overrideWithValue(scheduler),
+          shareFilesProvider.overrideWithValue((
+            files, {
+            String? subject,
+          }) async {
+            shared.addAll(files);
+          }),
+        ],
+        child: const PingganApp(),
+      ),
+    );
+    await waitFor(find.text('Settings'));
+    await tester.tap(find.text('Settings').last);
+    await waitFor(find.text('Cut · −0.5 kg/week'));
+    await settle();
+    expect(find.text('2,450 kcal'), findsOneWidget);
+    expect(find.text('Petaling, Selangor'), findsOneWidget);
+
+    // Weekly budget.
+    await tester.tap(find.text('Weekly food budget'));
+    await settle();
+    await tester.enterText(find.byType(TextField), '150');
+    await settle();
+    await tester.tap(find.text('Save'));
+    await waitFor(find.text('RM 150.00'));
+    await settle();
+
+    // Sets per muscle range.
+    await scrollTo(find.text('Sets per muscle a week'));
+    await tester.tap(find.text('Sets per muscle a week'));
+    await settle();
+    await tester.enterText(find.byType(TextField).first, '12');
+    await tester.enterText(find.byType(TextField).last, '18');
+    await settle();
+    await tester.tap(find.text('Save'));
+    await waitFor(find.text('12–18'));
+    await settle();
+
+    // Lunch reminder on: one daily plan at 13:00.
+    await scrollTo(find.text('Budget alerts'));
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await settle();
+    expect(scheduler.applied.map((p) => (p.title, p.minuteOfDay)), [
+      ('Log your lunch', 780),
+    ]);
+
+    // Export a backup.
+    await scrollTo(find.text('Delete all data'));
+    await tester.tap(find.text('Export data'));
+    await settle();
+    await tester.tap(find.text('Backup (JSON)'));
+    for (var i = 0; i < 100 && shared.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(shared.single.name, 'pinggan-backup-$today.json');
+    expect((jsonDecode(shared.single.text) as Map)['format'], 'pinggan-backup');
+
+    // Delete everything: back to onboarding.
+    await tester.tap(find.text('Delete all data'));
+    await settle();
+    await tester.tap(find.text('Delete everything'));
+    await waitFor(find.text('About you'));
+    expect(scheduler.cancelledAll, isTrue);
+    expect(await tester.runAsync(() => db.select(db.goals).get()), isEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
+}

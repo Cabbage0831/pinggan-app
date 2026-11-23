@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/queries.dart';
+import '../../data/settings_queries.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
@@ -17,10 +18,15 @@ class GoalScreen extends ConsumerStatefulWidget {
     required this.body,
     required this.state,
     required this.district,
+    this.editing = false,
   });
   final BodyInput body;
   final String state;
   final String district;
+
+  /// Opened from Settings: starts from the current goal and saves a new
+  /// one instead of finishing onboarding.
+  final bool editing;
 
   @override
   ConsumerState<GoalScreen> createState() => _GoalScreenState();
@@ -48,6 +54,21 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    final g = widget.editing ? ref.read(activeGoalProvider).value : null;
+    if (g != null) {
+      _type = g.type;
+      _overrideAck = g.limitOverrideAck;
+      if (g.type != GoalType.maintain) {
+        _rate = g.rateKgPerWeek;
+        _custom = !_presetRates.contains(g.rateKgPerWeek);
+        if (_custom) _customRate.text = '${g.rateKgPerWeek}';
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _customRate.dispose();
     super.dispose();
@@ -71,6 +92,32 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
     final t = _targets;
     final today = isoDay(DateTime.now());
     final db = ref.read(databaseProvider);
+    if (widget.editing) {
+      await db.saveProfileAndGoal(
+        profile: ProfilesCompanion(
+          sex: Value(widget.body.sex),
+          birthYear: Value(DateTime.now().year - widget.body.age),
+          heightCm: Value(widget.body.heightCm),
+          activityLevel: Value(widget.body.activity),
+          trainingDaysPerWeek: Value(widget.body.trainingDays),
+          state: Value(widget.state),
+          district: Value(widget.district),
+        ),
+        goal: GoalsCompanion.insert(
+          type: _type,
+          rateKgPerWeek: t.rateKgPerWeek,
+          kcalTarget: t.kcal,
+          proteinG: t.proteinG,
+          carbG: t.carbG,
+          fatG: t.fatG,
+          startDate: today,
+          limitOverrideAck: Value(_overrideAck && t.warnings.isNotEmpty),
+        ),
+        weightKg: widget.body.weightKg,
+      );
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      return;
+    }
     await db.saveOnboarding(
       profile: ProfilesCompanion.insert(
         sex: widget.body.sex,
@@ -204,7 +251,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
         ),
       ),
       bottomNavigationBar: BottomAction(
-        label: 'Start tracking',
+        label: widget.editing ? 'Save goal' : 'Start tracking',
         onPressed: _saving ? null : _save,
       ),
     );

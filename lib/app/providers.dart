@@ -10,7 +10,9 @@ import '../data/queries.dart';
 import '../data/seed/areas.dart';
 import '../data/seed/bundled_exercises.dart';
 import '../data/seed/bundled_foods.dart';
+import '../data/seed/shop_locations.dart';
 import '../data/session_queries.dart';
+import '../data/settings_queries.dart';
 import '../data/workout_queries.dart';
 import '../domain/pricing.dart';
 import '../domain/progress.dart';
@@ -54,6 +56,11 @@ final setsSinceProvider = StreamProvider.family<List<DatedSet>, String>(
 );
 
 final areasProvider = FutureProvider<List<StateAreas>>((ref) => loadAreas());
+
+/// Where PriceCatcher shops are, by premise code (Klang Valley for now).
+final shopLocationsProvider = FutureProvider<Map<int, ShopLocation>>(
+  (ref) => loadShopLocations(),
+);
 
 /// A day's logged entries, keyed by 'YYYY-MM-DD'.
 final entriesForDayProvider = StreamProvider.family<List<MealEntry>, String>(
@@ -101,6 +108,11 @@ final finishedSessionsProvider =
           ref.watch(databaseProvider).watchFinishedSessions(range.$1, range.$2),
     );
 
+/// The sets-per-muscle range (FR-SPLIT-5), 10–20 until changed.
+final setsRangeProvider = StreamProvider<SetsRange>(
+  (ref) => ref.watch(databaseProvider).watchSetsRange(),
+);
+
 /// For downloading price files. Tests override it.
 final httpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
@@ -109,15 +121,23 @@ final httpClientProvider = Provider<http.Client>((ref) {
 });
 
 /// Fetches new price files for the user's state once they're set up, and
-/// again whenever the state changes. Never throws: offline, the prices on
-/// the phone are used.
+/// again whenever the state or the favourite shop's state changes. Never
+/// throws: offline, the prices on the phone are used.
 final priceSyncProvider = FutureProvider<PriceSyncResult>((ref) async {
   final state = ref.watch(profileProvider.select((p) => p.value?.state));
+  final shop = ref.watch(
+    profileProvider.select((p) => p.value?.favouritePremiseCode),
+  );
   if (state == null) return PriceSyncResult.notDue;
+  // A shop in another state (e.g. a KL branch for someone in Selangor)
+  // needs that state's file for its prices.
+  final shopState = shop == null
+      ? null
+      : (await ref.watch(shopLocationsProvider.future))[shop]?.state;
   return PriceSync(
     ref.watch(databaseProvider),
     ref.watch(httpClientProvider),
-  ).refresh(state: state);
+  ).refresh(state: state, shopState: shopState);
 });
 
 /// Today's prices for the user's area. Refreshed after a download; screens

@@ -109,6 +109,47 @@ void main() {
       expect(snaps.map((s) => s.level), [SnapshotLevel.national]);
     });
 
+    test('a favourite shop in another state brings its prices only', () async {
+      await sync();
+      server.requests.clear();
+      final result = await PriceSync(db, server.client).refresh(
+        state: 'Selangor',
+        shopState: 'W.P. Kuala Lumpur',
+        now: now.add(const Duration(hours: 1)),
+      );
+      // Due straight away: the shop's state changed.
+      expect(result, PriceSyncResult.updated);
+      expect(server.requests, containsAll(['kl.json', 'selangor.json']));
+      final snaps = await db.select(db.priceSnapshots).get();
+      expect(
+        {for (final s in snaps) (s.level, s.areaKey): s.medianRm},
+        {
+          (SnapshotLevel.national, 'MY'): 14.80,
+          (SnapshotLevel.state, 'Selangor'): 14.50,
+          (SnapshotLevel.district, 'Petaling'): 14.19,
+          (SnapshotLevel.premise, '10203'): 13.90,
+          // KL's state and district medians are left out.
+          (SnapshotLevel.premise, '17764'): 16.90,
+        },
+      );
+      final shops = await db.select(db.pcPremises).get();
+      expect(
+        {for (final s in shops) s.premiseCode: s.state},
+        {10203: 'Selangor', 17764: 'W.P. Kuala Lumpur'},
+      );
+
+      // The favourite shop's prices are used, as any favourite's are.
+      await (db.update(db.profiles)..where((p) => p.id.equals(1))).write(
+        const ProfilesCompanion(favouritePremiseCode: Value(17764)),
+      );
+      final quote = (await db.loadPriceBook(today: now))
+          .quoteFor(await food(eggs))!;
+      expect(
+        (quote.level, quote.rm, quote.area),
+        (PriceLevel.premise, 16.90, 'JAYA GROCER ( PEARL SHOPPING GALERY )'),
+      );
+    });
+
     test('a failed download keeps the prices already on the phone', () async {
       await sync();
       server.failWith = 500;

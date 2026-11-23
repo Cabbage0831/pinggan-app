@@ -322,6 +322,8 @@ extension FoodQueries on AppDatabase {
           foodId: food.id,
           priceRm: priceRm,
           unitGrams: packGrams,
+          deleted: const Value(false),
+          updatedAt: Value(DateTime.now()),
         ),
       );
     }

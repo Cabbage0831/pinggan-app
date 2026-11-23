@@ -62,6 +62,7 @@ extension PriceQueries on AppDatabase {
       foodId: foodId,
       priceRm: priceRm,
       unitGrams: unitGrams,
+      deleted: const Value(false),
       updatedAt: Value(DateTime.now()),
     ),
   );

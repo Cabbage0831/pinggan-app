@@ -1,0 +1,2985 @@
+{
+ "source": "DOSM PriceCatcher premises (CC BY 4.0); coordinates © OpenStreetMap contributors (ODbL) or checked by hand",
+ "pricedSince": "2026-11-06",
+ "shops": {
+  "6": {
+   "name": "KEDAI RUNCIT TAFAZ MAJU PRESINT 9",
+   "type": "Kedai Runcit",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.941594,
+   "lng": 101.673401,
+   "address": "NO.5, JALAN P9B/1,PRESINT 9,62250 PUTRAJAYA"
+  },
+  "136": {
+   "name": "THE STORE ( PUDU PLAZA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.139332,
+   "lng": 101.716522,
+   "address": "UG & 1st FLOOR, PUDU PLAZA,JALAN DAVIS,"
+  },
+  "176": {
+   "name": "LOTUS'S CHERAS",
+   "type": "Hypermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.099272,
+   "lng": 101.734629,
+   "address": "NO. 2, JALAN MIDAH 2,TAMAN MIDAH,"
+  },
+  "183": {
+   "name": "GIANT SUPERMARKET KELANA JAYA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.105452,
+   "lng": 101.600141,
+   "address": "JALAN SS 6/3,PUSAT BANDAR KELANA JAYA,47301 PETALING JAYA, SELANGOR"
+  },
+  "330": {
+   "name": "TESCO SEKSYEN 13",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.07873,
+   "lng": 101.546291,
+   "address": "NO. 3,JALAN AEROBIK 13/43, SEKSYEN 13,40100 SHAH ALAM, SELANGOR"
+  },
+  "333": {
+   "name": "PASAR TANI, PRESINT 4",
+   "type": "Pasar Basah",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.918023,
+   "lng": 101.675138,
+   "address": "PASAR TANI KEKAL PUTRAJAYA,LEBUH SENTOSA,,PRESINT 4"
+  },
+  "380": {
+   "name": "AEON BIG ALAMANDA",
+   "type": "Hypermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.941044,
+   "lng": 101.711248,
+   "address": "LOWER GROUND FLOOR & GROUND FLOOR,ALAMANDA PUTRAJAYA SHOPPING CENTRE, PRESINT 1,62000 PUTRAJAYA"
+  },
+  "387": {
+   "name": "COLD STORAGE ALAMANDA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.938182,
+   "lng": 101.71256,
+   "address": "ALAMANDA SHOPPING CENTRE, LOWER GROUND FLOOR,PRESINT 1, JALAN ALAMANDA,62000 PUTRAJAYA"
+  },
+  "424": {
+   "name": "PASAR JALAN KLANG LAMA",
+   "type": "Pasar Basah",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.115043,
+   "lng": 101.678888,
+   "address": "BATU 4 1/2,JALAN KLANG LAMA,"
+  },
+  "429": {
+   "name": "AEON BIG ( WANGSA MAJU )",
+   "type": "Hypermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.087061,
+   "lng": 101.665392,
+   "address": "NO.6, JALAN 8/27A,SEKSYEN 5, WANGSA MAJU,"
+  },
+  "435": {
+   "name": "AEON BIG ( MID VALLEY )",
+   "type": "Hypermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.116647,
+   "lng": 101.676688,
+   "address": "UNIT AT3,MID VALLEY MEGAMALL,LINGKARAN SYED PUTRA, MID VALLEY CITY,"
+  },
+  "494": {
+   "name": "MERCATO ( SUNWAY PUTRA MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.166832,
+   "lng": 101.692018,
+   "address": "LOT LG1, LOWER GROUND FLOOR,SUNWAY PUTRA MALL,100, JALAN PUTRA,"
+  },
+  "506": {
+   "name": "PASARAYA ONG TAI KIM ( SENTUL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.188503,
+   "lng": 101.691346,
+   "address": "LOT A & B, SUB-BASEMENT, PLAZA SENTUL,NO.86, JALAN SENTUL,"
+  },
+  "2530": {
+   "name": "PASAR SENTUL",
+   "type": "Pasar Basah",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.188248,
+   "lng": 101.691038,
+   "address": "JALAN SENTUL,SENTUL,"
+  },
+  "3003": {
+   "name": "AEON ( MID VALLEY )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.116647,
+   "lng": 101.676688,
+   "address": "1st FLOOR, UNIT AT3, MID VALLEY MEGAMALL,MID VALLEY CITY,LINGKARAN SYED PUTRA,"
+  },
+  "3023": {
+   "name": "WAN LEE HENG CASH & CARRY",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.167063,
+   "lng": 101.696813,
+   "address": "105, LENGGOK RAJA LAUT,CHOW KIT,"
+  },
+  "3041": {
+   "name": "PASARAYA ECONSAVE KAPAR SDN BHD",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.136687,
+   "lng": 101.371937,
+   "address": "14-22,JALAN RAJA MOKHTAR PEKAN KAPAR,44220 KAPAR, SELANGOR"
+  },
+  "3078": {
+   "name": "PASARAYA STAR GROCER ( DESA PANDAN )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.147667,
+   "lng": 101.736843,
+   "address": "NO. 6,8,10&12, JALAN 1/76C,DESA PANDAN,"
+  },
+  "3130": {
+   "name": "AEON ( METRO PRIMA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.205354,
+   "lng": 101.642047,
+   "address": "NO.1, JALAN METRO PRIMA,KEPONG,"
+  },
+  "3150": {
+   "name": "AEON BIG ( KEPONG )",
+   "type": "Hypermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.214714,
+   "lng": 101.643944,
+   "address": "NO.2, JALAN METRO PERDANA,TAMAN USAHAWAN KEPONG,"
+  },
+  "3178": {
+   "name": "AEON BIG SUBANG JAYA",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.05014,
+   "lng": 101.606764,
+   "address": "NO 3 JALAN SS16/1,47500 SUBANG JAYA, SELANGOR DARUL EHSAN,"
+  },
+  "3181": {
+   "name": "PASAR PUDU",
+   "type": "Pasar Basah",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.133862,
+   "lng": 101.715529,
+   "address": "JALAN PASAR,PUDU,"
+  },
+  "3195": {
+   "name": "PASAR BATU 5",
+   "type": "Pasar Basah",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.189349,
+   "lng": 101.68115,
+   "address": "BATU 5,JALAN IPOH,"
+  },
+  "3204": {
+   "name": "THE STORE ( SRI PETALING )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.067106,
+   "lng": 101.686137,
+   "address": "LOT 24211, JALAN RADIN TENGAH,BANDAR BARU SRI PETALING,"
+  },
+  "3211": {
+   "name": "PASAR HARIAN SELAYANG ( KL )",
+   "type": "Pasar Basah",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.243188,
+   "lng": 101.665516,
+   "address": "SELAYANG,KUALA LUMPUR,"
+  },
+  "3302": {
+   "name": "PASAR SELAYANG BARU",
+   "type": "Pasar Basah",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.244127,
+   "lng": 101.665281,
+   "address": "PASAR HARIAN SELAYANG BARU,JALAN BESAR SELAYANG BARU,68100 BATU CAVES, SELANGOR."
+  },
+  "3305": {
+   "name": "PASAR BESAR TAMAN TUN DR ISMAIL ( TTDI )",
+   "type": "Pasar Basah",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.138599,
+   "lng": 101.629904,
+   "address": "JALAN WAN KADIR,TAMAN TUN DR ISMAIL,"
+  },
+  "3336": {
+   "name": "GIANT SEKSYEN 7 SHAH ALAM",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.065692,
+   "lng": 101.488894,
+   "address": "GROUND FLOOR KOMERSIAL BLOK A PUSAT KOMERSIAL,NO.2, JALAN PLUMBUM T 7/T, SEKSYEN 7,40000 SHAH ALAM, SELANGOR"
+  },
+  "3366": {
+   "name": "AEON MAXVALU PRIME ( DESA PARK CITY )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.184837,
+   "lng": 101.632552,
+   "address": "LOT GF22, GROUND FLOOR,THE WATERFRONT@DESA PARKCITY,5, PERSIARAN RESIDEN,"
+  },
+  "3399": {
+   "name": "PASAR BESAR JALAN OTHMAN",
+   "type": "Pasar Basah",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.087549,
+   "lng": 101.645087,
+   "address": "JALAN OTHMAN,PJS 4,46000 PETALING JAYA, SELANGOR"
+  },
+  "3438": {
+   "name": "PASAR AIR PANAS",
+   "type": "Pasar Basah",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.189316,
+   "lng": 101.71866,
+   "address": "JALAN AYER KEROH,TAMAN AIR PANAS, SETAPAK,"
+  },
+  "3528": {
+   "name": "KEDAI RUNCIT BALKEES ENTERPRISE",
+   "type": "Kedai Runcit",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.072312,
+   "lng": 101.65011,
+   "address": "NO.6, JALAN SRI SENTOSA,TAMAN SRI SENTOSA,OFF JALAN KLANG LAMA,"
+  },
+  "3541": {
+   "name": "PASAR PAGI SRI GOMBAK",
+   "type": "Pasar Basah",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.245269,
+   "lng": 101.699389,
+   "address": "JALAN 1, TAMAN SRI GOMBAK,68100 BATU CAVES, SELANGOR,"
+  },
+  "3558": {
+   "name": "PASAR AWAM PASIR PENAMBANG",
+   "type": "Pasar Basah",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.351132,
+   "lng": 101.251831,
+   "address": "PEKAN PASIR PENAMBANG,45000 KUALA SELANGOR, SELANGOR,"
+  },
+  "3575": {
+   "name": "PASAR AWAM TANJUNG KARANG",
+   "type": "Pasar Basah",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.427793,
+   "lng": 101.177019,
+   "address": "PASAR AWAM TANJUNG KARANG TANJUNG,45500 TANJUNG KARANG, SELANGOR,"
+  },
+  "3662": {
+   "name": "PASAR AWAM SG BESAR",
+   "type": "Pasar Basah",
+   "district": "Sabak Bernam",
+   "state": "Selangor",
+   "lat": 3.671937,
+   "lng": 100.984063,
+   "address": "PASAR AWAM SG BESAR,45300 SG BESAR,SELANGOR,SG BESAR,"
+  },
+  "3692": {
+   "name": "PASAR SERI SETIA",
+   "type": "Pasar Basah",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.086687,
+   "lng": 101.620438,
+   "address": "JALAN SS9A/1,SG WAY,47300 PETALING JAYA, SELANGOR"
+  },
+  "3727": {
+   "name": "PASARAYA B & O",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.195563,
+   "lng": 101.730812,
+   "address": "NO.19-35, JALAN 46B/26,PUSAT BANDAR SRI RAMPAI,"
+  },
+  "3901": {
+   "name": "LOTUSS STORES",
+   "type": "Hypermarket",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 3.012729,
+   "lng": 101.790173,
+   "address": "LOTUSS STORES (MALAYSIA) SDN.BHD. LOT 37820 & 11196,MUKIM KAJANG, SAUJANA IMPIAN,43000 KAJANG, SELANGOR DARUL EHSAN."
+  },
+  "3904": {
+   "name": "AEON BIG KAPAR",
+   "type": "Hypermarket",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.069876,
+   "lng": 101.430137,
+   "address": "NO. 2, JALAN HARMONI 3,KU3, SUNGAI PINANG,42100 KLANG,SELANGOR DARUL EHSAN"
+  },
+  "3908": {
+   "name": "PASAR KAMPUNG MELAYU SUBANG",
+   "type": "Pasar Basah",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.158812,
+   "lng": 101.535563,
+   "address": "KAMPUNG MELAYU SUBANG,PERSIARAN LAPANGAN TERBANG SULTAN ABDUL AZIZ SHAH,40000 SUBANG, SELANGOR"
+  },
+  "3909": {
+   "name": "TESCO SETIA ALAM",
+   "type": "Hypermarket",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.107062,
+   "lng": 101.444563,
+   "address": "NO. 2 JLN SETIA PRIMA U13/S ,40170 SHAH ALAM, SELANGOR DARUL EHSAN,"
+  },
+  "4015": {
+   "name": "PASAR MINI 99 SPEEDMART SDN BHD (PASIR PENAMBANG)",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.351187,
+   "lng": 101.251937,
+   "address": "202 & 203 (Q),PEKAN PASIR PENAMBANG,45400 KUALA SELANGOR, SELANGOR"
+  },
+  "4069": {
+   "name": "PASAR BANGI",
+   "type": "Pasar Basah",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.944784,
+   "lng": 101.771705,
+   "address": "PASAR BASAH BANGI,JALAN 1/1, SEKSYEN 1,43650 BANDAR BARU BANGI, SELANGOR"
+  },
+  "4081": {
+   "name": "PASAR MINI PERNIAGAAN JAYA DIRI",
+   "type": "Pasar Mini",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.165482,
+   "lng": 101.734119,
+   "address": "NO.714A, LORONG KERAMAT 11,KAMPUNG DATUK KERAMAT,"
+  },
+  "4097": {
+   "name": "PASAR KERAMAT",
+   "type": "Pasar Basah",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.168953,
+   "lng": 101.72597,
+   "address": "KAMPUNG DATUK KERAMAT,KUALA LUMPUR,"
+  },
+  "4195": {
+   "name": "PASAR KAJANG",
+   "type": "Pasar Basah",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.991415,
+   "lng": 101.792534,
+   "address": "PASAR KAJANG,BANDAR KAJANG,43000 KAJANG, SELANGOR"
+  },
+  "4197": {
+   "name": "PASAR SEMENYIH",
+   "type": "Pasar Basah",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.946492,
+   "lng": 101.846001,
+   "address": "PEKAN SEMENYIH,43500 SEMENYIH, SELANGOR,"
+  },
+  "5072": {
+   "name": "KEDAI RUNCIT MRT MAJU TRADING (MRT 1)",
+   "type": "Kedai Runcit",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.099783,
+   "lng": 101.686206,
+   "address": "NO. A-0-09-A2,TERATAK MUHIBBAH,TAMAN DANAU DESA,"
+  },
+  "5102": {
+   "name": "99 SPEED MART ( BANDAR SRI PERMAISURI 2 )",
+   "type": "Pasar Mini",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.10187,
+   "lng": 101.708247,
+   "address": "NO.3 & NO.5, GROUND FLOOR,JALAN SRI PERMAISURI 8,BANDAR SRI PERMAISURI,"
+  },
+  "5137": {
+   "name": "HERO MARKET ( BANDAR SRI PERMAISURI )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.101623,
+   "lng": 101.707486,
+   "address": "NO.35-51, JALAN PERMAISURI 9,BANDAR SRI PERMAISURI,"
+  },
+  "5179": {
+   "name": "MYDIN SELAYANG",
+   "type": "Hypermarket",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.241501,
+   "lng": 101.652571,
+   "address": "NO 10-16, JALAN SU/12,SELAYANG UTAMA,68100 BATU CAVES, SELANGOR."
+  },
+  "5257": {
+   "name": "PASAR SEKSYEN 16",
+   "type": "Pasar Basah",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.058711,
+   "lng": 101.49539,
+   "address": "PASAR SEKSYEN 16,40000 SHAH ALAM, SELANGOR,"
+  },
+  "5274": {
+   "name": "MYDIN USJ",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.049959,
+   "lng": 101.585398,
+   "address": "LOT 4,5,6,PERSIARAN PERPADUAN USJ 1,47600 SUBANG JAYA, SELANGOR"
+  },
+  "5278": {
+   "name": "MYDIN BAZAAR PRESINT 15",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.945233,
+   "lng": 101.720432,
+   "address": "MYDIN BAZAAR PUTRAJAYA 42,JALAN DIPLOMATIK 1, PRESINT 15,62130 PUTRAJAYA"
+  },
+  "5302": {
+   "name": "PASAR JALAN GENTING KLANG",
+   "type": "Pasar Basah",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.197517,
+   "lng": 101.712822,
+   "address": "JALAN PRIMA SETAPAK 1,PRIMA SETAPAK,"
+  },
+  "5355": {
+   "name": "PASARAYA ONG TAI KIM ( WANGSA MAJU )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.19991,
+   "lng": 101.703605,
+   "address": "MEDAN IDAMAN, BATU 5 ¼,JALAN GOMBAK,"
+  },
+  "5532": {
+   "name": "PASAR BESAR PELABUHAN KLANG",
+   "type": "Pasar Basah",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 2.998253,
+   "lng": 101.39738,
+   "address": "JALAN SUNGAI AUR,KAWASAN 13,42000 PELABUHAN KLANG, SELANGOR"
+  },
+  "5823": {
+   "name": "PASARAYA HERO SEK 13",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.087437,
+   "lng": 101.546937,
+   "address": "HERO SEKSYEN 13HERO DISTRIBUTION SDN.BHD (666770-U),NO 2, JALAN BADMINTON 13/29, SEKSYEN 13,40100 SHAH ALAM, SELANGOR"
+  },
+  "5827": {
+   "name": "PASAR FAMA PUCHONG",
+   "type": "Pasar Basah",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.021063,
+   "lng": 101.598188,
+   "address": "PASAR FAMA PUCHONG,BATU 13,47100 PUCHONG, SELANGOR"
+  },
+  "5895": {
+   "name": "GIANT SEKSYEN 13",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.08787,
+   "lng": 101.549789,
+   "address": "LOT 2,PERSIARAN SUKAN SEKSYEN 13,40100 SHAH ALAM, SELANGOR DARUL EHSAN."
+  },
+  "5980": {
+   "name": "PASAR SS 15 SUBANG JAYA",
+   "type": "Pasar Basah",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.077582,
+   "lng": 101.589592,
+   "address": "SS 15,47500 SUBANG JAYA, SELANGOR,"
+  },
+  "6525": {
+   "name": "GIANT BUKIT TINGGI",
+   "type": "Hypermarket",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.009387,
+   "lng": 101.433257,
+   "address": "LOT 83191 & 8392,PERSIRAN BATU NILAM, BANDAR BUKIT TINGGI 1, JALAN LANGAT,41200 KLANG, SELANGOR DARUL EHSAN"
+  },
+  "6941": {
+   "name": "PASAR BASAH SEKSYEN 6",
+   "type": "Pasar Basah",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.083369,
+   "lng": 101.507272,
+   "address": "PASAR SEKSYEN 6,SEKSYEN 6,40000 SHAH ALAM, SELANGOR"
+  },
+  "7040": {
+   "name": "TESCO BUKIT TINGGI",
+   "type": "Hypermarket",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 2.986368,
+   "lng": 101.450005,
+   "address": "NO. 1 BATU 2 1/2,JALAN LANGAT,41200 KLANG, SELANGOR"
+  },
+  "7283": {
+   "name": "PASAR AWAM BANTING",
+   "type": "Pasar Basah",
+   "district": "Kuala Langat",
+   "state": "Selangor",
+   "lat": 2.813588,
+   "lng": 101.502274,
+   "address": "PASAR BANTING,PERSIARAN,42700 BANTING, SELANGOR"
+  },
+  "7472": {
+   "name": "PASAR MERU KLANG",
+   "type": "Pasar Basah",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.069688,
+   "lng": 101.452062,
+   "address": "JALAN MERU KLANG,40150 KLANG, SELANGOR,"
+  },
+  "7473": {
+   "name": "PASAR BASAH KAPAR",
+   "type": "Pasar Basah",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.137505,
+   "lng": 101.373058,
+   "address": "PEKAN KAPAR KLANG,42200 KAPAR, SELANGOR,"
+  },
+  "8614": {
+   "name": "PASAR AWAM DENGKIL",
+   "type": "Pasar Basah",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.856682,
+   "lng": 101.680683,
+   "address": "PEKAN DENGKIL,43800 DENGKIL, SELANGOR,"
+  },
+  "8616": {
+   "name": "PASAR CHOW KIT",
+   "type": "Pasar Basah",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.16374,
+   "lng": 101.698802,
+   "address": "JALAN RAJA ALANG,CHOW KIT,"
+  },
+  "8915": {
+   "name": "PASAR MINI SNOFA",
+   "type": "Pasar Mini",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.232775,
+   "lng": 101.703669,
+   "address": "SH 29, TAMAN GREENWOOD,68100 BATU CAVES, SELANGOR,"
+  },
+  "9214": {
+   "name": "GIANT HYPERMARKET KOTA DAMANSARA",
+   "type": "Hypermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.156249,
+   "lng": 101.596667,
+   "address": "NO 16, JALAN PJU 5/1,KOTA DAMANSARA, PJU 5,47810 PETALING JAYA"
+  },
+  "9410": {
+   "name": "PASAR MINI WANGSA MAJU",
+   "type": "Pasar Mini",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.202062,
+   "lng": 101.731852,
+   "address": "NO.52, JALAN 27A/2A,SEKSYEN 1, WANGSA MAJU,"
+  },
+  "9548": {
+   "name": "ONG THAI KIM (OTK)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.001498,
+   "lng": 101.595002,
+   "address": "C-01, 01, JALAN PRIMA 5/1,TAMAN PUCHONG PRIMA,47100 PUCHONG, SELANGOR"
+  },
+  "10203": {
+   "name": "ECONSAVE KOTA KEMUNING",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.00155,
+   "lng": 101.504971,
+   "address": "NO 2, PT 45233, JALAN SUNGAI KERANJI M32/M,SEKSYEN 32,40640 SHAH ALAM, SELANGOR"
+  },
+  "10850": {
+   "name": "GIANT SUPERMARKET ( SUNGEI WANG )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.145301,
+   "lng": 101.711726,
+   "address": "LB FLOOR, SUNGEI WANG PLAZA,JALAN SULTAN ISMAIL,"
+  },
+  "10853": {
+   "name": "COLD STORAGE ( KLCC )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.15679,
+   "lng": 101.712131,
+   "address": "CONCOURSE LEVEL A2,KUALA LUMPUR CONVENSION CENTRE,JALAN AMPANG,"
+  },
+  "10854": {
+   "name": "SOGO ( KL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.164158,
+   "lng": 101.698185,
+   "address": "NO.190 (LG), WISMA PERNAS SOGO,JALAN TUANKU ABDUL RAHMAN,"
+  },
+  "10855": {
+   "name": "MYDIN ( SINAR KOTA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.149476,
+   "lng": 101.696432,
+   "address": "BANGUNAN SINAR KOTA,NO. 58, JALAN TUN PERAK,"
+  },
+  "10862": {
+   "name": "KEDAI RUNCIT AL FATEK",
+   "type": "Kedai Runcit",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.143241,
+   "lng": 101.714708,
+   "address": "NO.4, JALAN KHOO TEIK EE,OFF JALAN IMBI,"
+  },
+  "11257": {
+   "name": "EVERLASTING KUALA KUBU BHARU",
+   "type": "Pasar Mini",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.564813,
+   "lng": 101.660187,
+   "address": "NO. 38,JALAN RAJA MUDA JAAFAR,44000 KUALA KUBU BHARU, SELANGOR"
+  },
+  "11423": {
+   "name": "PASAR BASAH PRESINT 8",
+   "type": "Pasar Basah",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.930062,
+   "lng": 101.68145,
+   "address": "PRESINT 8,62000 PUTRAJAYA,"
+  },
+  "11518": {
+   "name": "LOTUS'S SELAYANG",
+   "type": "Hypermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.181874,
+   "lng": 101.681005,
+   "address": "NO. 1081,JALAN SULTAN AZLAN SHAH,SRI UTARA BUSINESS PARK,"
+  },
+  "11564": {
+   "name": "AEON ( AU2 )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.1778,
+   "lng": 101.73899,
+   "address": "NO. 6, JALAN TAMAN SETIAWANGSA,AU2, TAMAN KERAMAT,"
+  },
+  "11566": {
+   "name": "UMA RANI CASH & CARRY",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.193708,
+   "lng": 101.680084,
+   "address": "NO.6, ALPHA COMPLEX,JALAN 1/47B, BATU 4, JALAN IPOH,"
+  },
+  "11567": {
+   "name": "NSK TOPZELLER",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.203752,
+   "lng": 101.731404,
+   "address": "LOT 8097, JALAN KILANG,SEKSYEN 1, WANGSA MAJU,"
+  },
+  "11568": {
+   "name": "PASARAYA TS MEGA ( CHERAS )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.114306,
+   "lng": 101.722693,
+   "address": "NO. 4,6,8,10, JALAN 5/89A,OFF JALAN SEKILAU,"
+  },
+  "11569": {
+   "name": "SEGI FRESH ( TAMAN SHAMELIN )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.125603,
+   "lng": 101.738912,
+   "address": "NO. 2 & 4, JALAN 13/91,TAMAN SHAMELIN PERKASA,CHERAS"
+  },
+  "11571": {
+   "name": "HERO MARKET (SEKSYEN 6, WANGSA MAJU )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.208208,
+   "lng": 101.735868,
+   "address": "1-11, JALAN 3/27D,SEKSYEN 6, WANGSA MAJU,"
+  },
+  "11572": {
+   "name": "PASAR BESAR CHERAS",
+   "type": "Pasar Basah",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.11007,
+   "lng": 101.724698,
+   "address": "JALAN SIAKAP,TAMAN TENAGA,"
+  },
+  "11580": {
+   "name": "PASAR TAMAN CHERAS",
+   "type": "Pasar Basah",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.101,
+   "lng": 101.742443,
+   "address": "TAMAN CHERAS,OFF JALAN KAS KAS,"
+  },
+  "11581": {
+   "name": "PASAR BANDAR BARU SENTUL",
+   "type": "Pasar Basah",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.187043,
+   "lng": 101.697388,
+   "address": "BANDAR BARU SENTUL,SENTUL,"
+  },
+  "11595": {
+   "name": "PASAR AWAM SALAK",
+   "type": "Pasar Basah",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.780187,
+   "lng": 101.749313,
+   "address": "PEKAN SALAK,43900 SEPANG, SELANGOR,"
+  },
+  "11618": {
+   "name": "PASAR SUNGAI BESI",
+   "type": "Pasar Basah",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.093023,
+   "lng": 101.67545,
+   "address": "JALAN PEJABAT POS,SUNGAI BESI,"
+  },
+  "11622": {
+   "name": "AEON ( WANGSA MAJU )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.20369,
+   "lng": 101.729249,
+   "address": "1ST FLOOR, ALPHA ANGLE SHOPPING CENTRE,JALAN R1, SEKSYEN 1 WANGSA MAJU,"
+  },
+  "11623": {
+   "name": "TMC ( BANGSAR )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.128737,
+   "lng": 101.669098,
+   "address": "NO. 27, LORONG ARA KIRI 1,LUCKY GARDEN, BANGSAR,"
+  },
+  "11624": {
+   "name": "VILLAGE GROCER ( BANGSAR VILLAGE )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.129968,
+   "lng": 101.672019,
+   "address": "G1, GROUND FLOOR, BANGSAR VILLAGE,NO.2, JALAN TELAWI 1,BANGSAR BARU,"
+  },
+  "11631": {
+   "name": "PASAR AWAM KUALA KUBU BHARU",
+   "type": "Pasar Basah",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.565135,
+   "lng": 101.659796,
+   "address": "JALAN DATO MUDA JAAFAR,44000 KUALA KUBU BARU, SELANGOR,"
+  },
+  "11652": {
+   "name": "AEON (TAMAN MALURI )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.125816,
+   "lng": 101.728176,
+   "address": "NO. 52, JALAN JEJAKA,TAMAN MALURI,"
+  },
+  "11655": {
+   "name": "PASAR PAGI AWAM JALAN TELAWI",
+   "type": "Pasar Basah",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.127883,
+   "lng": 101.670116,
+   "address": "PERSIARAN ARA KIRI, LUCKY GARDEN,BANGSAR BARU,"
+  },
+  "11656": {
+   "name": "CHECKERS CASH & CARRY ( TMN SRI SENTOSA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.072312,
+   "lng": 101.65011,
+   "address": "LOT 29-42 & 29-45, JALAN SRI SENTOSA 8,TAMAN SRI SENTOSA,OFF JALAN KLANG LAMA,"
+  },
+  "12165": {
+   "name": "HOCK CHOON SUPERMARKET",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.160232,
+   "lng": 101.728551,
+   "address": "241-1,JALAN AMPANG,"
+  },
+  "12759": {
+   "name": "MERCATO ( GREAT EASTERN )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.151984,
+   "lng": 101.698525,
+   "address": "NO.33,JALAN AMPANG,"
+  },
+  "13949": {
+   "name": "KEDAI RUNCIT NURHAYATI",
+   "type": "Kedai Runcit",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.162544,
+   "lng": 101.626078,
+   "address": "204B, KG. SUNGAI PENCHALA,JALAN DAMANSARA,"
+  },
+  "14213": {
+   "name": "LOTUS'S KEPONG",
+   "type": "Hypermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.193357,
+   "lng": 101.633254,
+   "address": "NO.3, JALAN 7A/62A,BANDAR MANJALARA,"
+  },
+  "14455": {
+   "name": "MY MYDIN ( DANAU SAUJANA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.053575,
+   "lng": 101.722365,
+   "address": "LOT NO. G22, PLATINUM LAKE CONDOMINUM,PV 12, NO 6, JALAN LANGKAWI,SETAPAK,"
+  },
+  "14661": {
+   "name": "AEON BIG SEKSYEN 23",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.043338,
+   "lng": 101.525771,
+   "address": "SEKSYEN 23,40300 SHAH ALAM, SELANGOR.,"
+  },
+  "14662": {
+   "name": "GIANT KEMUNING UTAMA",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.018472,
+   "lng": 101.537415,
+   "address": "NO 3,JALAN KEMUNING PRIMA E33/E KEMUNING UTAMA, SEKSYEN 33,40400 SHAH ALAM, SELANGOR."
+  },
+  "14663": {
+   "name": "AEON BIG SEKSYEN 32",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 2.999471,
+   "lng": 101.52867,
+   "address": "SEKSYEN 32,40300 SHAH ALAM, SELANGOR.,"
+  },
+  "14803": {
+   "name": "TESCO KUALA SELANGOR",
+   "type": "Hypermarket",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.319756,
+   "lng": 101.268576,
+   "address": "NO 2, JALAN MEDAN NIAGA,MEDAN NIAGA KUALA SELANGOR,45000 KUALA SELANGOR, SELANGOR."
+  },
+  "14824": {
+   "name": "NSK TRADE CITY ( KUCHAI LAMA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.084895,
+   "lng": 101.689784,
+   "address": "BASEMENT 2, PUSAT PERDAGANGAN KUCHAI,NO.2, JALAN 1/127,OFF JALAN KUCHAI LAMA,"
+  },
+  "14832": {
+   "name": "GIANT SUPERMARKET ( DESA PETALING )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.082759,
+   "lng": 101.702376,
+   "address": "LOT 1-02, PLAZA SALAK PARK,NO.2, JALAN 1/125E,TAMAN DESA PETALING,"
+  },
+  "15458": {
+   "name": "PASAR MINI 99 SPEEDMART PRESINT 9",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.938527,
+   "lng": 101.677641,
+   "address": "T.001-U.01,NO. 1 JALAN P9 E/1,PRESINT 9, 62250 PUTRAJAYA."
+  },
+  "15714": {
+   "name": "PASAR MINI PASARAYA KK",
+   "type": "Pasar Mini",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.176182,
+   "lng": 101.749584,
+   "address": "JALAN AU 3/21,TAMAN KERAMAT,"
+  },
+  "16233": {
+   "name": "PASAR MINI DARUSSALAM PRESINT 9",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.940841,
+   "lng": 101.674558,
+   "address": "T.00-.06, JALAN P9E/1,PRESINT 9,62250 PUTRAJAYA,WILAYAH PERSEKUTUAN.,JALAN P9E/1, PRESINT 9,62250 PUTRAJAYA."
+  },
+  "16353": {
+   "name": "HERO MARKET ( TTDI )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.13784,
+   "lng": 101.630102,
+   "address": "C-1-1 & C-1-9, GROUND FLOOR, TTDI PLAZA,JALAN WAN KADIR 3,TAMAN TUN DR ISMAIL,"
+  },
+  "16482": {
+   "name": "PUSAT PERNIAGAAN MATAHARI SDN BHD",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.083042,
+   "lng": 101.640725,
+   "address": "1, JALAN PJS 2/18,TAMAN MAJU JAYA,46000 PETALING JAYA, SELANGOR"
+  },
+  "17168": {
+   "name": "MEGAH SUPERMARKET (BANTING)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kuala Langat",
+   "state": "Selangor",
+   "lat": 2.811882,
+   "lng": 101.504361,
+   "address": "LOT 931,JALAN SUASA,42700 BANTING, SELANGOR"
+  },
+  "17195": {
+   "name": "KEDAI RUNCIT ABD RAZAK",
+   "type": "Kedai Runcit",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.105937,
+   "lng": 101.671812,
+   "address": "NO.7 & NO.8, BLOK E,PPR PANTAI PERMAI,"
+  },
+  "17202": {
+   "name": "KEDAI RUNCIT RASULDEEN ( SETIAWANGSA )",
+   "type": "Kedai Runcit",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.188775,
+   "lng": 101.737655,
+   "address": "NO.6, LORONG 11A/27A,SEKSYEN 10, WANGSA MAJU,"
+  },
+  "17204": {
+   "name": "KEDAI RUNCIT MURAH RAYA",
+   "type": "Kedai Runcit",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.190109,
+   "lng": 101.728471,
+   "address": "NO.7 & 7A,JALAN REJANG 7,SETAPAK JAYA,"
+  },
+  "17211": {
+   "name": "KEDAI UBAT & RUNCIT KIM LOY",
+   "type": "Kedai Runcit",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.100628,
+   "lng": 101.732995,
+   "address": "NO.54 & NO.56,JALAN MEDAN MIDAH,TAMAN MIDAH"
+  },
+  "17212": {
+   "name": "KEDAI RUNCIT BHUIYEN",
+   "type": "Kedai Runcit",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.133404,
+   "lng": 101.716367,
+   "address": "NO.8-10, TINGKAT BAWAH,JALAN YEW,OFF JALAN PUDU,"
+  },
+  "17370": {
+   "name": "DE MARKET ( KNL MARKET SDN BHD )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.098931,
+   "lng": 101.683552,
+   "address": "1ST FLOOR, PODIUM BLOCK, FABER TOWERS,JALAN DESA BAHAGIA,TAMAN DESA,"
+  },
+  "17463": {
+   "name": "MY HERO HYPERMARKET PRESINT 3",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.917741,
+   "lng": 101.684503,
+   "address": "LG05-LG08, LOWER GROUND FLOOR,NO.1,JALAN TUN ABDUL RAZAK,PRESINT 3,62100 PUTRAJAYA."
+  },
+  "17464": {
+   "name": "LOTUS’S IOI MALL PUTRAJAYA",
+   "type": "Hypermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.970312,
+   "lng": 101.714312,
+   "address": "AT-1, IOI CITY MALL LEBUH IRC,IOI RESORT CITY,62502 PUTRAJAYA."
+  },
+  "17532": {
+   "name": "PASAR MINI PASARAYA WELL MART",
+   "type": "Pasar Mini",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.200507,
+   "lng": 101.656531,
+   "address": "NO.33 & NO.35, JALAN 9/40,TAMAN PUSAT KEPONG,"
+  },
+  "17590": {
+   "name": "JAYA GROCER ( INTERMARK MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.157695,
+   "lng": 101.721167,
+   "address": "LOT LC-01, INTERMARK MALL,NO.348, JALAN TUN RAZAK,"
+  },
+  "17592": {
+   "name": "THE STORE ( M3 MALL TMN MELATI )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.223527,
+   "lng": 101.724044,
+   "address": "LOT G-25, L1-25 & L2-23, M3 MALL,JALAN MADRASAH,TAMAN MELATI,"
+  },
+  "17624": {
+   "name": "GIANT HYPERMARKET ( SETAPAK )",
+   "type": "Hypermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.196614,
+   "lng": 101.727622,
+   "address": "NO.5, JALAN KILANG,OFF JALAN GENTING KELANG,"
+  },
+  "17712": {
+   "name": "AEON MAXVALU PRIME ( SUNWAY VELOCITY MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.129983,
+   "lng": 101.722495,
+   "address": "B-01 FLOOR, SUNWAY VELOCITY MALL,LINGKARAN SV SUNWAY VELOCITY,JALAN PEEL,"
+  },
+  "17713": {
+   "name": "99 SPEED MART ( TAMAN MIHARJA )",
+   "type": "Pasar Mini",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.123431,
+   "lng": 101.723213,
+   "address": "NO.45 (G) & NO.47 (G), JALAN 3/93,TAMAN MIHARJA,"
+  },
+  "17714": {
+   "name": "PASAR MINI PASARAYA FAHIM",
+   "type": "Pasar Mini",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.123431,
+   "lng": 101.723213,
+   "address": "NO.6, JALAN 3/93,TAMAN MIHARJA,"
+  },
+  "17725": {
+   "name": "JAYA GROCER ( THE GARDENS MID VALLEY )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.117518,
+   "lng": 101.678714,
+   "address": "LOT LG 229, LOWER GROUND FLOOR,THE GARDENS MALL,MID VALLEY CITY, LINGKARAN SYED PUTRA,"
+  },
+  "17764": {
+   "name": "JAYA GROCER ( PEARL SHOPPING GALERY )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.084185,
+   "lng": 101.674554,
+   "address": "LOT G10 ( GROUND FLOOR ),PEARL POINT SHOPPING GALLERY,NO 2A, JALAN SEPADU, OFF JALAN KLANG LAMA,"
+  },
+  "17778": {
+   "name": "SHUANG-LIM CASH & CARRY",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.201423,
+   "lng": 101.718816,
+   "address": "C/O CENTER MART, JALAN 3/23A,TAMAN DANAU KOTA,OFF JALAN GENTING KLANG,"
+  },
+  "17780": {
+   "name": "PASAR MINI PAK AJI FRESH MART",
+   "type": "Pasar Mini",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.085678,
+   "lng": 101.720701,
+   "address": "NO. 2 & 4, JALAN JUJUR 3,BANDAR TUN RAZAK,"
+  },
+  "17785": {
+   "name": "VILLAGE GROCER ( KL GATEWAY MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.113024,
+   "lng": 101.662406,
+   "address": "LG1.18, LG1.19 & LG1.20,PUSAT BELI BELAH KL GATEWAY MALL,NO.2, JALAN KERINCHI, GERBANG KERINCHI LESTARI,"
+  },
+  "17788": {
+   "name": "PASAR BATANG KALI",
+   "type": "Pasar Basah",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.435514,
+   "lng": 101.659804,
+   "address": "JALAN BATANG KALI- HULU YAM,PEKAN BATANG KALI,44300 BATANG KALI, SELANGOR"
+  },
+  "17790": {
+   "name": "KEDAI RUNCIT SHIMA JAMIL",
+   "type": "Kedai Runcit",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.137589,
+   "lng": 101.705947,
+   "address": "NO.1, BLOK B,FLAT SRI SARAWAK,JALAN KENANGA,"
+  },
+  "17797": {
+   "name": "PASARAYA STAR GROCER ( TMN MULIA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.093312,
+   "lng": 101.716592,
+   "address": "NO: 3,5,7, JALAN BUDIMAN 25,TAMAN MULIA,"
+  },
+  "17873": {
+   "name": "HERO MART JALAN GASING",
+   "type": "Pasar Mini",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.08675,
+   "lng": 101.655308,
+   "address": "JALAN 5/51,BUKIT GASING,46000 PETALING JAYA, SELANGOR"
+  },
+  "17874": {
+   "name": "PASARAYA WELL MART KOTA DAMANSARA",
+   "type": "Pasar Mini",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.152686,
+   "lng": 101.585594,
+   "address": "NO.2, JALAN CECAWI 6/19B,SEKSYEN 6 KOTA DAMANSARA,47810 PETALING JAYA, SELANGOR"
+  },
+  "17906": {
+   "name": "TF VL MART",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Sabak Bernam",
+   "state": "Selangor",
+   "lat": 3.669246,
+   "lng": 100.989497,
+   "address": "JALAN 6, TAMAN BERKAT,45300 SUNGAI BESAR, SELANGOR,"
+  },
+  "17908": {
+   "name": "PASAR MINI ASFA MAJU PRESINT 15",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.937313,
+   "lng": 101.714937,
+   "address": "NO. 8A (GF-7),JALAN P15H,RESINT 15, 62050 PUTRAJAYA"
+  },
+  "17909": {
+   "name": "PASAR MINI BORONG BIG BAZAAR PRESINT 8",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.930062,
+   "lng": 101.68145,
+   "address": "(BIG BAZAAR RETAIL SDN. BHD) NO.23,24,25,26, BAZAAR @8,JALAN SELUANG P8/7,PRESINT 8, 62000 PUTRAJAYA"
+  },
+  "17940": {
+   "name": "NSK TRADE CITY ( JALAN PEEL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.139372,
+   "lng": 101.7312,
+   "address": "PLAZA 393, NO.61, JALAN PEEL,TAMAN MALURI,"
+  },
+  "17959": {
+   "name": "PASAR MINI BORONG BIG BAZAAR PRESINT 11",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.955925,
+   "lng": 101.668376,
+   "address": "NO.1,JALAN P11 E/5,PRESINT 11, 62300 PUTRAJAYA"
+  },
+  "18025": {
+   "name": "PASAR MINI DARUSSALAM PRESINT 16",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.934436,
+   "lng": 101.707168,
+   "address": "NO5-G, GROUND FLOOR,JALAN P16/1,PRESINT 16, 62050 PUTRAJAYA"
+  },
+  "18043": {
+   "name": "ST ROSYAM MART",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.179536,
+   "lng": 101.739555,
+   "address": "LOT 3-13, GROUND FLOOR,DEWAN SRI ISKANDAR,TAMAN SETIAWANGSA,"
+  },
+  "18098": {
+   "name": "AEON BIG ( DANAU KOTA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.207409,
+   "lng": 101.718022,
+   "address": "LOT PT 9830, JALAN LANGKAWI,TAMAN DANAU KOTA,"
+  },
+  "18116": {
+   "name": "HERO MARKET KELANA JAYA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.105522,
+   "lng": 101.599865,
+   "address": "119, JALAN SS 6/12,SS6,47301 PETALING JAYA, SELANGOR"
+  },
+  "18185": {
+   "name": "ECONSAVE JALAN REKO",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.96659,
+   "lng": 101.788143,
+   "address": "PT 64442, PT 63029, PT63030-PT63051,JALAN REKO,43000 KAJANG, SELANGOR."
+  },
+  "18193": {
+   "name": "TESCO EXTRA ARA DAMANSARA",
+   "type": "Hypermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.120646,
+   "lng": 101.589062,
+   "address": "2, JALAN PJU 1A/3,ARA DAMANSARA,47301 PETALING JAYA, SELANGOR."
+  },
+  "18203": {
+   "name": "WAN LEE HENG CASH & CARRY ( KEPONG )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.208608,
+   "lng": 101.655763,
+   "address": "A1, LOT 11095, JALAN BESAR KEPONG,TAMAN KEPONG,"
+  },
+  "18208": {
+   "name": "KEDAI RUNCIT HASSAN MAJU",
+   "type": "Kedai Runcit",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.075706,
+   "lng": 101.509585,
+   "address": "NO 17, JALAN SENA 3/13A,SEKSYEN 3,40000 SELANGOR"
+  },
+  "18212": {
+   "name": "JAYA GROCER ( VERVE MONT KIARA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.168281,
+   "lng": 101.647029,
+   "address": "G07-G09, LEVEL G,VERVEÂ® SHOPS MONT' KIARA,JALAN KIARA 5,"
+  },
+  "18316": {
+   "name": "ECONSAVE CASH AND CARRY ( SCOTT GARDEN )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.115043,
+   "lng": 101.678888,
+   "address": "THE SCOTT GARDEN,289, JALAN KLANG LAMA,"
+  },
+  "18319": {
+   "name": "ECONSAVE CASH & CARRY SDN. BHD. (BATANG KALI)",
+   "type": "Hypermarket",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.433056,
+   "lng": 101.657822,
+   "address": "NO 1, LOT PT 6903,JALAN MAHAGONI 8, PEKAN BATANG KALI,44300 BATANG KALI, SELANGOR."
+  },
+  "18328": {
+   "name": "QRS FRESH MART KKB",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.559806,
+   "lng": 101.656934,
+   "address": "LOT 385 DAN LOT 386,JALAN PAHANG,44000 KUALA KUBU BARU, SELANGOR"
+  },
+  "18337": {
+   "name": "MYDIN TAMAN ANGGERIK",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.972113,
+   "lng": 101.822404,
+   "address": "LOT 21452, JLN ANGGERIK PERDANA 1,TAMAN ANGGERIK PERDANA,43500 SEMENYIH, SELANGOR"
+  },
+  "18347": {
+   "name": "BEST FRESH MART",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.437796,
+   "lng": 101.186321,
+   "address": "NO. 69,JALAN KILANG PADI,45500 TANJONG KARANG, SELANGOR"
+  },
+  "18350": {
+   "name": "PASARAYA SEGI FRESH SEMENYIH",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.936813,
+   "lng": 101.853188,
+   "address": "PASARAYA SEGI FRESH SEMENYIH,43500 SEMENYIH, SELANGOR,"
+  },
+  "18352": {
+   "name": "NSK TRADE CITY ( KEPONG )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.181209,
+   "lng": 101.620627,
+   "address": "G20, GROUND FLOOR, BREM MALL,JALAN BESAR KEPONG,"
+  },
+  "18353": {
+   "name": "SUPER SEVEN TRADE CENTRE (KLTS)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.19991,
+   "lng": 101.703605,
+   "address": "62-G TO 68-G, KL TRADERS SQUARE,NO.99, JALAN GOMBAK,"
+  },
+  "18358": {
+   "name": "PASAR SEGAR IRADAH BRIPO",
+   "type": "Kedai Runcit",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 3.030963,
+   "lng": 101.766534,
+   "address": "NO.19,JALAN INDAH 1,TAMAN INDAH, TAMAN SUNGAI JELOK,43000 KAJANG, SELANGOR"
+  },
+  "18470": {
+   "name": "JAYA GROCER D`PULZE CYBERJAYA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.927842,
+   "lng": 101.648356,
+   "address": "LG, LINGKARAN CYBER POINT TIMUR,CYBER 12,63000 CYBERJAYA, SELANGOR"
+  },
+  "18471": {
+   "name": "ECONSAVE KIPMALL",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.821033,
+   "lng": 101.700105,
+   "address": "G21 & M19, KIPMALL,KOTA WARISAN,43900 SEPANG, SELANGOR"
+  },
+  "18472": {
+   "name": "99 SPEEDMART TAMAN SEROJA",
+   "type": "Pasar Mini",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.828613,
+   "lng": 101.729282,
+   "address": "NO. 12 & 14(GF), JALAN SEROJA 7,TAMAN SEROJA, BANDAR BARU SALAK TINGGI,43900 SEPANG SELANGOR."
+  },
+  "18473": {
+   "name": "PASAR SEGAR SAFIRA",
+   "type": "Pasar Mini",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.812453,
+   "lng": 101.737183,
+   "address": "NO 21 GF JALAN 11C/5, MEDAN 88,BANDAR BARU SALAK TINGGI,43900 SEPANG, SELANGOR"
+  },
+  "18480": {
+   "name": "SEGI CASH & CARRY SDN BHD (GOMBAK)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.235758,
+   "lng": 101.680175,
+   "address": "NO. 9-G & 10-G, JALAN BATU CAVES,TAMAN BATU CAVES,68100 BATU CAVES, SELANGOR"
+  },
+  "18486": {
+   "name": "PASARAYA BORONG S.N.S ALI",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.055168,
+   "lng": 101.537149,
+   "address": "7,9,11 JALAN SINGA E 20/E,SEKSYEN 20,40300 SHAH ALAM, SELANGOR."
+  },
+  "18488": {
+   "name": "LESTARI MINI MARKET",
+   "type": "Pasar Mini",
+   "district": "Klang",
+   "state": "Selangor",
+   "lat": 3.053111,
+   "lng": 101.490562,
+   "address": "LOT 1636, JALAN MAT RAJI,KG PADANG JAWA,41300 KLANG, SELANGOR"
+  },
+  "18489": {
+   "name": "PASAR MINI AM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.082858,
+   "lng": 101.507026,
+   "address": "NO 1 JLN MURAI 6/1F,SEKSYEN 6,40000 SHAH ALAM, SELANGOR"
+  },
+  "18576": {
+   "name": "SEGI FRESH PUTRAJAYA PRESINT 15",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.939999,
+   "lng": 101.727671,
+   "address": "SEGI CASH & CARRY SDN. BHD,NO. 8 & 10, NADI COMMERCIAL LOT 15,JALAN PULAU PINANG, PRESINT 15, PUTRAJAYA"
+  },
+  "18605": {
+   "name": "VILLAGE GROCER (AVENUE K)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.151984,
+   "lng": 101.698525,
+   "address": "C-9, & C-10, LEVEL CONCOURCE,AVENUE K,156, JALAN AMPANG,"
+  },
+  "18660": {
+   "name": "SYARIKAT WARIS BUKIT",
+   "type": "Kedai Runcit",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.089626,
+   "lng": 101.712409,
+   "address": "BLOK 90-02-02, FLAT SRI KOTA,BANDAR TUN RAZAK,"
+  },
+  "18661": {
+   "name": "BABA DONA SUPERMART",
+   "type": "Pasar Mini",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.104912,
+   "lng": 101.666079,
+   "address": "NO. 1, 2, 3 & 3A, PANTAI GALLERIA,JALAN PANTAI MURNI,"
+  },
+  "18662": {
+   "name": "PASAR MINI GO FRESH MARKET",
+   "type": "Pasar Mini",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.207475,
+   "lng": 101.673059,
+   "address": "NO.82, JALAN KAMPUNG BATU,BATU 5, JALAN IPOH,"
+  },
+  "18712": {
+   "name": "PASARAYA TMG EXPRESS (FORTUNE AVENUE)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.216683,
+   "lng": 101.644026,
+   "address": "D-G-19, GROUND FLOOR,JALAN METRO PERDANA 2,FORTUNE AVENUE,"
+  },
+  "18716": {
+   "name": "PASARAYA BORONG BIG",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.089626,
+   "lng": 101.712409,
+   "address": "37, PESIARAN MEWAH,BANDAR TUN RAZAK,"
+  },
+  "20690": {
+   "name": "AEON MAXVALU THE PRIME (SPHERE BANGSAR SOUTH )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.113024,
+   "lng": 101.662406,
+   "address": "LG-1A & 1B, LEVEL LOWER GROUND,THE SPHERE, NO.1, AVENUE 1, BANGSAR SOUTH,NO.8, JALAN KERINCHI,"
+  },
+  "20724": {
+   "name": "PASAR AWAM RASA (RASA MARKET)",
+   "type": "Pasar Basah",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.494298,
+   "lng": 101.631337,
+   "address": "KAMPUNG CHUANG,RASA,"
+  },
+  "20728": {
+   "name": "SEGI CASH & CARRY TAMAN TANJAK",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.545632,
+   "lng": 101.661911,
+   "address": "NO.7 ,8 ,9 ,10 & 11,JALAN TANJAK, TAMAN TANJAK,KUALA KUBU BHARU"
+  },
+  "20796": {
+   "name": "ALI SHOPPING CENTRE SDN BHD",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.090717,
+   "lng": 101.508671,
+   "address": "NO.14 &16, JALAN LIKU B,8/B 40000 SHAH ALAM, SELANGOR,"
+  },
+  "20807": {
+   "name": "PASARAYA MEGAH DENGKIL",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.866604,
+   "lng": 101.673312,
+   "address": "1-11, JALAN PUTRA 2,TAMAN DESA DENGKIL,43800 DENGKIL, SELANGOR."
+  },
+  "20861": {
+   "name": "STAR GROCER SDN BHD",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.104987,
+   "lng": 101.624962,
+   "address": "NO 2, JALAN 20/16 PARAMOUNT GARDEN,46300 PETALING JAYA,"
+  },
+  "20863": {
+   "name": "PASAR MINI GOOD DAY",
+   "type": "Pasar Mini",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.919688,
+   "lng": 101.657187,
+   "address": "A-G-10, CYBER SQUARE,JALAN TEKNOKRAT 6,63000, CYBERJAYA, SELANGOR."
+  },
+  "20877": {
+   "name": "VILLAGE GROCER ( DESA PARK ARKADIA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.186289,
+   "lng": 101.635236,
+   "address": "TFP RETAIL SDN.BHD @ DESA PARK ARKADIA,,BLOCK A-B1-1 PLAZA ARKADIA,,NO 3 JALAN INTISARI PERDANA,"
+  },
+  "20883": {
+   "name": "PASARAYA JAYA GROCER SEKSYEN 14",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.107629,
+   "lng": 101.639674,
+   "address": "LOT LG-17, 18, 18A & 19 JAYA SHOPPING CENTER,,JALAN SEMANGAT, 46100 PETALING JAYA,"
+  },
+  "20893": {
+   "name": "PASARAYA MINI ECONSAVE",
+   "type": "Pasar Mini",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 3.126627,
+   "lng": 101.742109,
+   "address": "TAMAN INDAH,SG JELOK KAJANG,"
+  },
+  "20899": {
+   "name": "PASARAYA MADEENA FROZEN & FRESH MART",
+   "type": "Pasar Mini",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.145954,
+   "lng": 101.738274,
+   "address": "NO.67, JALAN 3/76,,DESA PANDAN,"
+  },
+  "20902": {
+   "name": "JAYA 33 SUPERMARKET",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.109173,
+   "lng": 101.638534,
+   "address": "PG-01, JAYA 33, NO 3 JALAN SEMANGAT, SECTION 13,SECTION 13, 46200 PETALING JAYA,"
+  },
+  "20903": {
+   "name": "PASARAYA HM (HOCK MEI TRADING SDN BHD)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.075667,
+   "lng": 101.633613,
+   "address": "NO 1, BLOCK B,C &D, JALAN PJS 3/2,PETALING JAYA SELATAN, 46000 PETALING JAYA,"
+  },
+  "20948": {
+   "name": "PASARAYA DARUSSALAM XL PRESINT 4",
+   "type": "Pasar Mini",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.90847,
+   "lng": 101.680514,
+   "address": "KOMPLEKS TEMPAT LETAK KERETA BERTINGKAT,PRESINT 4,"
+  },
+  "20949": {
+   "name": "PASAR RAYA KIFARAH FRESH MART",
+   "type": "Pasar Mini",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.901438,
+   "lng": 101.629937,
+   "address": "01-26 GF JALAN 19/1,,MASRECA BIZ 19,,CYBER 10,"
+  },
+  "20950": {
+   "name": "PASAR RAYA HUMAINI MAJU AYER 8",
+   "type": "Kedai Runcit",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.930062,
+   "lng": 101.68145,
+   "address": "NO. 23, (GROUND FLOOR) LOT 8C3,,JALAN P8G/1,,PRESINT 8"
+  },
+  "20951": {
+   "name": "MADEENA FRESH & FROZEN",
+   "type": "Pasar Mini",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.112973,
+   "lng": 101.666729,
+   "address": "NO. 1 & 3 KAMPUNG KERINCHI, BANGSAR JALAN PANTAI MURNI 2, PANTAI DALAM,,BANGSAR JALAN PANTAI MURNI 2, PANTAI DALAM,,"
+  },
+  "20952": {
+   "name": "HARIZA TRADING",
+   "type": "Pasar Mini",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.103064,
+   "lng": 101.685021,
+   "address": "NO 12 JALAN 3/109C,TAMAN ABADI INDAH, TAMAN DESA,"
+  },
+  "21071": {
+   "name": "PASARAYA MEMI ZOO ZOO",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.074066,
+   "lng": 101.744613,
+   "address": "G-19 RESEDENSI MAJESTIC MAXIM,,45, JALAN 9, TAMAN LEN SENG,"
+  },
+  "21078": {
+   "name": "HERO MARKET ( SUNGAI MAS PLAZA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.189349,
+   "lng": 101.68115,
+   "address": "GA 01, SUNGAI MAS PLAZA,,BATU 5, JALAN IPOH.,"
+  },
+  "21079": {
+   "name": "TF VALUE MART ( TAMAN CONNOUGHT )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.080687,
+   "lng": 101.730687,
+   "address": "LOT 11811, JALAN CHERAS.,TAMAN CONNOUGHT,"
+  },
+  "21080": {
+   "name": "VILLAGE GROCER ( EKO CHERAS )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.101262,
+   "lng": 101.73519,
+   "address": "M-LG-41, EKO CHERAS MALL,,NO 693, BATU 5, JALAN CHERAS,,"
+  },
+  "21081": {
+   "name": "VILLAGE GROCER ( SRI HARTAMAS )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.163995,
+   "lng": 101.656488,
+   "address": "LOT G-26, GF HARTAMAS SHOPPING CENTRE,,NO 60, JALAN SRI HARTAMAS 1, SRI HARTAMAS,,"
+  },
+  "21082": {
+   "name": "TMG MART ( SRI RAMPAI )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.195066,
+   "lng": 101.730564,
+   "address": "NO 2, JALAN SRI RAMPAI 3,,SRI RAMPAI BUSINESS PARK,,"
+  },
+  "21083": {
+   "name": "SELECTIONS GROCERIES ( G- VILLAGE )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.148132,
+   "lng": 101.735893,
+   "address": "NO.01.03 GROUND FLOOR, G VILLAGE,,NO. 35, JALAN DESA PANDAN, DESA PANDAN,,"
+  },
+  "21085": {
+   "name": "TMG MART ( KEPONG PRIMA )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.211852,
+   "lng": 101.644075,
+   "address": "NO 6, 8 & 10, GROUND, FIRST & SECOND FLOOR,JALAN PRIMA 11, KEPONG BARU,"
+  },
+  "21086": {
+   "name": "BEN'S INDEPENDENT GROCER ( B.I.G )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.084185,
+   "lng": 101.674554,
+   "address": "G-01, GROUND FLOOR, PEARL SHOPPING GALLERY,NO 2A, JALAN SEPADU, OFF JALAN KLANG LAMA,"
+  },
+  "21087": {
+   "name": "JAYA GROCER LALAPORT ( BBCC MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.1389,
+   "lng": 101.705155,
+   "address": "BBCM MALL, LG1- 15D, LG FLOOR,NO 2, JALAN HANG TUAH,"
+  },
+  "21116": {
+   "name": "BEN'S INDEPENDENT GROCER ( B.I.G ), THE LINC",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.157695,
+   "lng": 101.721167,
+   "address": "LINC, 1-9, PUSAT MEMBELI BELAH,,NO 360, JALAN TUN RAZAK,KUALA LUMPUR"
+  },
+  "21117": {
+   "name": "MEMI ZOOO ZOOO ( KLTS )",
+   "type": "Pasar Mini",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.204437,
+   "lng": 101.703437,
+   "address": "NO.27-G, PLAZA KLTS, BLOK B,NO 99, JALAN GOMBAJ SETAPAK,,KUALA LUMPUR"
+  },
+  "21167": {
+   "name": "ROSWEL MART",
+   "type": "Pasar Mini",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.916438,
+   "lng": 101.650062,
+   "address": "25G & 26G, LINGKARAN CYBER POINT BARAT, NEO CYBER,CYBERJAYA,SELANGOR"
+  },
+  "21174": {
+   "name": "NSK GROCER AMCORP MALL",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.102522,
+   "lng": 101.641558,
+   "address": "LG-22, LOWER GROUND FLOOR, AMCORP MALL,,NO 18, PERSIARAN BARAT, 46050 PETALING JAYA,"
+  },
+  "21210": {
+   "name": "TMG MART (SRI GOMBAK) SDN BHD",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.239156,
+   "lng": 101.696561,
+   "address": "LOT 1385, JALAN INDUSTRI BOLTON,,68100 BATU CAVES,"
+  },
+  "21235": {
+   "name": "AK MAJU MINI MART",
+   "type": "Pasar Mini",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.195843,
+   "lng": 101.631291,
+   "address": "NO 37, TINGKAT BAWAH JAKLAN 3/62B,,BANDAR MANJALARA KEPONG,,"
+  },
+  "21237": {
+   "name": "PASARAYA HAMMAD",
+   "type": "Kedai Runcit",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.940841,
+   "lng": 101.674558,
+   "address": "NO.5, JALAN P9E/1,,PRESINT 9,,PUTRAJAYA"
+  },
+  "21239": {
+   "name": "VILLAGE GROCER ( LEISURE MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.088948,
+   "lng": 101.742179,
+   "address": "LG 01, TKT BAWAH CHERAS LEISURE MALL,JLN MANIS 6 TAMAN SEGAR,"
+  },
+  "21242": {
+   "name": "PASARAYA STAR GROCER CYBERSQUARE",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.919562,
+   "lng": 101.657687,
+   "address": "Star Grocer Cybersquare - Cyberjaya,,Jalan Teknokrat 6,Cyber 5,"
+  },
+  "21245": {
+   "name": "MYDIN MART SEKSYEN 18",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.04512,
+   "lng": 101.515714,
+   "address": "4-16 JALAN PINANG G, 18/G SEKSYEN 18,40200 SHAH ALAM,"
+  },
+  "21264": {
+   "name": "TF VALUE-MART BATU CAVES",
+   "type": "Hypermarket",
+   "district": "Gombak",
+   "state": "Selangor",
+   "lat": 3.234849,
+   "lng": 101.694102,
+   "address": "10243, JALAN BATU CAVES,,TAMAN SAMUDRA, 68100, BATU CAVES, SELANGOR,"
+  },
+  "21266": {
+   "name": "AEON IOI PUTRAJAYA STORE",
+   "type": "Hypermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.970438,
+   "lng": 101.714437,
+   "address": "AEON IOI PUTRAJAYA STORE,Lot 2AT-1&2,,IOI City Mall Lebuh IRC, IOI Resort City"
+  },
+  "21267": {
+   "name": "VILLAGE GROCER (TAMARIND SQUARE) CYBERJAYA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.919688,
+   "lng": 101.637063,
+   "address": "VILLAGE GROCER @ TAMARIND SQUARE,03-01 & 03-01A, Tamarind Square,Persiaran Multimedia, Cyber 10"
+  },
+  "21269": {
+   "name": "EZ FRESH MART",
+   "type": "Kedai Runcit",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.923812,
+   "lng": 101.637313,
+   "address": "YYT Global Sdn Bhd,GF-07, Menara Paragon,Persiaran Bestari, Cyber 11"
+  },
+  "21276": {
+   "name": "SYARIKAT SRI ALAM SEK 6 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.082858,
+   "lng": 101.507026,
+   "address": "SSA NISA ENTERPRISE, NO 5, JALAN MURAI 6/1F,SEKSYEN 6,"
+  },
+  "21277": {
+   "name": "ST ROSYAM MART (SHAH ALAM)",
+   "type": "Hypermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.086038,
+   "lng": 101.521651,
+   "address": "LOT NO 1, JALAN TEMGKU AMPUAN ZABEDAH G9/G,SEKSYEN 9, 40100 SHAH ALAM,"
+  },
+  "21278": {
+   "name": "BIG BAZAAR SEK 7 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.075483,
+   "lng": 101.485164,
+   "address": "BIG BAZAAR WHOLESALE AND RETAIL, 21, JALAN KRISTAL L7/L,SEKSYEN 7, 40000 SHAH ALAM,"
+  },
+  "21279": {
+   "name": "PASAR MINI ASIQ SEK 9 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.083452,
+   "lng": 101.527637,
+   "address": "NO 16G, JALAN TENGKU AMPUAN ZABEDAH G9/9,SEKSYEN 9,40100 SHAH ALAM,"
+  },
+  "21280": {
+   "name": "PASAR AYAM DATO",
+   "type": "Pasar Mini",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.073482,
+   "lng": 101.635094,
+   "address": "NO 1, JALAN PJS 2D/17,,TAMAN MEDAN, 46000 PETALING JAYA,"
+  },
+  "21281": {
+   "name": "WHOLE FOODS EXPRESS SDN BHD",
+   "type": "Pasar Mini",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.086118,
+   "lng": 101.657811,
+   "address": "NO 357A & 357B, GROUND FLOOR,,JALAN 5/57, 46000 PETALING JAYA,"
+  },
+  "21282": {
+   "name": "GIANT MINI KOTA DAMANSARA",
+   "type": "Pasar Mini",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.152686,
+   "lng": 101.585594,
+   "address": "NO 1 JALAN CECAWI 6/19A,,SEKSYEN 6 KOTA DAMANSARA, 47810 PETALING JAYA,"
+  },
+  "21284": {
+   "name": "SEGI FRESH ARA DAMANSARA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling Jaya",
+   "state": "Selangor",
+   "lat": 3.11493,
+   "lng": 101.590796,
+   "address": "J-G-06, J-G-07, J-G-08, BLOK J, NO 2 JALAN PJU 1A/41B,,PUSAT DAGANGAN NZX, ARA DAMANSARA, 47310 PETALING JAYA,"
+  },
+  "21285": {
+   "name": "PASAR PELADANG KUALA KUBU BHARU",
+   "type": "Pasar Basah",
+   "district": "Hulu Selangor",
+   "state": "Selangor",
+   "lat": 3.565242,
+   "lng": 101.66019,
+   "address": "JALAN DATO MUDA JAAFAR,44000 KUALA KUBU BHARU,"
+  },
+  "21299": {
+   "name": "AL ASYI SEK 7 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.070492,
+   "lng": 101.48573,
+   "address": "AL ASYI ENTERPRISE, VG-46 BLOCK N JALAN PLUMBUM,,V7/V PUSAT KOMERSIAL SEKSYEN 7,"
+  },
+  "21300": {
+   "name": "NOVI FROZEN FOODS SEK 7 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.065143,
+   "lng": 101.489429,
+   "address": "H-YG4 JALAN PLUMBUM Y7/Y,,PUSAT KOMERSIAL SEKSYEN 7, 40000 SHAH ALAM,"
+  },
+  "21301": {
+   "name": "SEGI PUCHONG",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.021511,
+   "lng": 101.598827,
+   "address": "NO 33,35,37,39 & 41, JALAN DENAI UTAMA,,TAMAN DENAI PUCHONG, 47100 PUCHONG,"
+  },
+  "21302": {
+   "name": "KAWANKU SUPERMART SEK 17 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.045977,
+   "lng": 101.504416,
+   "address": "NO 7, JALAN MALUNG 17/19,,SEKSYEN 17, 40200 SHAH ALAM,"
+  },
+  "21303": {
+   "name": "SEGI KEM RIMBA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.053906,
+   "lng": 101.486226,
+   "address": "EHSAN SEGI SDN BHD, NO 45, JALAN LENGKUAS B 16/B,,RIMBA JAYA, 41300 SHAH ALAM,"
+  },
+  "21304": {
+   "name": "AMANSAF SEK 24 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.03692,
+   "lng": 101.520422,
+   "address": "NO 14, JALAN TIMUN 24/E,,SEKSYEN 24, 40300 SHAH ALAM,"
+  },
+  "21305": {
+   "name": "KEDAI KAREEM SEK 24 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.040697,
+   "lng": 101.517754,
+   "address": "MY AL MADEENA SENTERPRISE, NO2, JALAN PETOLA 24/8,SEKSYEN 24, 40300 SHAH ALAM,"
+  },
+  "21308": {
+   "name": "99 SPEEDMART SEK 2 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.07121,
+   "lng": 101.50926,
+   "address": "NO 13 & 15, TINGKAT BAWAH JALAN BUNGA MELOR 2/18,,SEKSYEN 2, 40000 SHAH ALAM,"
+  },
+  "21309": {
+   "name": "PASARAYA INA FRESH MART SEK 18 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.052948,
+   "lng": 101.521243,
+   "address": "ASLINA ENTERPRISE, NO 6 JALAN TUKAS 18/34,,SEKSYEN 18, 40000 SHAH ALAM,"
+  },
+  "21310": {
+   "name": "WELL MART SEK 17 SHAH ALAM",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.046852,
+   "lng": 101.503699,
+   "address": "ANEKA INTERTRADE MARKETING SDN BHD, NO 24, TINGKAT BAWAH, JALAN JENULUNG 17/21,,SEKSYEN 17, 40200 SHAH ALAM,"
+  },
+  "21311": {
+   "name": "ECONSAVE KUALA SELANGOR",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.351443,
+   "lng": 101.252296,
+   "address": "LOT 766, JALAN BERNAM, PASIR PENAMBANG,,45000 KUALA SELANGOR,,"
+  },
+  "21312": {
+   "name": "SEGI FRESH KUALA SELANGOR",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.32007,
+   "lng": 101.269137,
+   "address": "NO 1,3,5,7 & 9, JALAN BENDAHARA 1/2 B, TAMAN BENDAHARA,,45000 KUALA SELANGOR,"
+  },
+  "21313": {
+   "name": "BSK FRESHMART KUALA SELANGOR",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.32007,
+   "lng": 101.269137,
+   "address": "NO 10,12,14 & 16, JALAN BENDAHARA 1/2 A,,TAMAN BENDAHARA, 45000 KUALA SELANGOR,"
+  },
+  "21314": {
+   "name": "PASAR MINI KINTA KUALA SELANGOR",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.327314,
+   "lng": 101.261812,
+   "address": "NO 1-G & 3-G, JALAN PIAI 1,,TAMAN PIAI, 45000 KUALA SELANGOR,"
+  },
+  "21315": {
+   "name": "RAHMANIYAH MINI MARKET",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.340051,
+   "lng": 101.250105,
+   "address": "NO 80, JALAN SULTAN IBRAHIM,,45000 KUALA SELANGOR,"
+  },
+  "21316": {
+   "name": "PASARAYA ZAHIR",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.322714,
+   "lng": 101.261184,
+   "address": "NO 16, LORONG TERATAI 2/12,,BANDAR BARU, 45000 KUALA SELANGOR,"
+  },
+  "21317": {
+   "name": "PASAR MINI RAMLI",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.332684,
+   "lng": 101.268133,
+   "address": "NO 9, JALAN KSU 1,,TAMAN KUALA SELANGOR, 45000 KUALA SELANGOR,"
+  },
+  "21318": {
+   "name": "SEGI FRESH TANJONG KARANG",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.42767,
+   "lng": 101.173921,
+   "address": "NO 30,32,34,36,38,40 & 42 GROUND FLOOR,,JALAN 2 TAMAN TANJONG KARANG, 45500 TANJONG KARANG,"
+  },
+  "21319": {
+   "name": "ECONSAVE TANJONG KARANG",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.424299,
+   "lng": 101.181335,
+   "address": "NO 5 & 7 (GROUND FLOOR), JALAN 1, TAMAN TANJONG KARANG,45500 TANJONG KARANG,"
+  },
+  "21320": {
+   "name": "PASARAYA HONG HENG",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.427063,
+   "lng": 101.176812,
+   "address": "NO 42, 44 PUSAT BANDAR TANKONG KARANG,,45500 TANJONG KARANG,"
+  },
+  "21321": {
+   "name": "PASAR MINI GH",
+   "type": "Pasar Mini",
+   "district": "Kuala Selangor",
+   "state": "Selangor",
+   "lat": 3.437796,
+   "lng": 101.186321,
+   "address": "173, JALAN KILANG PADI,,45500 TANJONG KARANG,"
+  },
+  "21322": {
+   "name": "SEGI FRESH SUNGAI BESAR",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Sabak Bernam",
+   "state": "Selangor",
+   "lat": 3.673505,
+   "lng": 100.988542,
+   "address": "NO 2,3A,6,8,10 & 12, JALAN SBBC SATU,,SUNGAI BESAR BUSINESS CENTRE, 45300 SUNGAI BESAR,"
+  },
+  "21323": {
+   "name": "99 SPEEDMART SUNGAI BESAR",
+   "type": "Pasar Mini",
+   "district": "Sabak Bernam",
+   "state": "Selangor",
+   "lat": 3.690603,
+   "lng": 100.971563,
+   "address": "1651 PANCHANG BEDENA, PT 7438 & PT 7439 (G),,PUSAT PERNIAGAAN PANCHANG BEDENA, JALAN PANCHANG BEDENA, 45300 SUNGAI BESAR,"
+  },
+  "21324": {
+   "name": "LK FRESH MARKET",
+   "type": "Pasar Mini",
+   "district": "Sabak Bernam",
+   "state": "Selangor",
+   "lat": 3.683128,
+   "lng": 100.973889,
+   "address": "PT 7436 & PT 7437, JALAN PANCHANG BEDENA,,45300 SUNGAI BESAR,,"
+  },
+  "21325": {
+   "name": "YS FRESHMARKET WHOLESALE",
+   "type": "Pasar Mini",
+   "district": "Sabak Bernam",
+   "state": "Selangor",
+   "lat": 3.672438,
+   "lng": 100.986313,
+   "address": "PT 1619, JALAN BUNGA MAWAR,,PEKAN SUNGAI BESAR, 45300 SUNGAI BESAR,"
+  },
+  "21326": {
+   "name": "ECONSAVE MART HENTIAN KAJANG",
+   "type": "Pasar Mini",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.95713,
+   "lng": 101.791153,
+   "address": "NO 16G, JALAN HENTIAN 1, OFF JALAN REKO,,PUSAT HENTIAN KAJANG, 43000 KAJANG,"
+  },
+  "21327": {
+   "name": "SEGI FRESH KAJANG",
+   "type": "Pasar Mini",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 3.008064,
+   "lng": 101.792917,
+   "address": "N0 2-1, 3-1 & 4-1, WISMA PERMATA, JALAN SUNGAI KANTAN,,TAMAN SRI KANTAN, 43000 KAJANG,"
+  },
+  "21328": {
+   "name": "SUPER SEVEN FRESHMART KAJANG PERDANA",
+   "type": "Pasar Mini",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.994687,
+   "lng": 101.813324,
+   "address": "30, JALAN KAJANG PERDANA,,TAMAN KAJANG PERDANA, 43000 KAJANG,"
+  },
+  "21330": {
+   "name": "99 SPEEDMART KOSMOPLEKS",
+   "type": "Pasar Mini",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.785075,
+   "lng": 101.714067,
+   "address": "NO E011 (GROUND FLOOR JALAN 6, KOSMOPLEKS,,BANDAR BARU SALAK TINGGI, 43900 SEPANG,"
+  },
+  "21331": {
+   "name": "99 SPEEDMART SALAK TINGGI",
+   "type": "Pasar Mini",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.811888,
+   "lng": 101.737756,
+   "address": "NO 31 & 33, JALAN ST 1C/6, MEDAN 88, 27 JALAN ST 1C/6,,BANDAR BARU SALAK TINGGI, 43900 SEPANG,"
+  },
+  "21332": {
+   "name": "ECONSAVE MART SALAK TINGGI",
+   "type": "Pasar Mini",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.812343,
+   "lng": 101.737281,
+   "address": "NO 35 & 37, JALAN ST1C, MEDAN 88,BANDAR BARU SALAK TINGGI, 43900 SEPANG,"
+  },
+  "21333": {
+   "name": "ECONSAVE MART TAMAN SEROJA",
+   "type": "Pasar Mini",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.825253,
+   "lng": 101.727485,
+   "address": "NO 5 & 7, JALAN SEROJA 6,,TAMAN SEROJA, 43900 SEPANG,,"
+  },
+  "21334": {
+   "name": "SEGI FRESH PEKAN SALAK",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Sepang",
+   "state": "Selangor",
+   "lat": 2.840205,
+   "lng": 101.692145,
+   "address": "PUSAT PERNIAGAAN, NO 8 & 10,,JALAN PPS1 43900 SEPANG,"
+  },
+  "21335": {
+   "name": "AQILAH KHAYLA PADANG JAWA",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.049836,
+   "lng": 101.49101,
+   "address": "LOT621 JALAN MAT RAJI, PADANG JAWA,,40200 SHAH ALAM,"
+  },
+  "21336": {
+   "name": "HERO KG BARU SUBANG",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.144153,
+   "lng": 101.539087,
+   "address": "LOT 4243, KOMPLEKS PERNIAGAAN SRI GAYA,,JALAN TAMAN SUBANG JASA 3, TAMAN SUBANG JASA,,"
+  },
+  "21337": {
+   "name": "PASAR MINI FATHIMA STORE",
+   "type": "Pasar Mini",
+   "district": "Petaling",
+   "state": "Selangor",
+   "lat": 3.076257,
+   "lng": 101.497149,
+   "address": "NO 28, JALAN ZIRKON E7/E SEKSYEN 7,40000, SHAH ALAM,"
+  },
+  "21435": {
+   "name": "VILLAGE GROCER LSH33",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.209414,
+   "lng": 101.691216,
+   "address": "LG-1, LAMAN SERI HARMONO (LSH33),NO. 3, JALAN BATU MUDA TAMBAHAN 3,SENTUL"
+  },
+  "21438": {
+   "name": "GIANT MINI MAXIM CITYLIGHTS",
+   "type": "Pasar Mini",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.201159,
+   "lng": 101.689918,
+   "address": "NO. S-G-G05, MAXIM CITYLIGHTS SENTUL,NO. 25, JALAN SENTUL PERDANA,"
+  },
+  "21439": {
+   "name": "GIANT MINI BANDAR BARU SENTUL",
+   "type": "Pasar Mini",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.187043,
+   "lng": 101.697388,
+   "address": "NO. 43-0-5, JALAM 1/48A,BANDAR BARU SENTUL,"
+  },
+  "21441": {
+   "name": "WHOLE FOODS EXPRESS",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.19746,
+   "lng": 101.711659,
+   "address": "126-0-01 & 126-0-002, APT SRI PELANGI,JALAN GENTING KLANG,"
+  },
+  "21443": {
+   "name": "PASARAYA WELL MART, TAMAN MELATI SP1",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.223962,
+   "lng": 101.72374,
+   "address": "NO. 6, JALAN MELATI 10,TAMAN MELATI,SETAPAK"
+  },
+  "21444": {
+   "name": "MEMI ZOOO ZOOO GROCER, JALAN GOMBAK",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.19991,
+   "lng": 101.703605,
+   "address": "G-01, G-02 & G-03, MERCU KENWINGSTON,NO. 81, JALAN GOMBAK,"
+  },
+  "21445": {
+   "name": "PERNIAGAAN WAH SING",
+   "type": "Kedai Runcit",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.19746,
+   "lng": 101.711659,
+   "address": "NO. 6,7,8 & 9 @ LOT 1617, BATU 4 1/2,JALAN GENTING KLANG, SETAPAK,"
+  },
+  "21446": {
+   "name": "KH MART",
+   "type": "Kedai Runcit",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.207399,
+   "lng": 101.705389,
+   "address": "LOT 4251-23 & 24, JALAN JATI,TAMAN SETAPAK,"
+  },
+  "21447": {
+   "name": "GIANT SETIAWANGSA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.192276,
+   "lng": 101.737738,
+   "address": "LOT 16794 & 16895, JALAN SETIAWANGSA,TAMAN SETIAWANGSA, MUKIM SETAPAK,"
+  },
+  "21448": {
+   "name": "MEMI ZOOO ZOOO GROCER SAMA SQUARE",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.143533,
+   "lng": 101.736404,
+   "address": "G-17, KOMPLEKS SAMA,NO. 2, JALAN 1/23C,SETAPAK"
+  },
+  "21450": {
+   "name": "TANI SEGAR TAMAN SRI RAMPAI",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.195313,
+   "lng": 101.732813,
+   "address": "NO. 47 & 49, JALAN 45/26,TAMAN SERAPAK,SETAPAK"
+  },
+  "21451": {
+   "name": "PASARAYA WELL MART JALAN REJANG",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.190109,
+   "lng": 101.728471,
+   "address": "NO. 29 (GROUND FLOOR),JALAN REJANG 7,TAMAN SETAPAK JAYA"
+  },
+  "21452": {
+   "name": "PASAR MINI MNS JAYA MAJU",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.190109,
+   "lng": 101.728471,
+   "address": "N0 3G, JALAN REJANG 7,SETAPAK JAYA,"
+  },
+  "21453": {
+   "name": "DULHAJ SUPER MART",
+   "type": "Pasar Mini",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.190357,
+   "lng": 101.727651,
+   "address": "NO. 12, JALAN REJANG 6,TAMAN SETAPAK JAYA,SETAPAK"
+  },
+  "21456": {
+   "name": "KEDAI HAVVA MINI MART",
+   "type": "Pasar Mini",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.198144,
+   "lng": 101.72834,
+   "address": "NO. 24, JALAN RAMPAI NIAGA 3,TAMAN SRI RAMPAI,"
+  },
+  "21457": {
+   "name": "WHOLESALE MART",
+   "type": "Pasar Mini",
+   "district": "Setiawangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.198632,
+   "lng": 101.728462,
+   "address": "NO. 42, MEDAN NIAGA RAMPAI,JALAN RAMPAI NIAGA 4, MEDAN NIAGA RAMPAI,"
+  },
+  "21580": {
+   "name": "VILLAGE GROCER KIARA BAY",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.225054,
+   "lng": 101.651936,
+   "address": "G-23, KARYA BAYU METROPOLITAN,51, PERSIARAN PUTRA BAYU,KEPONG"
+  },
+  "21585": {
+   "name": "PASAR MINI WELL MART TAMAN FADASON",
+   "type": "Pasar Mini",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.212935,
+   "lng": 101.653206,
+   "address": "FLAT JINJANG UTARA, BLOK D,JALAN 2/17, TAMAN FADASON,"
+  },
+  "21586": {
+   "name": "SUPER VALUE LAMAN RIMBUNAN",
+   "type": "Pasar Mini",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.2117,
+   "lng": 101.650038,
+   "address": "NO. 66G & 68G, JALAN RIMBUNAN RAYA,LAMAN RIMBUNAN,KEPONG"
+  },
+  "21599": {
+   "name": "VILLAGE GROCER @ MYTOWN",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.132826,
+   "lng": 101.725537,
+   "address": "LOT NO B1, BASEMENT 1 LEVEL,MYTOWN SHOPPING CENTRE, JALAN COCHRANE,"
+  },
+  "21600": {
+   "name": "PASAR SEMENTARA JALAN LENGKUAS",
+   "type": "Pasar Basah",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.134121,
+   "lng": 101.709706,
+   "address": "JALAN SAN PENG,,PUDU,"
+  },
+  "21603": {
+   "name": "KEDAI UBAT & RUNCIT BAN SOON HENG",
+   "type": "Kedai Runcit",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.102145,
+   "lng": 101.726304,
+   "address": "NO 58, JALAN MEDN MIDAH,TAMAN MIDAH CHERAS,"
+  },
+  "21604": {
+   "name": "CB WHOLESALE MART",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.102259,
+   "lng": 101.7077,
+   "address": "No. 11G & 15G, Jalan Sri Permaisuri 9,,Bandar Sri Permaisuri, 56000 Kuala Lumpur.,"
+  },
+  "21605": {
+   "name": "ECONSAVE EXPRESS",
+   "type": "Pasar Mini",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.104286,
+   "lng": 101.73234,
+   "address": "NO 22 ( GROUND FLOOR ),JALAN MEDAH MIDAH, TAMAN MIDAH,"
+  },
+  "21606": {
+   "name": "PASARAYA ARENA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.119924,
+   "lng": 101.73006,
+   "address": "NO 103, VILLA KOMPLEKS,PUDU IMPIAN 3, PUDU ULU,"
+  },
+  "21608": {
+   "name": "GIANT MINI PLAZA DWITASIK",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.102062,
+   "lng": 101.712808,
+   "address": "39, Jalan Dwitasik 1,Dataran Dwitasik Cheras, 56000 Kuala Lumpur,"
+  },
+  "21611": {
+   "name": "NAILATUL IZZAH ENTERPRISE",
+   "type": "Kedai Runcit",
+   "district": "Cheras",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.129183,
+   "lng": 101.732239,
+   "address": "235 JALAN MAHKOTA,TAMAN MALURI CHERAS,"
+  },
+  "21612": {
+   "name": "PASARAYA QUALITI MART",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.087316,
+   "lng": 101.721039,
+   "address": "15, Jalan Jujur 2,Bandar Tun Razak, Cheras, 56000 Kuala Lumpur.,"
+  },
+  "21614": {
+   "name": "PASAR MINI HOO HING",
+   "type": "Pasar Mini",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.164894,
+   "lng": 101.69556,
+   "address": "NO 95,JALAN TIONG NAM,"
+  },
+  "21615": {
+   "name": "PASARAYA HERO MARKET SUNGAI BESI",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.064816,
+   "lng": 101.711138,
+   "address": "46-58, Jalan Gangsa,,Sungai Besi, 57000 Kuala Lumpur,"
+  },
+  "21616": {
+   "name": "NSK GROCER ( TIMES SQUARE )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.144067,
+   "lng": 101.713165,
+   "address": "LG-34 & LG-60B, BERJAYA TIMES SQUARE,NO 1 JALAN IMBI,"
+  },
+  "21617": {
+   "name": "ISETAN ( KLCC )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.157512,
+   "lng": 101.713131,
+   "address": "ISETAN OF JAPAN STORE SDN BHD,SURIA KLCC,"
+  },
+  "21618": {
+   "name": "PASARAYA HOME FRESH GROCER PERMAISURI",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.094835,
+   "lng": 101.717202,
+   "address": "G04-G07 & 1-05-1-08, Anggun Lumayan, 18,,Jalan Tasik Permaisuri 2, Bandar Tun Razak, 56000 Kuala Lumpur.,"
+  },
+  "21619": {
+   "name": "NSK GROCER ( QUILL CITY MALL )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.145301,
+   "lng": 101.711726,
+   "address": "LG-10-21, LOWER GROUND, QUILL MALL CITY MALL,JALAN SULTAN ISMAIL,"
+  },
+  "21620": {
+   "name": "PASARAYA HARIAN BHUIYEN SDN BHN",
+   "type": "Pasar Mini",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.064437,
+   "lng": 101.710812,
+   "address": "LOT 21 NO 3 JALAN SUASA 5,PEKAN SUNGAI BESI 57000 CHERAS KUALA LUMPUR,"
+  },
+  "21621": {
+   "name": "MERCATO TRX",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.208208,
+   "lng": 101.735868,
+   "address": "C AT .2 LEVEL CONCOURSE, THE EXCHANGE TRX,,LOT NO PT 157,SEKSYEN 67 KL"
+  },
+  "21624": {
+   "name": "SEIBU TRX",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.142243,
+   "lng": 101.716912,
+   "address": "SOGO (KL) DEPARTMENT STORE SDN BHD,C.AT.1G.AT.1L1.AT.1& L2.AT.1,,PERSIARAN TRX, TUNRAZAK EXCHANGE"
+  },
+  "21630": {
+   "name": "BHUIYEN K ( JALAN PETALING )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.14578,
+   "lng": 101.696978,
+   "address": "NO 5 TINGKAT BAWAH,JALAN PETALING,"
+  },
+  "21662": {
+   "name": "PASARAYA WELL MART PANTAI MURNI",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.090476,
+   "lng": 101.669445,
+   "address": "51624, JALAN PANTAI DALAM,TAMAN PANTAI INDAH,"
+  },
+  "21704": {
+   "name": "SUPERVALUE DESA PANDAN",
+   "type": "Pasar Mini",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.146721,
+   "lng": 101.738158,
+   "address": "32 JALAN 1/76D,DESA PANDAN 55100 KUALA LUMPUR,"
+  },
+  "21705": {
+   "name": "AEON SUPERMARKET UNITED POINT",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.193895,
+   "lng": 101.64199,
+   "address": "LOT LG-03, LEVEL G, UNITED POINT,10, JALAN LANG EMAS,SEGAMBUT"
+  },
+  "21706": {
+   "name": "BEN'S INDEPENDENT GROCER PUBLIKA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.170041,
+   "lng": 101.671501,
+   "address": "LOT 1A, 83-95,JALAN DUTAMAS 1,"
+  },
+  "21712": {
+   "name": "THE FOOD MERCHANT",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.160563,
+   "lng": 101.723937,
+   "address": "KOMPLEKS PAVILION EMBASSY,200 JALAN AMPANG 50450 KUALA LUMPUR,"
+  },
+  "21720": {
+   "name": "PASARAYA BHUIYEN K CHOWKIT",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Titiwangsa",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.166605,
+   "lng": 101.699287,
+   "address": "NO 79&81 JLN HJ HUSSEIN,50300 KUALA LUMPUR,"
+  },
+  "21727": {
+   "name": "URBAN MARKET PLACE SENTUL POINT",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Batu",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.201159,
+   "lng": 101.689918,
+   "address": "LOT AG-3, SENTUL POINT,NO. 8, JALAN SENTUL PERDANA,"
+  },
+  "21733": {
+   "name": "MEMA'S GROCER SRI PETALING",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.076813,
+   "lng": 101.690938,
+   "address": "G-02 HIJAUAN ASTER SRI PETALING,JALAN 2/149 TAMAN SALAK SELATAN 57000 KUALA LUMPUR,"
+  },
+  "21734": {
+   "name": "PASAR MINI FAA",
+   "type": "Pasar Mini",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.06742,
+   "lng": 101.693305,
+   "address": "63-1 JALAN RADIN ANUM 1 BANDAR BARU SRI PETALING,57000 KUALA LUMPUR,"
+  },
+  "21739": {
+   "name": "GIANT MINI (JUTARIA GEMILANG SDN BHD)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Seputeh",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.103064,
+   "lng": 101.685021,
+   "address": "30 JALAN 3/109C TAMAN ABADI INDAH,TAMAN DESA,"
+  },
+  "22003": {
+   "name": "PASARAYA ULFAH SDN BHD",
+   "type": "Kedai Runcit",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.147401,
+   "lng": 101.709402,
+   "address": "NO 61 TINGKAT BAWAH JALAN BERANGAN,50200 BUKIT BINTANG,"
+  },
+  "22005": {
+   "name": "GIANT MINI KLTS",
+   "type": "Pasar Mini",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.203063,
+   "lng": 101.703437,
+   "address": "92-G PLAZA KL TRADERS SQUARE BLOCK A,JALAN GOMBAK KAMPUNG KUANTAN,"
+  },
+  "22029": {
+   "name": "ANB MART",
+   "type": "Pasar Mini",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.185591,
+   "lng": 101.646662,
+   "address": "C-0-5, M AVENUE, JALAN 1/38A,TAMAN SRI SINAR,"
+  },
+  "22064": {
+   "name": "MBG FRESH MARKET",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wp Putrajaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.941923,
+   "lng": 101.711186,
+   "address": "Level UG, Shaftsbury Putrajaya,,Jalan Alamanda, Presint 1,,"
+  },
+  "22069": {
+   "name": "KEN'S GROCER",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Cyberjaya",
+   "state": "W.P. Putrajaya",
+   "lat": 2.911063,
+   "lng": 101.640188,
+   "address": "01-08,Kenwingston Business Centre, Kenwingston Square Garden,Persiaran Bestari, Cyber 9"
+  },
+  "22122": {
+   "name": "PASARAYA WELL - MART",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.19804,
+   "lng": 101.657102,
+   "address": "NO 2- 4 (GROUND FLOOR) JALAN UDANG SIAR 2,TAMAN SRI SEGAMBUT, 5200 KL,TAMAN SRI SEGAMBUT, 5200 KL,"
+  },
+  "22123": {
+   "name": "PASAR SEGAR MAYA",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Lembah Pantai",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.094047,
+   "lng": 101.669335,
+   "address": "NO 1-G JALAN 2/112F PANTAI INDAH,JALAN PANTAI DALAM, KUALA LUMPUR,"
+  },
+  "22140": {
+   "name": "TANI SEGAR SDN BHD (TANI FRESH MARKET)",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Wangsa Maju",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.197197,
+   "lng": 101.711295,
+   "address": "20 & 22, JALAN PRIMA SETAPAK,JALAN PRIMA SETAPAK,"
+  },
+  "22150": {
+   "name": "ST.ROSYAM MART JAKEL SQUARE",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bukit Bintang",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.154562,
+   "lng": 101.699812,
+   "address": "LOT 159 JAKEL SQUARE,OFF JALAN MUNSHI ABSULLAH,CITY CENTRE"
+  },
+  "22154": {
+   "name": "GIANT MINI BANGI SEKSYEN 3",
+   "type": "Pasar Mini",
+   "district": "Hulu Langat",
+   "state": "Selangor",
+   "lat": 2.937968,
+   "lng": 101.774316,
+   "address": "NO 8 JALAN 3/69,,BANDAR BARU BANGI,"
+  },
+  "22179": {
+   "name": "KEDAI RUNCIT MOHAMAD NOR RANI",
+   "type": "Kedai Runcit",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.114361,
+   "lng": 101.72493,
+   "address": "NO. 72, JALAN SEMBILANG,,TAMAN TENAGA,"
+  },
+  "22180": {
+   "name": "JAYA GROCER SUNWAY 163 MALL",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Segambut",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.166685,
+   "lng": 101.652633,
+   "address": "LOT LG01-07, LG 1 FLOOR,NO. 8, JALAN KIARA,MONT KIARA"
+  },
+  "22237": {
+   "name": "PASARAYA EVERGREEN",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Kepong",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.202237,
+   "lng": 101.655595,
+   "address": "NO 44,46,48&50 JALAN 5/40,TAMAN PUSAT KEPONG,"
+  },
+  "22243": {
+   "name": "MARZAN SUPERMARKET",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.112286,
+   "lng": 101.714524,
+   "address": "NO. 100, 102 & 104, AMBER PLAZA 3A,JALAN JELAWAT 1,"
+  },
+  "22279": {
+   "name": "BHUIYEN K ( BTR )",
+   "type": "Pasar Raya / Supermarket",
+   "district": "Bandar Tun Razak",
+   "state": "W.P. Kuala Lumpur",
+   "lat": 3.093278,
+   "lng": 101.723062,
+   "address": "NO. 27, PERSIARAN MEWAH,,BANDAR TUN RAZAK,-"
+  }
+ }
+}

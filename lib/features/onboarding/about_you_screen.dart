@@ -9,9 +9,11 @@ import '../common/widgets.dart';
 import 'goal_screen.dart';
 import 'step_header.dart';
 
-/// Onboarding step 1 (FR-ACC-3, FR-ACC-7).
+/// Onboarding step 1 (FR-ACC-3, FR-ACC-7). From Settings, with
+/// [editing], it opens filled in and goes on to the goal to recompute it.
 class AboutYouScreen extends ConsumerStatefulWidget {
-  const AboutYouScreen({super.key});
+  const AboutYouScreen({super.key, this.editing = false});
+  final bool editing;
 
   @override
   ConsumerState<AboutYouScreen> createState() => _AboutYouScreenState();
@@ -28,6 +30,26 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
   int? _trainingDays;
   String? _state;
   String? _district;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.editing ? ref.read(profileProvider).value : null;
+    if (p != null) {
+      _sex = p.sex;
+      _age.text = '${DateTime.now().year - p.birthYear}';
+      _height.text = _trim(p.heightCm);
+      _activity = p.activityLevel;
+      _trainingDays = p.trainingDaysPerWeek;
+      _state = p.state;
+      _district = p.district;
+      final w = ref.read(latestWeightProvider).value;
+      if (w != null) _weight.text = _trim(w.weightKg);
+    }
+  }
+
+  static String _trim(double v) =>
+      v == v.roundToDouble() ? '${v.round()}' : '$v';
 
   @override
   void dispose() {
@@ -49,8 +71,12 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            GoalScreen(body: body, state: _state!, district: _district!),
+        builder: (_) => GoalScreen(
+          body: body,
+          state: _state!,
+          district: _district!,
+          editing: widget.editing,
+        ),
       ),
     );
   }
@@ -70,6 +96,14 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
             children: [
+              if (widget.editing)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Back'),
+                  ),
+                ),
               const StepHeader(
                 step: 1,
                 title: 'About you',

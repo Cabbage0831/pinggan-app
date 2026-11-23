@@ -47,6 +47,9 @@ dependencies:
   crypto: ^3.0.8
   flutter_local_notifications: ^23.0.3
   timezone: ^0.11.2
+  share_plus: ^13.3.1
+  file_picker: ^13.4.1
+  geolocator: ^14.0.1
 
 dev_dependencies:
   flutter_test:
@@ -78,6 +81,7 @@ flutter:
     - assets/data/starter_foods.json
     - assets/data/areas.json
     - assets/data/exercises.json
+    - assets/data/shop_locations.json
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-SpaceGrotesk.txt
 

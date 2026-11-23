@@ -24,13 +24,16 @@ const _checkedKey = 'prices_checked_at';
 const _stateKey = 'prices_state';
 const _generatedKey = 'prices_generated_at';
 const _etagKey = 'prices_manifest_etag';
+const _shopStateKey = 'prices_shop_state';
 const windowToKey = 'prices_window_to';
 
 enum PriceSyncResult { notDue, upToDate, updated, failed }
 
 /// Downloads the user's state file and the national file when there are new
-/// ones, and loads them into [AppDatabase.priceSnapshots]. On any error the
-/// prices already on the phone stay as they are.
+/// ones, and loads them into [AppDatabase.priceSnapshots]. When the
+/// favourite shop is in another state, that state's file comes too, for
+/// its shops' prices only. On any error the prices already on the phone
+/// stay as they are.
 class PriceSync {
   PriceSync(this.db, this.client, {Uri? base}) : base = base ?? priceFilesBase;
 
@@ -43,12 +46,16 @@ class PriceSync {
 
   Future<PriceSyncResult> refresh({
     required String state,
+    String? shopState,
     DateTime? now,
     bool force = false,
   }) async {
     final at = now ?? DateTime.now();
     final meta = await _meta();
-    final sameState = meta[_stateKey] == state;
+    final extra = shopState == state ? null : shopState;
+    final sameState =
+        meta[_stateKey] == state &&
+        (meta[_shopStateKey] ?? '') == (extra ?? '');
     final checked = DateTime.tryParse(meta[_checkedKey] ?? '');
     if (!force &&
         sameState &&
@@ -84,6 +91,8 @@ class PriceSync {
       final national = await _download(entryFor(null));
       final stateEntry = entryFor(state);
       final local = stateEntry == null ? null : await _download(stateEntry);
+      final extraEntry = extra == null ? null : entryFor(extra);
+      final shopFile = extraEntry == null ? null : await _download(extraEntry);
 
       await db.transaction(() async {
         await db.delete(db.priceSnapshots).go();
@@ -91,27 +100,21 @@ class PriceSync {
           (national['items'] as Map).cast<String, dynamic>(),
           national: true,
         );
+        await db.delete(db.pcPremises).go();
         if (local != null) {
           await _loadItems(
             (local['items'] as Map).cast<String, dynamic>(),
             state: state,
           );
-          await db.delete(db.pcPremises).go();
-          final shops = (local['premises'] as Map).cast<String, dynamic>();
-          for (final MapEntry(:key, :value) in shops.entries) {
-            final p = (value as Map).cast<String, dynamic>();
-            await db
-                .into(db.pcPremises)
-                .insertOnConflictUpdate(
-                  PcPremisesCompanion.insert(
-                    premiseCode: Value(int.parse(key)),
-                    premise: p['name'] as String,
-                    premiseType: Value(p['type'] as String?),
-                    district: p['district'] as String,
-                    state: state,
-                  ),
-                );
-          }
+          await _loadShops(local, state);
+        }
+        if (shopFile != null) {
+          await _loadItems(
+            (shopFile['items'] as Map).cast<String, dynamic>(),
+            state: extra,
+            shopsOnly: true,
+          );
+          await _loadShops(shopFile, extra!);
         }
         await _setMeta({
           _checkedKey: at.toIso8601String(),
@@ -119,6 +122,7 @@ class PriceSync {
           _generatedKey: generated,
           windowToKey: (manifest['window'] as Map)['to'] as String,
           _etagKey: ?etag,
+          _shopStateKey: extra ?? '',
         });
       });
       return PriceSyncResult.updated;
@@ -128,10 +132,31 @@ class PriceSync {
     }
   }
 
+  Future<void> _loadShops(Map<String, dynamic> file, String state) async {
+    final shops = (file['premises'] as Map).cast<String, dynamic>();
+    for (final MapEntry(:key, :value) in shops.entries) {
+      final p = (value as Map).cast<String, dynamic>();
+      await db
+          .into(db.pcPremises)
+          .insertOnConflictUpdate(
+            PcPremisesCompanion.insert(
+              premiseCode: Value(int.parse(key)),
+              premise: p['name'] as String,
+              premiseType: Value(p['type'] as String?),
+              district: p['district'] as String,
+              state: state,
+            ),
+          );
+    }
+  }
+
+  /// With [shopsOnly], only the shops' prices: the user's district and
+  /// state medians come from their own state.
   Future<void> _loadItems(
     Map<String, dynamic> items, {
     bool national = false,
     String? state,
+    bool shopsOnly = false,
   }) async {
     Future<void> put(int code, SnapshotLevel level, String key, Object? s) {
       if (s == null) return Future.value(); // too few prices (job sets null)
@@ -159,9 +184,11 @@ class PriceSync {
         continue;
       }
       final item = (value as Map).cast<String, dynamic>();
-      await put(code, SnapshotLevel.state, state!, item['state']);
-      for (final d in (item['districts'] as Map).entries) {
-        await put(code, SnapshotLevel.district, d.key as String, d.value);
+      if (!shopsOnly) {
+        await put(code, SnapshotLevel.state, state!, item['state']);
+        for (final d in (item['districts'] as Map).entries) {
+          await put(code, SnapshotLevel.district, d.key as String, d.value);
+        }
       }
       for (final p in (item['premises'] as Map).entries) {
         await put(code, SnapshotLevel.premise, p.key as String, p.value);

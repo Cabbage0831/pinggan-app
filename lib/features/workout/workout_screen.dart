@@ -574,21 +574,22 @@ class _RestCard extends StatelessWidget {
   }
 }
 
-class _SetsPerMuscle extends StatelessWidget {
+class _SetsPerMuscle extends ConsumerWidget {
   const _SetsPerMuscle({required this.split, required this.library});
   final SplitDraft split;
   final Map<String, Exercise> library;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final range = ref.watch(setsRangeProvider).value ?? defaultSetsRange;
     final sets = setsPerMuscle(split.days, (id) {
       final e = library[id];
       return e == null
           ? null
           : (primary: e.primaryMuscle, secondary: e.secondaryMuscles);
     });
-    final flags = muscleFlags(sets);
+    final flags = muscleFlags(sets, range);
     final flagged = {for (final (m, _) in flags) m};
     final scale = [25.0, ...sets.values].reduce((a, b) => a > b ? a : b);
     return Container(
@@ -610,10 +611,7 @@ class _SetsPerMuscle extends StatelessWidget {
                   style: text.titleSmall,
                 ),
               ),
-              Text(
-                'aim $setsPerWeekLow–$setsPerWeekHigh',
-                style: text.bodySmall,
-              ),
+              Text('aim ${range.low}–${range.high}', style: text.bodySmall),
             ],
           ),
           for (final m in Muscle.values)
@@ -634,12 +632,12 @@ class _SetsPerMuscle extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                s.round() < setsPerWeekLow
+                s.round() < range.low
                     ? '${muscleName(m)} gets ${_n(s)} sets a week, below '
-                          '$setsPerWeekLow. Add an exercise for it to one of '
+                          '${range.low}. Add an exercise for it to one of '
                           'your days.'
                     : '${muscleName(m)} gets ${_n(s)} sets a week, above '
-                          '$setsPerWeekHigh. Fewer sets may recover better.',
+                          '${range.high}. Fewer sets may recover better.',
                 style: text.bodySmall?.copyWith(color: AppColors.userPriceText),
               ),
             ),

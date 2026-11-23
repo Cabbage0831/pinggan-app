@@ -21,9 +21,17 @@ enum _Show { all, myFoods, recent, savedMeals }
 /// Log food (FR-LOG-1, 2, 5, 7, 11; costs FR-COST-2 to 8, 13). Used as a tab ([pushed] false) and
 /// as a page opened from Today or Meal detail for one slot.
 class LogFoodScreen extends ConsumerStatefulWidget {
-  const LogFoodScreen({super.key, this.slot, this.pushed = false});
+  const LogFoodScreen({
+    super.key,
+    this.slot,
+    this.pushed = false,
+    this.myFoods = false,
+  });
   final MealSlot? slot;
   final bool pushed;
+
+  /// Opens on the "My foods" filter (from Settings).
+  final bool myFoods;
 
   @override
   ConsumerState<LogFoodScreen> createState() => _LogFoodScreenState();
@@ -32,7 +40,7 @@ class LogFoodScreen extends ConsumerStatefulWidget {
 class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   late MealSlot _slot = widget.slot ?? slotForTime(DateTime.now());
   final _search = TextEditingController();
-  _Show _show = _Show.all;
+  late _Show _show = widget.myFoods ? _Show.myFoods : _Show.all;
   late Future<List<Object>> _results = _load();
 
   /// Prices for the rows, loaded with each search.

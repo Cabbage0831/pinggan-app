@@ -21,7 +21,17 @@ class FakePriceServer {
     this.generatedAt = '2026-11-19T21:10:00+00:00',
     Map<String, Object?>? selangorItems,
     Map<String, Object?>? nationalItems,
-  }) : selangorItems =
+    Map<String, Object?>? klItems,
+  }) : klItems =
+           klItems ??
+           {
+             '$eggItem': {
+               'state': stats(15.20, '2026-11-19'),
+               'districts': {'Seputeh': stats(15.10, '2026-11-19')},
+               'premises': {'17764': stats(16.90, '2026-11-18', n: 3)},
+             },
+           },
+       selangorItems =
            selangorItems ??
            {
              '$eggItem': {
@@ -36,6 +46,9 @@ class FakePriceServer {
   final String generatedAt;
   final Map<String, Object?> selangorItems;
   final Map<String, Object?> nationalItems;
+
+  /// Kuala Lumpur, with a Jaya Grocer branch (premise 17764).
+  final Map<String, Object?> klItems;
 
   /// Paths requested, in order.
   final requests = <String>[];
@@ -68,6 +81,20 @@ class FakePriceServer {
         },
       },
     });
+    final kl = enc({
+      'schema': 1,
+      'state': 'W.P. Kuala Lumpur',
+      'window': _window,
+      'attribution': 'Source: DOSM PriceCatcher (CC BY 4.0)',
+      'items': klItems,
+      'premises': {
+        '17764': {
+          'name': 'JAYA GROCER ( PEARL SHOPPING GALERY )',
+          'type': 'Pasar Raya / Supermarket',
+          'district': 'Seputeh',
+        },
+      },
+    });
     final national = enc({
       'schema': 1,
       'window': _window,
@@ -87,12 +114,14 @@ class FakePriceServer {
       'rowsUsed': 1000,
       'files': [
         entry('Selangor', 'selangor.json', selangor),
+        entry('W.P. Kuala Lumpur', 'kl.json', kl),
         entry(null, 'national.json', national),
       ],
     });
     return {
       'manifest.json': manifest,
       'selangor.json': selangor,
+      'kl.json': kl,
       'national.json': national,
     };
   }

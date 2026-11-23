@@ -197,11 +197,21 @@ Map<Muscle, double> setsPerMuscle(
   return sets;
 }
 
-/// The weekly range most lifters grow on (FR-SPLIT-5).
+/// The weekly range most lifters grow on (FR-SPLIT-5). The user can
+/// change it in Settings: one range for every muscle.
 const setsPerWeekLow = 10;
 const setsPerWeekHigh = 20;
 
-/// The muscles held to 10–20 sets. Forearms, abs, calves and glutes get
+/// Hard sets a week a muscle should get, both ends included.
+typedef SetsRange = ({int low, int high});
+
+const defaultSetsRange = (low: setsPerWeekLow, high: setsPerWeekHigh);
+
+/// The range Settings accepts: 1–40, low below high.
+bool isValidSetsRange(SetsRange r) =>
+    r.low >= 1 && r.high <= 40 && r.low < r.high;
+
+/// The muscles held to the range. Forearms, abs, calves and glutes get
 /// much of their work from other lifts, so they aren't flagged.
 const flaggedMuscles = [
   Muscle.chest,
@@ -213,13 +223,16 @@ const flaggedMuscles = [
   Muscle.hamstrings,
 ];
 
-/// Main muscles that fall outside 10–20 sets, counting one with no sets
-/// as 0 once anything is trained.
-List<(Muscle, double)> muscleFlags(Map<Muscle, double> sets) => [
+/// Main muscles that fall outside [range] (10–20 sets unless changed),
+/// counting one with no sets as 0 once anything is trained.
+List<(Muscle, double)> muscleFlags(
+  Map<Muscle, double> sets, [
+  SetsRange range = defaultSetsRange,
+]) => [
   if (sets.isNotEmpty)
     for (final m in flaggedMuscles)
       if ((sets[m] ?? 0) case final s
-          when s.round() < setsPerWeekLow || s.round() > setsPerWeekHigh)
+          when s.round() < range.low || s.round() > range.high)
         (m, s),
 ];
 
