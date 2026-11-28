@@ -385,6 +385,34 @@ class TabHeaderBand extends StatelessWidget {
   }
 }
 
+/// Asks before something that can't be undone: [title], [body], Cancel
+/// and a red [action] button. True if confirmed.
+Future<bool> confirmDanger(
+  BuildContext context, {
+  required String title,
+  required String body,
+  String action = 'Delete',
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 /// The white bar pinned to the bottom with the screen's main button.
 class BottomAction extends StatelessWidget {
   const BottomAction({super.key, required this.label, required this.onPressed});

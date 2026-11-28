@@ -37,6 +37,70 @@ extension ProgressQueries on AppDatabase {
         }
       });
 
+  /// Every weigh-in, newest first.
+  Stream<List<BodyMetric>> watchAllWeights() =>
+      (select(bodyMetrics)
+            ..where((m) => m.deleted.equals(false))
+            ..orderBy([(m) => OrderingTerm.desc(m.date)]))
+          .watch();
+
+  /// The weigh-in on [date], if there is one.
+  Future<BodyMetric?> weightOn(String date) =>
+      (select(bodyMetrics)
+            ..where((m) => m.date.equals(date) & m.deleted.equals(false)))
+          .getSingleOrNull();
+
+  /// Changes a weigh-in's kg and/or date. One weigh-in per day: moved onto
+  /// a day that already has one, it replaces it (the caller asks first).
+  Future<void> updateWeight(
+    String id, {
+    required String date,
+    required double kg,
+  }) => transaction(() async {
+    final now = DateTime.now();
+    final row = await (select(
+      bodyMetrics,
+    )..where((m) => m.id.equals(id))).getSingle();
+    if (row.date == date) {
+      await (update(bodyMetrics)..where((m) => m.id.equals(id))).write(
+        BodyMetricsCompanion(weightKg: Value(kg), updatedAt: Value(now)),
+      );
+      return;
+    }
+    // A day keeps one row, deleted or not (the date is unique): reuse the
+    // target day's row if it has one, and drop this one.
+    final there = await (select(
+      bodyMetrics,
+    )..where((m) => m.date.equals(date))).getSingleOrNull();
+    if (there == null) {
+      await (update(bodyMetrics)..where((m) => m.id.equals(id))).write(
+        BodyMetricsCompanion(
+          date: Value(date),
+          weightKg: Value(kg),
+          updatedAt: Value(now),
+        ),
+      );
+    } else {
+      await (update(bodyMetrics)..where((m) => m.id.equals(there.id))).write(
+        BodyMetricsCompanion(
+          weightKg: Value(kg),
+          deleted: const Value(false),
+          updatedAt: Value(now),
+        ),
+      );
+      await deleteWeight(id);
+    }
+  });
+
+  /// Deletes a weigh-in (kept as a tombstone for sync).
+  Future<void> deleteWeight(String id) =>
+      (update(bodyMetrics)..where((m) => m.id.equals(id))).write(
+        BodyMetricsCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
   /// Every finished session with its sets, newest first. Exercises are in
   /// the order they were first done; sets by number. Sessions with no
   /// sets are left out.

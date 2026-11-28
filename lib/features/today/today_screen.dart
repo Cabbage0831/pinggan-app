@@ -13,6 +13,18 @@ import '../log_food/log_food_screen.dart';
 import '../meals/meal_detail_screen.dart';
 import '../shell/home_shell.dart';
 
+/// The day Today shows: 0 = today, -1 = yesterday, …
+class _DayOffset extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void back() => state--;
+  void forward() => state = state < 0 ? state + 1 : 0;
+  void today() => state = 0;
+}
+
+final _dayOffsetProvider = NotifierProvider<_DayOffset, int>(_DayOffset.new);
+
 /// Today (FR-DASH-1): calories and macros against target, food spend
 /// (FR-COST-10, 12) and the meals. The workout card arrives with build
 /// item 6.
@@ -31,10 +43,13 @@ class TodayScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final goal = ref.watch(activeGoalProvider).value;
-    final day = isoDay(DateTime.now());
+    final offset = ref.watch(_dayOffsetProvider);
+    final today = DateTime.now();
+    // The day shown: today, or an earlier one picked with the arrows.
+    final now = DateTime(today.year, today.month, today.day + offset);
+    final day = isoDay(now);
     final entries =
         ref.watch(entriesForDayProvider(day)).value ?? const <MealEntry>[];
-    final now = DateTime.now();
     final week = (
       isoDay(now.subtract(Duration(days: now.weekday - 1))), // Monday
       isoDay(now.add(Duration(days: DateTime.sunday - now.weekday))),
@@ -60,36 +75,68 @@ class TodayScreen extends ConsumerWidget {
 
     return TabPage(
       shown: ref.watch(homeTabProvider) == HomeTab.today,
-      header: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
         children: [
-          // The date is the title; it shrinks to fit beside the goal
-          // badge on small phones or with large text.
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                DateFormat('EEEE, d MMMM').format(DateTime.now()),
-                style: text.headlineLarge,
+          Row(
+            children: [
+              // The date is the title; it shrinks to fit beside the
+              // arrows on small phones or with large text.
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    DateFormat('EEEE, d MMMM').format(now),
+                    style: text.headlineLarge,
+                  ),
+                ),
               ),
-            ),
+              // Earlier days, to see, edit or delete what was logged.
+              IconButton(
+                tooltip: 'Previous day',
+                iconSize: 30,
+                icon: const Icon(Icons.chevron_left),
+                onPressed: ref.read(_dayOffsetProvider.notifier).back,
+              ),
+              IconButton(
+                tooltip: 'Next day',
+                iconSize: 30,
+                icon: const Icon(Icons.chevron_right),
+                onPressed: offset == 0
+                    ? null
+                    : ref.read(_dayOffsetProvider.notifier).forward,
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            // White, to stand out on the tinted band.
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              goalLabel(goal.type, goal.rateKgPerWeek),
-              style: text.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontSize: 12,
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                // White, to stand out on the tinted band.
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  goalLabel(goal.type, goal.rateKgPerWeek),
+                  style: text.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontSize: 12,
+                  ),
+                ),
               ),
-            ),
+              const Spacer(),
+              if (offset != 0)
+                TextButton(
+                  onPressed: ref.read(_dayOffsetProvider.notifier).today,
+                  child: const Text('Back to Today'),
+                ),
+            ],
           ),
         ],
       ),
@@ -194,7 +241,8 @@ class TodayScreen extends ConsumerWidget {
                       .where((p) => p.slot == slot)
                       .firstOrNull,
                   onOpen: () => open(MealDetailScreen(day: day, slot: slot)),
-                  onAdd: () => open(LogFoodScreen(slot: slot, pushed: true)),
+                  onAdd: () =>
+                      open(LogFoodScreen(slot: slot, day: day, pushed: true)),
                 ),
               ],
             ],

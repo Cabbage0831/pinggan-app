@@ -205,6 +205,66 @@ extension FoodQueries on AppDatabase {
         await refreshSlotCosts(toDay, toSlot);
       });
 
+  /// Moves entries to another day and/or meal. Both meals' costs are
+  /// worked out again (a price paid is shared over what's left in it).
+  Future<void> moveEntries(
+    Iterable<String> ids, {
+    required String day,
+    required MealSlot slot,
+  }) => transaction(() async {
+    final moving = await (select(
+      mealEntries,
+    )..where((e) => e.id.isIn(ids))).get();
+    await (update(mealEntries)..where((e) => e.id.isIn(ids))).write(
+      MealEntriesCompanion(
+        date: Value(day),
+        slot: Value(slot),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    // A food that shared its old meal's price paid is costed from its own
+    // price again; the new meal's price paid, if any, takes over below.
+    final book = await loadPriceBook();
+    for (final e in moving.where((e) => e.mealPaymentId != null)) {
+      final food = e.foodId == null ? null : await foodById(e.foodId!);
+      await (update(mealEntries)..where((x) => x.id.equals(e.id))).write(
+        food == null
+            ? const MealEntriesCompanion(
+                costRm: Value(null),
+                priceLevel: Value(null),
+                priceDate: Value(null),
+                mealPaymentId: Value(null),
+              )
+            : costColumns(book, food, grams: e.grams, cooked: e.isCooked),
+      );
+    }
+    for (final (d, s) in {
+      for (final e in moving) (e.date, e.slot),
+      (day, slot),
+    }) {
+      await refreshSlotCosts(d, s);
+    }
+  });
+
+  /// Deletes a food the user added (FR-LOG-11) and their price for it.
+  /// Meals already logged with it keep their numbers: entries store their
+  /// own kcal, macros and cost. Saved meals skip deleted foods.
+  Future<void> deleteMyFood(String id) => transaction(() async {
+    final now = DateTime.now();
+    await (update(foods)..where(
+          (f) => f.id.equals(id) & f.source.equalsValue(FoodSource.custom),
+        ))
+        .write(
+          FoodsCompanion(deleted: const Value(true), updatedAt: Value(now)),
+        );
+    await (update(priceOverrides)..where((o) => o.foodId.equals(id))).write(
+      PriceOverridesCompanion(
+        deleted: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+  });
+
   /// Marks entries deleted, kept as tombstones for sync (FR-SYNC-3).
   Future<void> deleteEntries(Iterable<String> ids) => transaction(() async {
     final gone = await (select(

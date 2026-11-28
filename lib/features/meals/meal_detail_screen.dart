@@ -15,6 +15,7 @@ import '../log_food/log_food_screen.dart';
 import '../prices/price_dialogs.dart';
 import 'ate_out_sheet.dart';
 import 'meal_price_sheet.dart';
+import 'move_sheet.dart';
 
 /// One meal of one day: its items, totals and cost (FR-LOG-7, 8,
 /// FR-COST-4, 8, 10, 13).
@@ -227,6 +228,23 @@ class MealDetailScreen extends ConsumerWidget {
                         await db.duplicateEntry(e);
                         toast('Duplicated ${e.name}');
                       },
+                      onMove: () async {
+                        final to = await showMoveSheet(
+                          context,
+                          day: day,
+                          slot: slot,
+                        );
+                        if (to == null) return;
+                        await db.moveEntries(
+                          [e.id],
+                          day: to.day,
+                          slot: to.slot,
+                        );
+                        toast(
+                          'Moved ${e.name} to ${slotName(to.slot).toLowerCase()}'
+                          '${to.day == day ? '' : ', ${DateFormat('d MMM').format(DateTime.parse(to.day))}'}',
+                        );
+                      },
                       onDelete: () async {
                         await db.deleteEntries([e.id]);
                         toast('Removed ${e.name}');
@@ -246,7 +264,8 @@ class MealDetailScreen extends ConsumerWidget {
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => LogFoodScreen(slot: slot, pushed: true),
+                builder: (_) =>
+                    LogFoodScreen(slot: slot, day: day, pushed: true),
               ),
             ),
             icon: const Icon(Icons.add),
@@ -333,7 +352,7 @@ class _NameDialogState extends State<_NameDialog> {
   }
 }
 
-enum _Action { edit, price, duplicate, delete }
+enum _Action { edit, price, move, duplicate, delete }
 
 /// Where an entry's saved cost came from (FR-COST-4).
 String _costSource(MealEntry e) {
@@ -358,6 +377,7 @@ class _EntryRow extends StatelessWidget {
     required this.onEdit,
     required this.onSetPrice,
     required this.onDuplicate,
+    required this.onMove,
     required this.onDelete,
   });
   final MealEntry entry;
@@ -367,6 +387,7 @@ class _EntryRow extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback? onSetPrice;
   final VoidCallback onDuplicate;
+  final VoidCallback onMove;
   final VoidCallback onDelete;
 
   @override
@@ -407,6 +428,7 @@ class _EntryRow extends StatelessWidget {
               onSelected: (a) => switch (a) {
                 _Action.edit => onEdit(),
                 _Action.price => onSetPrice?.call(),
+                _Action.move => onMove(),
                 _Action.duplicate => onDuplicate(),
                 _Action.delete => onDelete(),
               },
@@ -420,6 +442,10 @@ class _EntryRow extends StatelessWidget {
                     value: _Action.price,
                     child: Text('Change Price'),
                   ),
+                const PopupMenuItem(
+                  value: _Action.move,
+                  child: Text('Move To…'),
+                ),
                 const PopupMenuItem(
                   value: _Action.duplicate,
                   child: Text('Duplicate'),

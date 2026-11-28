@@ -15,6 +15,7 @@ import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../shell/home_shell.dart';
+import 'weigh_ins_screen.dart';
 import 'workout_history_screen.dart';
 
 /// The lift picked on the strength card; null = the one trained most.
@@ -306,12 +307,24 @@ class _WeightCard extends StatelessWidget {
           null => 'Weigh in over a week or more to see your trend.',
           final r => paceSentence(goal.type, goal.rateKgPerWeek, r),
         }, style: text.bodySmall),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton(
-            onPressed: onLog,
-            child: Text(loggedToday ? 'Change Today\'s Weight' : 'Log Weight'),
-          ),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton(
+              onPressed: onLog,
+              child: Text(
+                loggedToday ? 'Change Today\'s Weight' : 'Log Weight',
+              ),
+            ),
+            // Every weigh-in, to fix or delete one.
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const WeighInsScreen()),
+              ),
+              child: const Text('All Weigh-Ins'),
+            ),
+          ],
         ),
       ],
     );

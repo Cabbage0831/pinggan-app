@@ -90,6 +90,9 @@ void main() {
       ),
     );
     await waitFor(find.text('Lunch'));
+    // The meals sit low on Today; clear of the bottom nav bar first.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pump();
     await tester.tap(find.text('Lunch'));
     await waitFor(find.text('Ate Out? Pick the Dish and Price'));
     await tester.pump();

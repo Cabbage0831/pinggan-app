@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -24,10 +25,15 @@ class LogFoodScreen extends ConsumerStatefulWidget {
   const LogFoodScreen({
     super.key,
     this.slot,
+    this.day,
     this.pushed = false,
     this.myFoods = false,
   });
   final MealSlot? slot;
+
+  /// The day food is logged to ('YYYY-MM-DD'); null is today. Earlier
+  /// days come from Today's day arrows and their meals.
+  final String? day;
   final bool pushed;
 
   /// Opens on the "My foods" filter (from Settings).
@@ -48,6 +54,9 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   AppDatabase get _db => ref.read(databaseProvider);
 
+  /// Where food goes: the day passed in, or today.
+  String get _day => widget.day ?? isoDay(DateTime.now());
+
   Future<List<Object>> _load() async {
     final q = _search.text;
     _book = await _db.loadPriceBook();
@@ -57,6 +66,23 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       _Show.myFoods => await _db.searchFoods(q, filter: FoodFilter.myFoods),
       _Show.recent => await _db.searchFoods(q, filter: FoodFilter.recent),
     };
+  }
+
+  Future<void> _deleteMyFood(Food food) async {
+    final ok = await confirmDanger(
+      context,
+      title: 'Delete ${food.name}?',
+      body:
+          'It comes off My Foods and your price for it is removed. Meals '
+          'already logged with it keep their calories and cost.',
+    );
+    if (!ok || !mounted) return;
+    await _db.deleteMyFood(food.id);
+    if (!mounted) return;
+    _reload();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Deleted ${food.name}')));
   }
 
   void _reload() => setState(() {
@@ -91,7 +117,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   }
 
   Future<void> _pickFood(Food food) async {
-    final day = isoDay(DateTime.now());
+    final day = _day;
     final servings = await _db.servingsFor(food.id);
     final book = await _db.loadPriceBook();
     final paid = await _db.paymentFor(day, _slot) != null;
@@ -149,18 +175,14 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   }
 
   Future<void> _ateOut() async {
-    final added = await showAteOutSheet(
-      context,
-      day: isoDay(DateTime.now()),
-      slot: _slot,
-    );
+    final added = await showAteOutSheet(context, day: _day, slot: _slot);
     if (added == null || !mounted) return;
     _reload();
     _toast('Added $added to ${slotName(_slot).toLowerCase()}');
   }
 
   Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
-    await _db.logSavedMeal(meal, day: isoDay(DateTime.now()), slot: _slot);
+    await _db.logSavedMeal(meal, day: _day, slot: _slot);
     _toast('Added ${meal.meal.name} to ${slotName(_slot).toLowerCase()}');
   }
 
@@ -260,6 +282,18 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                       ],
                     ),
                   ),
+                  // Adding to an earlier day: say which, so it's not
+                  // mistaken for today.
+                  if (widget.day case final d? when d != isoDay(DateTime.now()))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      child: Text(
+                        'On ${DateFormat('EEEE, d MMMM').format(DateTime.parse(d))}',
+                        style: text.titleMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: TextField(
@@ -319,6 +353,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                         food: f,
                         price: _book.quoteFor(f),
                         onTap: () => _pickFood(f),
+                        onDelete: () => _deleteMyFood(f),
                       ),
                       final SavedMealWithItems m => _SavedMealRow(
                         meal: m,
@@ -352,10 +387,14 @@ class _FoodRow extends StatelessWidget {
     required this.food,
     required this.price,
     required this.onTap,
+    required this.onDelete,
   });
   final Food food;
   final PriceQuote? price;
   final VoidCallback onTap;
+
+  /// Offered only for the user's own foods.
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -422,6 +461,14 @@ class _FoodRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (mine)
+                PopupMenuButton<String>(
+                  tooltip: 'More for ${food.name}',
+                  onSelected: (_) => onDelete(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
               Icon(
                 Icons.add_circle_outline,
                 color: Theme.of(context).colorScheme.primary,
