@@ -127,16 +127,6 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
     ];
   }
 
-  String? _currentName(List<PcPremise>? downloaded, Map<int, ShopLocation> p) {
-    final code = widget.current;
-    if (code == null) return null;
-    return downloaded
-            ?.where((s) => s.premiseCode == code)
-            .firstOrNull
-            ?.premise ??
-        p[code]?.name;
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -221,7 +211,6 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
       }
     }
 
-    final currentName = _currentName(downloaded, places);
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -231,34 +220,43 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Text(
-                own == null ? 'Favourite shop' : 'Prices for $own',
-                style: text.titleMedium,
+              padding: const EdgeInsets.fromLTRB(4, 24, 16, 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back',
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      own == null ? 'Favourite shop' : 'Prices for $own',
+                      style: text.titleLarge,
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 own == null
-                    ? 'Its PriceCatcher prices come first while they\'re '
-                          'under a week old; otherwise the ${widget.district} '
-                          'median. Only shops that reported prices recently '
-                          'are listed.'
+                    ? 'Add the shop you buy from most, so food costs match '
+                          'what you actually pay there. If it has no recent '
+                          'prices, we use the usual price in '
+                          '${widget.district}.'
                     : 'PriceCatcher doesn\'t visit $own. Pick the shop whose '
                           'prices it should use: another branch of the same '
                           'chain is usually closest.',
                 style: text.bodySmall,
               ),
             ),
-            if (own == null &&
-                widget.currentOwnName != null &&
-                currentName != null)
+            if (own == null && widget.currentOwnName != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  'Now: ${widget.currentOwnName}, with $currentName\'s '
-                  'prices.',
+                  'Now: ${widget.currentOwnName}',
                   style: text.labelMedium,
                 ),
               ),
@@ -274,8 +272,8 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Wrap(
+              padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+              child: Row(
                 children: [
                   if (here == null)
                     TextButton.icon(
@@ -295,8 +293,18 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
                       onPressed: () => setState(() => _here = null),
                       child: const Text('Sort by name'),
                     ),
+                  const Spacer(),
                   if (own == null)
-                    TextButton(
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 32),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        side: const BorderSide(color: AppColors.primaryLight),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.input),
+                        ),
+                      ),
                       onPressed: _nameOwnShop,
                       child: const Text('Shop not listed?'),
                     ),
@@ -320,6 +328,7 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
                   style: text.labelSmall,
                 ),
               ),
+            const SizedBox(height: 12),
             Flexible(
               child: ListView(
                 shrinkWrap: true,

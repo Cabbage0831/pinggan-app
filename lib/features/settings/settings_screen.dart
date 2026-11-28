@@ -153,6 +153,7 @@ class SettingsScreen extends ConsumerWidget {
                   final choice = await showModalBottomSheet<ShopChoice>(
                     context: context,
                     isScrollControlled: true,
+                    useSafeArea: true,
                     builder: (_) => ShopSheet(
                       state: profile.state,
                       district: profile.district,
@@ -470,6 +471,13 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final labelText = Text(
+      label,
+      style: text.bodyLarge?.copyWith(
+        color: color,
+        fontWeight: color == null ? null : FontWeight.w600,
+      ),
+    );
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -478,18 +486,12 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: text.bodyLarge?.copyWith(
-                    color: color,
-                    fontWeight: color == null ? null : FontWeight.w600,
-                  ),
-                ),
-              ),
+              // With a value, the label keeps its natural width and the
+              // value fills the rest, pushed against the right edge.
+              if (value == null) Expanded(child: labelText) else labelText,
               if (value != null) ...[
                 const SizedBox(width: 12),
-                Flexible(
+                Expanded(
                   child: Text(
                     value!,
                     textAlign: TextAlign.right,
