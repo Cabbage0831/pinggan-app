@@ -273,7 +273,11 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
-              child: Row(
+              // One line with the buttons at either end; wraps to two
+              // when they don't fit (small phones, large text).
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (here == null)
                     TextButton.icon(
@@ -293,7 +297,6 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
                       onPressed: () => setState(() => _here = null),
                       child: const Text('Sort by name'),
                     ),
-                  const Spacer(),
                   if (own == null)
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(

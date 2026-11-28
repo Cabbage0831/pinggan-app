@@ -484,30 +484,42 @@ class _Row extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              // With a value, the label keeps its natural width and the
-              // value fills the rest, pushed against the right edge.
-              if (value == null) Expanded(child: labelText) else labelText,
-              if (value != null) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    value!,
-                    textAlign: TextAlign.right,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodyMedium?.copyWith(
+          child: LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                // With a value, the label keeps its natural width (wrapping
+                // past 60% of the row) and the value fills the rest, pushed
+                // against the right edge.
+                if (value == null)
+                  Expanded(child: labelText)
+                else
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+                    child: labelText,
+                  ),
+                if (value != null) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      value!,
+                      textAlign: TextAlign.right,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+                if (color == null && onTap != null)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 4),
+                    child: Icon(
+                      Icons.chevron_right,
                       color: AppColors.textMuted,
                     ),
                   ),
-                ),
               ],
-              if (color == null && onTap != null)
-                const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.chevron_right, color: AppColors.textMuted),
-                ),
-            ],
+            ),
           ),
         ),
       ),

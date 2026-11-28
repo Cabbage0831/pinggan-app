@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -27,6 +28,39 @@ final _pickedLiftProvider = NotifierProvider<_PickedLift, String?>(
   _PickedLift.new,
 );
 
+/// The nutrient on the weekly intake chart; stays put while weeks change.
+class _PickedNutrient extends Notifier<Nutrient> {
+  @override
+  Nutrient build() => Nutrient.kcal;
+
+  void pick(Nutrient n) => state = n;
+}
+
+final _nutrientProvider = NotifierProvider<_PickedNutrient, Nutrient>(
+  _PickedNutrient.new,
+);
+
+/// The week shown on the weekly cards: 0 = this week, -1 = last week, …
+class _WeekOffset extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void back() => state--;
+  void forward() => state = state < 0 ? state + 1 : 0;
+}
+
+final _weekOffsetProvider = NotifierProvider<_WeekOffset, int>(_WeekOffset.new);
+
+/// "24–30 Nov", or "27 Oct – 2 Nov" across a month.
+String _weekRange(DateTime monday) {
+  final sunday = DateTime(monday.year, monday.month, monday.day + 6);
+  if (monday.month == sunday.month) {
+    return '${monday.day}–${DateFormat('d MMM').format(sunday)}';
+  }
+  final f = DateFormat('d MMM');
+  return '${f.format(monday)} – ${f.format(sunday)}';
+}
+
 /// Progress (FR-DASH-2, 3): body weight over 4 weeks, calories this week,
 /// food spend and the cheapest protein, and a lift's estimated 1RM.
 class ProgressScreen extends ConsumerWidget {
@@ -37,7 +71,14 @@ class ProgressScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final now = DateTime.now();
     final today = isoDay(now);
-    final monday = mondayOf(now);
+    final offset = ref.watch(_weekOffsetProvider);
+    final thisWeek = offset == 0;
+    final thisMonday = mondayOf(now);
+    final monday = DateTime(
+      thisMonday.year,
+      thisMonday.month,
+      thisMonday.day + 7 * offset,
+    );
     final week = (isoDay(monday), isoDay(monday.add(const Duration(days: 6))));
     final window = (
       isoDay(DateTime(now.year, now.month, now.day - progressWindowDays + 1)),
@@ -75,12 +116,38 @@ class ProgressScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
         children: [
-          Text(
-            '${_goalName(goal.type)} · week ${goalWeek(goal.startDate, today)}',
-            style: text.bodySmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${_goalName(goal.type)} · week '
+                      '${goalWeek(goal.startDate, today)}',
+                      style: text.bodySmall,
+                    ),
+                    const SizedBox(height: 2),
+                    // One line, shrunk if the week switcher leaves too
+                    // little room (small phones, large text).
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text('Progress', style: text.headlineLarge),
+                    ),
+                  ],
+                ),
+              ),
+              _WeekSwitcher(
+                label: _weekRange(monday),
+                onBack: ref.read(_weekOffsetProvider.notifier).back,
+                onForward: thisWeek
+                    ? null
+                    : ref.read(_weekOffsetProvider.notifier).forward,
+              ),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text('Progress', style: text.headlineLarge),
           const SizedBox(height: 14),
           _WeightCard(
             points: [for (final w in weights) (date: w.date, kg: w.weightKg)],
@@ -90,13 +157,17 @@ class ProgressScreen extends ConsumerWidget {
             onLog: () => _logWeight(context, ref, today, latest?.weightKg),
           ),
           const SizedBox(height: 12),
-          _CaloriesCard(
+          _IntakeCard(
             week: weekIntake(monday, weekEntries),
             today: today,
             goal: goal,
+            thisWeek: thisWeek,
+            nutrient: ref.watch(_nutrientProvider),
+            onPick: ref.read(_nutrientProvider.notifier).pick,
           ),
           const SizedBox(height: 12),
           _SpendCard(
+            thisWeek: thisWeek,
             spent: spendOf(weekEntries, weekPayments).rm,
             pace: spendPace(spendOf(weekEntries, weekPayments).rm, monday, now),
             budgetRm: profile?.weeklyBudgetRm,
@@ -351,26 +422,95 @@ class _WeightChart extends StatelessWidget {
   }
 }
 
-/// Calories Monday to Sunday against the target (FR-DASH-2), with the
-/// week's protein average.
-class _CaloriesCard extends StatelessWidget {
-  const _CaloriesCard({
-    required this.week,
-    required this.today,
-    required this.goal,
+/// "‹ 24–30 Nov ›": steps the weekly cards back and forth. [onForward] is
+/// null on the current week, as there's nothing after it.
+class _WeekSwitcher extends StatelessWidget {
+  const _WeekSwitcher({
+    required this.label,
+    required this.onBack,
+    required this.onForward,
   });
-  final List<DayIntake> week;
-  final String today;
-  final Goal goal;
-
-  static const _days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  final String label;
+  final VoidCallback onBack;
+  final VoidCallback? onForward;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final avg = weekAverage(week, today);
-    final target = goal.kcalTarget.toDouble();
-    final top = week.fold(target, (a, d) => d.kcal > a ? d.kcal : a) * 1.15;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Previous week',
+          icon: const Icon(Icons.chevron_left),
+          onPressed: onBack,
+        ),
+        Text(
+          label,
+          style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        IconButton(
+          tooltip: 'Next week',
+          icon: const Icon(Icons.chevron_right),
+          onPressed: onForward,
+        ),
+      ],
+    );
+  }
+}
+
+/// Calories, protein, carbs or fat, Monday to Sunday, against the day's
+/// target (FR-DASH-2). The calories view also shows the protein average.
+class _IntakeCard extends StatelessWidget {
+  const _IntakeCard({
+    required this.week,
+    required this.today,
+    required this.goal,
+    required this.thisWeek,
+    required this.nutrient,
+    required this.onPick,
+  });
+  final List<DayIntake> week;
+  final String today;
+  final Goal goal;
+  final bool thisWeek;
+  final Nutrient nutrient;
+  final ValueChanged<Nutrient> onPick;
+
+  static const _days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  static String _name(Nutrient n) => switch (n) {
+    Nutrient.kcal => 'Calories',
+    Nutrient.protein => 'Protein',
+    Nutrient.carbs => 'Carbs',
+    Nutrient.fat => 'Fat',
+  };
+
+  /// Protein shares the brand green with calories (as on Today).
+  static Color _color(Nutrient n) => switch (n) {
+    Nutrient.kcal || Nutrient.protein => AppColors.primary,
+    Nutrient.carbs => AppColors.carbs,
+    Nutrient.fat => AppColors.fat,
+  };
+
+  /// Today's bar is lighter: the day is still filling up.
+  static Color _todayColor(Nutrient n) => switch (n) {
+    Nutrient.kcal || Nutrient.protein => AppColors.primaryLight,
+    _ => _color(n).withValues(alpha: 0.4),
+  };
+
+  String _amount(num v) => nutrient == Nutrient.kcal ? kcal(v) : grams(v);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final n = nutrient;
+    final avg = weekAverage(week, today, n);
+    final target = n.targetOf(goal).toDouble();
+    final top = week.fold(target, (a, d) => n.of(d) > a ? n.of(d) : a) * 1.15;
+    final proteinAvg = n == Nutrient.kcal
+        ? weekAverage(week, today, Nutrient.protein)
+        : null;
     return SectionCard(
       gap: 10,
       children: [
@@ -379,17 +519,38 @@ class _CaloriesCard extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Expanded(
-              child: Text('Calories this week', style: text.titleMedium),
+              child: Text(
+                thisWeek ? '${_name(n)} this week' : _name(n),
+                style: text.titleMedium,
+              ),
             ),
-            if (avg != null)
-              Text('avg ${kcal(avg.kcal)}', style: text.bodySmall),
+            if (avg != null) Text('avg ${_amount(avg)}', style: text.bodySmall),
+          ],
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final m in Nutrient.values)
+              ChoiceChip(
+                label: Text(_name(m)),
+                selected: m == n,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) => onPick(m),
+              ),
           ],
         ),
         Semantics(
-          label: [
-            for (final (i, d) in week.indexed)
-              if (d.logged) '${_dayNames[i]} ${kcal(d.kcal)}',
-          ].join(', ').ifEmpty('Nothing logged this week'),
+          label:
+              [
+                    for (final (i, d) in week.indexed)
+                      if (d.logged) '${_dayNames[i]} ${_amount(n.of(d))}',
+                  ]
+                  .join(', ')
+                  .ifEmpty(
+                    thisWeek ? 'Nothing logged this week' : 'Nothing logged',
+                  ),
           excludeSemantics: true,
           child: SizedBox(
             height: 132,
@@ -418,8 +579,9 @@ class _CaloriesCard extends StatelessWidget {
                         alignment: Alignment.topRight,
                         padding: const EdgeInsets.only(bottom: 4),
                         style: _axisStyle.copyWith(color: AppColors.text),
-                        labelResolver: (_) =>
-                            'target ${groupDigits(goal.kcalTarget)}',
+                        labelResolver: (_) => n == Nutrient.kcal
+                            ? 'target ${groupDigits(goal.kcalTarget)}'
+                            : 'target ${grams(n.targetOf(goal))}',
                       ),
                     ),
                   ],
@@ -458,11 +620,9 @@ class _CaloriesCard extends StatelessWidget {
                       barRods: [
                         if (d.logged)
                           BarChartRodData(
-                            toY: d.kcal,
+                            toY: n.of(d),
                             width: 28,
-                            color: d.date == today
-                                ? AppColors.primaryLight
-                                : AppColors.primary,
+                            color: d.date == today ? _todayColor(n) : _color(n),
                             borderRadius: BorderRadius.circular(5),
                           ),
                       ],
@@ -472,9 +632,9 @@ class _CaloriesCard extends StatelessWidget {
             ),
           ),
         ),
-        if (avg != null)
+        if (proteinAvg != null)
           Text(
-            'Protein avg ${grams(avg.proteinG)} of ${goal.proteinG} g',
+            'Protein avg ${grams(proteinAvg)} of ${goal.proteinG} g',
             style: text.bodySmall,
           ),
       ],
@@ -500,11 +660,13 @@ extension on String {
 /// the last 4 weeks (FR-DASH-2, FR-COST-10, 12).
 class _SpendCard extends StatelessWidget {
   const _SpendCard({
+    required this.thisWeek,
     required this.spent,
     required this.pace,
     required this.budgetRm,
     required this.cheapest,
   });
+  final bool thisWeek;
   final double spent;
   final double pace;
   final double? budgetRm;
@@ -524,7 +686,10 @@ class _SpendCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Food spend this week', style: _cardLabel(text)),
+                  Text(
+                    thisWeek ? 'Food spend this week' : 'Food spend',
+                    style: _cardLabel(text),
+                  ),
                   const SizedBox(height: 2),
                   Text(rm(spent), style: _bigFigure(text)),
                 ],
@@ -533,7 +698,7 @@ class _SpendCard extends StatelessWidget {
             Text(
               [
                 if (budget != null) 'Budget ${rm(budget)}',
-                if (spent > 0) 'on pace for ${rm(pace)}',
+                if (thisWeek && spent > 0) 'on pace for ${rm(pace)}',
               ].join('\n'),
               textAlign: TextAlign.right,
               style: text.bodySmall,
@@ -548,7 +713,7 @@ class _SpendCard extends StatelessWidget {
               minHeight: 8,
               color: spent >= budget
                   ? AppColors.danger
-                  : pace > budget
+                  : thisWeek && pace > budget
                   ? AppColors.fat
                   : AppColors.text,
               backgroundColor: AppColors.barTrack,

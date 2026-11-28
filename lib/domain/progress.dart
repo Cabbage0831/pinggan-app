@@ -72,8 +72,38 @@ String paceSentence(GoalType type, double rateKgPerWeek, double kgPerWeek) {
   return '$change. $goal';
 }
 
-/// One day of the calorie chart.
-typedef DayIntake = ({String date, double kcal, double proteinG, bool logged});
+/// What the weekly intake chart can show, with each day's total.
+enum Nutrient {
+  kcal,
+  protein,
+  carbs,
+  fat;
+
+  double of(DayIntake d) => switch (this) {
+    kcal => d.kcal,
+    protein => d.proteinG,
+    carbs => d.carbG,
+    fat => d.fatG,
+  };
+
+  /// The day's target from the goal.
+  int targetOf(Goal g) => switch (this) {
+    kcal => g.kcalTarget,
+    protein => g.proteinG,
+    carbs => g.carbG,
+    fat => g.fatG,
+  };
+}
+
+/// One day of the intake chart.
+typedef DayIntake = ({
+  String date,
+  double kcal,
+  double proteinG,
+  double carbG,
+  double fatG,
+  bool logged,
+});
 
 /// Monday to Sunday of [monday]'s week, with what was logged each day.
 List<DayIntake> weekIntake(DateTime monday, Iterable<MealEntry> entries) {
@@ -89,26 +119,21 @@ List<DayIntake> weekIntake(DateTime monday, Iterable<MealEntry> entries) {
           date: d,
           kcal: mine.fold(0.0, (a, e) => a + e.kcal),
           proteinG: mine.fold(0.0, (a, e) => a + e.proteinG),
+          carbG: mine.fold(0.0, (a, e) => a + e.carbG),
+          fatG: mine.fold(0.0, (a, e) => a + e.fatG),
           logged: mine.isNotEmpty,
         );
       }(),
   ];
 }
 
-/// The average over finished days that have something logged; today
-/// counts only when no earlier day does. Null when nothing is logged.
-({double kcal, double proteinG})? weekAverage(
-  List<DayIntake> week,
-  String today,
-) {
+/// The average of [n] over finished days that have something logged;
+/// today counts only when no earlier day does. Null when nothing is logged.
+double? weekAverage(List<DayIntake> week, String today, Nutrient n) {
   var days = week.where((d) => d.logged && d.date.compareTo(today) < 0);
   if (days.isEmpty) days = week.where((d) => d.logged && d.date == today);
   if (days.isEmpty) return null;
-  final n = days.length;
-  return (
-    kcal: days.fold(0.0, (a, d) => a + d.kcal) / n,
-    proteinG: days.fold(0.0, (a, d) => a + d.proteinG) / n,
-  );
+  return days.fold(0.0, (a, d) => a + n.of(d)) / days.length;
 }
 
 /// What the week will cost at this rate: spend so far ÷ days gone

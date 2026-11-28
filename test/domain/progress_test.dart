@@ -125,14 +125,16 @@ void main() {
     });
 
     test('average leaves out today and days with nothing logged', () {
-      final avg = weekAverage(week, '2026-11-19')!;
-      expect(avg.kcal, 2450);
-      expect(avg.proteinG, 150);
+      expect(weekAverage(week, '2026-11-19', Nutrient.kcal), 2450);
+      expect(weekAverage(week, '2026-11-19', Nutrient.protein), 150);
     });
 
     test('on Monday, today is the average', () {
-      expect(weekAverage(week, '2026-11-16')!.kcal, 2400);
-      expect(weekAverage(weekIntake(monday, []), '2026-11-16'), isNull);
+      expect(weekAverage(week, '2026-11-16', Nutrient.kcal), 2400);
+      expect(
+        weekAverage(weekIntake(monday, []), '2026-11-16', Nutrient.kcal),
+        isNull,
+      );
     });
   });
 

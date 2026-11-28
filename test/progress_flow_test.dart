@@ -165,7 +165,22 @@ void main() {
     expect(find.text('avg 240 kcal'), findsOneWidget);
     expect(find.text('Protein avg 45 g of 160 g'), findsOneWidget);
 
+    // The same chart for protein, then back to calories.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Protein'));
+    await settle();
+    expect(find.text('Protein this week'), findsOneWidget);
+    expect(find.text('avg 45 g'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Calories'));
+    await settle();
+    expect(find.text('Calories this week'), findsOneWidget);
+
     // Spend: RM 2.79 so far, and chicken at RM 0.62 per 10 g protein.
+    await tester.scrollUntilVisible(
+      find.text('RM 0.62 per 10 g'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle();
     expect(find.text('RM 2.79'), findsOneWidget);
     expect(find.text('Chicken breast'), findsOneWidget);
     expect(find.text('RM 0.62 per 10 g'), findsOneWidget);
@@ -193,6 +208,27 @@ void main() {
       () => db.watchWeightsBetween(today, today).first,
     );
     expect(saved!.single.weightKg, 80.2);
+
+    // No weeks after this one.
+    await tester.tap(find.byTooltip('Next week'));
+    await settle();
+    expect(find.text('Calories this week'), findsOneWidget);
+
+    // Step back a week: nothing was logged then; step forward again.
+    await tester.tap(find.byTooltip('Previous week'));
+    await settle();
+    expect(find.text('Calories'), findsWidgets);
+    expect(find.text('Food spend'), findsOneWidget);
+    expect(find.text('RM 2.79'), findsNothing);
+    expect(find.text('avg 240 kcal'), findsNothing);
+    await tester.tap(find.byTooltip('Next week'));
+    await settle();
+    expect(find.text('Calories this week'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('RM 2.79'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(db.close);

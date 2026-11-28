@@ -190,51 +190,65 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                     const BackButton()
                   else
                     const SizedBox(width: 8),
-                  Text('Add to', style: text.titleLarge),
-                  // The meal name shrinks (with …) before anything overflows,
-                  // e.g. "post-workout" or large text settings.
+                  // The title shrinks to fit before anything overflows, e.g.
+                  // "Post-workout" or large text settings.
                   Expanded(
-                    child: Align(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: PopupMenuButton<MealSlot>(
-                        tooltip: 'Change meal',
-                        initialValue: _slot,
-                        onSelected: (s) => setState(() => _slot = s),
-                        itemBuilder: (_) => [
-                          for (final s in MealSlot.values)
-                            PopupMenuItem(value: s, child: Text(slotName(s))),
-                        ],
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 2,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  slotName(_slot).toLowerCase(),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.titleLarge?.copyWith(
+                      child: Row(
+                        children: [
+                          Text('Add To:', style: text.titleLarge),
+                          const SizedBox(width: 8),
+                          PopupMenuButton<MealSlot>(
+                            tooltip: 'Change meal',
+                            initialValue: _slot,
+                            onSelected: (s) => setState(() => _slot = s),
+                            itemBuilder: (_) => [
+                              for (final s in MealSlot.values)
+                                PopupMenuItem(
+                                  value: s,
+                                  child: Text(slotName(s)),
+                                ),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    slotName(_slot),
+                                    style: text.titleLarge?.copyWith(
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_drop_down,
+                                    size: 20,
                                     color: AppColors.primary,
                                   ),
-                                ),
+                                ],
                               ),
-                              const Icon(
-                                Icons.arrow_drop_down,
-                                size: 20,
-                                color: AppColors.primary,
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                  TextButton(
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      side: const BorderSide(color: AppColors.primaryLight),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.input),
+                      ),
+                    ),
                     onPressed: _addFromLabel,
-                    child: const Text('From label'),
+                    child: const Text('From Label'),
                   ),
                 ],
               ),
