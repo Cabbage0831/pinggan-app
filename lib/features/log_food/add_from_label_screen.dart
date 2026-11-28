@@ -133,212 +133,287 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     final pack = _n('pack'), price = _n('price');
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add From Label'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Tooltip(
-              message: 'Scanning the label with the camera comes in phase 2',
-              child: OutlinedButton.icon(
-                onPressed: null,
-                icon: const Icon(Icons.document_scanner_outlined, size: 18),
-                label: const Text('Scan'),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            Text(
-              'Copy the nutrition panel from the pack. The food is saved to My foods on this phone.',
-              style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 14),
-            SectionCard(
-              gap: 14,
-              children: [
-                _field('Name', 'name', number: false, required: true),
-                _field(
-                  'Brand (optional)',
-                  'brand',
-                  number: false,
-                  hint: 'Who makes it',
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SectionCard(
-              gap: 14,
-              children: [
-                Text("You're copying the column", style: text.labelMedium),
-                SegmentedButton<LabelBasis>(
-                  segments: const [
-                    ButtonSegment(
-                      value: LabelBasis.per100g,
-                      label: Text('Per 100 g'),
-                    ),
-                    ButtonSegment(
-                      value: LabelBasis.perServing,
-                      label: Text('Per Serving'),
-                    ),
-                  ],
-                  selected: {_basis},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => setState(() => _basis = s.single),
-                ),
-                if (perServing)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 10,
-                    children: [
-                      Expanded(
-                        child: _field(
-                          'Serving Name',
-                          'servingName',
-                          number: false,
-                          hint: '1 slice',
-                        ),
-                      ),
-                      Expanded(
-                        child: _field(
-                          'Serving Size',
-                          'servingGrams',
-                          unit: 'g',
-                          required: true,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SectionCard(
-              gap: 14,
-              children: [
-                Text(
-                  perServing ? 'Per Serving' : 'Per 100 g',
-                  style: text.titleSmall,
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: 10,
+      // As on Log Food: the header sits on the tab's tinted band, which
+      // draws under the status bar itself.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TabHeaderBand(
+                padding: const EdgeInsets.fromLTRB(8, 12, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 6,
                   children: [
-                    Expanded(child: _field('Energy', 'energy', required: true)),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('kcal')),
-                        ButtonSegment(value: true, label: Text('kJ')),
+                    Row(
+                      children: [
+                        const BackButton(),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Add From Label',
+                              style: text.titleLarge,
+                            ),
+                          ),
+                        ),
+                        Tooltip(
+                          message:
+                              'Scanning the label with the camera comes in '
+                              'phase 2',
+                          child: OutlinedButton.icon(
+                            // White, to stand out on the tinted band.
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.surface,
+                            ),
+                            onPressed: null,
+                            icon: const Icon(
+                              Icons.document_scanner_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Scan'),
+                          ),
+                        ),
                       ],
-                      selected: {_kj},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (s) => setState(() => _kj = s.single),
                     ),
-                  ],
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: _field(
-                        'Protein',
-                        'protein',
-                        unit: 'g',
-                        required: true,
-                      ),
-                    ),
-                    Expanded(
-                      child: _field('Carbs', 'carb', unit: 'g', required: true),
-                    ),
-                    Expanded(
-                      child: _field('Fat', 'fat', unit: 'g', required: true),
-                    ),
-                  ],
-                ),
-                Text('Also on the label (optional)', style: text.labelMedium),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
-                  children: [
-                    Expanded(child: _field('Sugar', 'sugar', unit: 'g')),
-                    Expanded(child: _field('Fibre', 'fibre', unit: 'g')),
-                    Expanded(child: _field('Sodium', 'sodium', unit: 'mg')),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SectionCard(
-              gap: 12,
-              children: [
-                Text('Price (Optional)', style: text.titleSmall),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: _field(
-                        'Pack Size',
-                        'pack',
-                        unit: 'g',
-                        pairedWith: 'price',
-                      ),
-                    ),
-                    Expanded(
-                      child: _field(
-                        'Price Paid',
-                        'price',
-                        prefix: 'RM ',
-                        pairedWith: 'pack',
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        'Copy the nutrition panel from the pack. The food is '
+                        'saved to My Foods on this phone.',
+                        style: text.bodySmall,
                       ),
                     ),
                   ],
                 ),
-                if (pack != null && price != null && pack > 0)
-                  Text(
-                    'RM ${pricePer100g(packGrams: pack, priceRm: price).toStringAsFixed(2)} per 100 g · '
-                    'saved as your price for this food',
-                    style: text.bodySmall,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            if (_implausible case final problem?)
-              Text(
-                problem,
-                style: text.bodyMedium?.copyWith(color: AppColors.danger),
-              )
-            else if (v != null)
-              SectionCard(
-                dark: true,
-                gap: 6,
-                children: [
-                  const Text(
-                    'Saved per 100 g',
-                    style: TextStyle(
-                      color: AppColors.onDarkMuted,
-                      fontSize: 13,
-                    ),
-                  ),
-                  Text(
-                    kcal(v.kcal),
-                    style: text.headlineSmall?.copyWith(color: Colors.white),
-                  ),
-                  Text(
-                    'Protein ${grams(v.proteinG)} · Carbs ${grams(v.carbG)} · Fat ${grams(v.fatG)}',
-                    style: const TextStyle(
-                      color: AppColors.onDarkMuted,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
               ),
-          ],
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  children: [
+                    SectionCard(
+                      gap: 14,
+                      children: [
+                        const CardTitle(Icons.restaurant, 'Food'),
+                        _field('Name', 'name', number: false, required: true),
+                        _field(
+                          'Brand (Optional)',
+                          'brand',
+                          number: false,
+                          hint: 'Who makes it',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SectionCard(
+                      gap: 12,
+                      children: [
+                        // The icon shows the column picked: weighed per
+                        // 100 g, or a serving of food.
+                        if (perServing)
+                          CardTitle.glyph(
+                            (color, size) =>
+                                SteamingPlateIcon(color: color, size: size),
+                            'Label Column',
+                          )
+                        else
+                          CardTitle.glyph(
+                            (color, size) =>
+                                KitchenScaleIcon(color: color, size: size),
+                            'Label Column',
+                          ),
+                        Text(
+                          'Which column of the panel are you copying?',
+                          style: text.bodySmall,
+                        ),
+                        _chips<LabelBasis>(
+                          {
+                            LabelBasis.per100g: 'Per 100 g',
+                            LabelBasis.perServing: 'Per Serving',
+                          },
+                          _basis,
+                          (b) => setState(() => _basis = b),
+                        ),
+                        if (perServing)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 10,
+                            children: [
+                              Expanded(
+                                child: _field(
+                                  'Serving Name',
+                                  'servingName',
+                                  number: false,
+                                  hint: '1 slice',
+                                ),
+                              ),
+                              Expanded(
+                                child: _field(
+                                  'Serving Size',
+                                  'servingGrams',
+                                  unit: 'g',
+                                  required: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SectionCard(
+                      gap: 14,
+                      children: [
+                        CardTitle(
+                          Icons.donut_large,
+                          perServing ? 'Per Serving' : 'Per 100 g',
+                        ),
+                        Row(
+                          spacing: 10,
+                          children: [
+                            Expanded(
+                              child: _field('Energy', 'energy', required: true),
+                            ),
+                            _chips<bool>(
+                              {false: 'kcal', true: 'kJ'},
+                              _kj,
+                              (k) => setState(() => _kj = k),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 10,
+                          children: [
+                            Expanded(
+                              child: _field(
+                                'Protein',
+                                'protein',
+                                unit: 'g',
+                                required: true,
+                              ),
+                            ),
+                            Expanded(
+                              child: _field(
+                                'Carbs',
+                                'carb',
+                                unit: 'g',
+                                required: true,
+                              ),
+                            ),
+                            Expanded(
+                              child: _field(
+                                'Fat',
+                                'fat',
+                                unit: 'g',
+                                required: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'Also on the Label (Optional)',
+                          style: text.labelMedium,
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 10,
+                          children: [
+                            Expanded(
+                              child: _field('Sugar', 'sugar', unit: 'g'),
+                            ),
+                            Expanded(
+                              child: _field('Fibre', 'fibre', unit: 'g'),
+                            ),
+                            Expanded(
+                              child: _field('Sodium', 'sodium', unit: 'mg'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SectionCard(
+                      gap: 12,
+                      children: [
+                        const CardTitle(
+                          Icons.payments_outlined,
+                          'Price (Optional)',
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 10,
+                          children: [
+                            Expanded(
+                              child: _field(
+                                'Pack Size',
+                                'pack',
+                                unit: 'g',
+                                pairedWith: 'price',
+                              ),
+                            ),
+                            Expanded(
+                              child: _field(
+                                'Price Paid',
+                                'price',
+                                prefix: 'RM ',
+                                pairedWith: 'pack',
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (pack != null && price != null && pack > 0)
+                          Text(
+                            'RM ${pricePer100g(packGrams: pack, priceRm: price).toStringAsFixed(2)} per 100 g · '
+                            'saved as your price for this food',
+                            style: text.bodySmall,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (_implausible case final problem?)
+                      Text(
+                        problem,
+                        style: text.bodyMedium?.copyWith(
+                          color: AppColors.danger,
+                        ),
+                      )
+                    else if (v != null)
+                      // The result, in the tab's colour like Workout's
+                      // session card.
+                      SectionCard(
+                        accent: true,
+                        gap: 4,
+                        children: [
+                          Text(
+                            'Saved per 100 g',
+                            style: text.bodySmall?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            kcal(v.kcal),
+                            style: text.headlineSmall?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            'Protein ${grams(v.proteinG)} · Carbs ${grams(v.carbG)} · Fat ${grams(v.fatG)}',
+                            style: text.bodySmall?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: BottomAction(
@@ -347,6 +422,21 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
       ),
     );
   }
+
+  /// A single choice as chips, like Log Food's filter chips.
+  Widget _chips<T>(Map<T, String> options, T selected, ValueChanged<T> pick) =>
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final MapEntry(key: value, value: label) in options.entries)
+            ChoiceChip(
+              label: Text(label),
+              selected: value == selected,
+              showCheckmark: false,
+              onSelected: (_) => pick(value),
+            ),
+        ],
+      );
 
   Widget _field(
     String label,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -121,8 +123,16 @@ LinearGradient accentCardGradient(ColorScheme scheme) => LinearGradient(
 /// A card's title with a small icon chip in the tab's colour:
 /// "(◔) Today's Macros". [trailing] sits at the right (an average, a count).
 class CardTitle extends StatelessWidget {
-  const CardTitle(this.icon, this.text, {super.key, this.trailing});
-  final IconData icon;
+  const CardTitle(this.icon, this.text, {super.key, this.trailing})
+    : glyph = null;
+
+  /// With a drawn glyph instead of a Material icon; [glyph] gets the
+  /// chip's colour and size, as an icon would.
+  const CardTitle.glyph(this.glyph, this.text, {super.key, this.trailing})
+    : icon = null;
+
+  final IconData? icon;
+  final Widget Function(Color color, double size)? glyph;
   final String text;
   final Widget? trailing;
 
@@ -138,7 +148,11 @@ class CardTitle extends StatelessWidget {
             color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, size: 17, color: scheme.primary),
+          child: Center(
+            child:
+                glyph?.call(scheme.primary, 17) ??
+                Icon(icon, size: 17, color: scheme.primary),
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -148,6 +162,150 @@ class CardTitle extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A plate seen from the side with three wisps of steam: a serving of
+/// food. Drawn on a 24-unit grid like a Material icon, in [color].
+class SteamingPlateIcon extends StatelessWidget {
+  const SteamingPlateIcon({super.key, required this.color, this.size = 24});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _SteamingPlatePainter(color)),
+  );
+}
+
+class _SteamingPlatePainter extends CustomPainter {
+  _SteamingPlatePainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final fill = Paint()..color = color;
+
+    // The rim: a flat bar, slightly wider than the bowl.
+    canvas.drawRRect(
+      RRect.fromLTRBR(1.5, 12.2, 22.5, 13.8, const Radius.circular(0.8)),
+      fill,
+    );
+    // The shallow bowl under it (overlapping the rim, so no seam shows),
+    // and its foot.
+    canvas.drawPath(
+      Path()
+        ..moveTo(3, 13.3)
+        ..lineTo(3.2, 13.8)
+        ..quadraticBezierTo(4.5, 18, 8.5, 18.2)
+        ..lineTo(15.5, 18.2)
+        ..quadraticBezierTo(19.5, 18, 20.8, 13.8)
+        ..lineTo(21, 13.3)
+        ..close(),
+      fill,
+    );
+    canvas.drawRRect(
+      RRect.fromLTRBR(9, 18.6, 15, 20, const Radius.circular(0.7)),
+      fill,
+    );
+
+    // Three wisps of steam.
+    final steam = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    for (final x in [8.0, 12.0, 16.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, 10.2)
+          ..cubicTo(x - 1.6, 9, x + 1.6, 7.4, x, 6.2)
+          ..cubicTo(x - 1.4, 5.2, x + 1.2, 4, x, 3),
+        steam,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SteamingPlatePainter old) => old.color != color;
+}
+
+/// A kitchen scale with a round dial: food weighed per 100 g. Outlined,
+/// on a 24-unit grid like a Material icon, in [color].
+class KitchenScaleIcon extends StatelessWidget {
+  const KitchenScaleIcon({super.key, required this.color, this.size = 24});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _KitchenScalePainter(color)),
+  );
+}
+
+class _KitchenScalePainter extends CustomPainter {
+  _KitchenScalePainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // The tray on top, and the neck holding it.
+    canvas.drawRRect(
+      RRect.fromLTRBR(4, 2, 20, 4.2, const Radius.circular(1.1)),
+      line,
+    );
+    canvas.drawLine(const Offset(10.5, 4.2), const Offset(10.5, 6.4), line);
+    canvas.drawLine(const Offset(13.5, 4.2), const Offset(13.5, 6.4), line);
+
+    // The body: narrower at the top, rounded corners.
+    canvas.drawPath(
+      Path()
+        ..moveTo(7.4, 6.4)
+        ..lineTo(16.6, 6.4)
+        ..quadraticBezierTo(18.1, 6.4, 18.4, 7.9)
+        ..lineTo(20.4, 19.6)
+        ..quadraticBezierTo(20.7, 21.5, 18.8, 21.5)
+        ..lineTo(5.2, 21.5)
+        ..quadraticBezierTo(3.3, 21.5, 3.6, 19.6)
+        ..lineTo(5.6, 7.9)
+        ..quadraticBezierTo(5.9, 6.4, 7.4, 6.4)
+        ..close(),
+      line,
+    );
+
+    // The dial: a ring, tick marks, and the needle.
+    const c = Offset(12, 14);
+    canvas.drawCircle(c, 4.6, line);
+    final tick = Paint()
+      ..color = color
+      ..strokeWidth = 0.9
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4;
+      final d = Offset(math.sin(a), -math.cos(a));
+      canvas.drawLine(c + d * 3.1, c + d * 3.7, tick);
+    }
+    const needle = -0.75; // radians from 12 o'clock
+    canvas.drawLine(
+      c,
+      c + Offset(math.sin(needle), -math.cos(needle)) * 3,
+      line..strokeWidth = 1.3,
+    );
+    canvas.drawCircle(c, 0.9, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_KitchenScalePainter old) => old.color != color;
 }
 
 /// A tab page: its header on a band tinted in the tab's colour that runs

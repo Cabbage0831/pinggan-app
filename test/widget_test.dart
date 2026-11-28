@@ -96,9 +96,10 @@ void main() {
     expect(find.text('0 / 160 g'), findsOneWidget);
 
     // Each tab brings its own colour to the whole app.
-    Color accent() => Theme.of(
-      tester.element(find.byType(NavigationBar)),
-    ).colorScheme.primary;
+    Color accent() =>
+        Theme.of(tester.element(find.byType(NavigationBar)))
+            .colorScheme
+            .primary;
     expect(accent(), TabAccent.today.color);
     await tester.tap(find.text('Workout').last);
     await tester.pumpAndSettle();

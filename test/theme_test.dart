@@ -22,9 +22,9 @@ void main() {
         // Body text on the tinted header band.
         expect(contrast(AppColors.text, a.soft), greaterThanOrEqualTo(4.5));
         // The bold card darkens towards its end, so white stays readable.
-        final end = accentCardGradient(
-          buildAppTheme(accent: a).colorScheme,
-        ).colors.last;
+        final end = accentCardGradient(buildAppTheme(accent: a).colorScheme)
+            .colors
+            .last;
         expect(contrast(Colors.white, end), greaterThanOrEqualTo(4.5));
       });
 
