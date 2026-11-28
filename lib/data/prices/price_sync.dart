@@ -9,7 +9,7 @@ import '../database.dart';
 
 /// Where the nightly price job publishes (repo `pinggan-prices`, SRS 6.2).
 final priceFilesBase = Uri.parse(
-  'https://cabbage831.github.io/pinggan-prices/',
+  'https://cabbage0831.github.io/pinggan-prices/',
 );
 
 /// The price file format this app reads. A newer one needs an app update.
