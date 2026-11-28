@@ -373,10 +373,10 @@ class _CostBox extends StatelessWidget {
                 ),
                 child: Text(
                   p == null
-                      ? 'Add your price'
+                      ? 'Add Your Price'
                       : p.level == PriceLevel.personal
                       ? 'Change my price'
-                      : 'Use my own price',
+                      : 'Use My Own Price',
                 ),
               ),
             ),

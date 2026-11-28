@@ -67,7 +67,7 @@ class _PersonalPriceDialogState extends State<_PersonalPriceDialog> {
     final g = _parse(_weight.text);
     final ok = rmValue != null && g != null && g > 0;
     return AlertDialog(
-      title: Text('Your price for ${widget.foodName.split(',').first}'),
+      title: Text('Your Price for ${widget.foodName.split(',').first}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +126,7 @@ class _PersonalPriceDialogState extends State<_PersonalPriceDialog> {
           onPressed: ok
               ? () => Navigator.pop(context, (rm: rmValue, grams: g))
               : null,
-          child: const Text('Save price'),
+          child: const Text('Save Price'),
         ),
       ],
     );

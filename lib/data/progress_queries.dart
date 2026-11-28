@@ -37,6 +37,64 @@ extension ProgressQueries on AppDatabase {
         }
       });
 
+  /// Every finished session with its sets, newest first. Exercises are in
+  /// the order they were first done; sets by number. Sessions with no
+  /// sets are left out.
+  Stream<List<SessionLog>> watchWorkoutHistory() {
+    final q =
+        select(setLogs).join([
+            innerJoin(
+              workoutSessions,
+              workoutSessions.id.equalsExp(setLogs.sessionId),
+            ),
+            leftOuterJoin(
+              splitDays,
+              splitDays.id.equalsExp(workoutSessions.splitDayId),
+            ),
+          ])
+          ..where(
+            setLogs.deleted.equals(false) &
+                workoutSessions.deleted.equals(false) &
+                workoutSessions.finishedAt.isNotNull(),
+          )
+          ..orderBy([
+            OrderingTerm.desc(workoutSessions.date),
+            OrderingTerm.desc(workoutSessions.startedAt),
+            OrderingTerm.asc(setLogs.loggedAt),
+          ]);
+    return q.watch().map((rows) {
+      final order = <String>[];
+      final sessions = <String, WorkoutSession>{};
+      final names = <String, String?>{};
+      final sets = <String, Map<String, List<SetLog>>>{};
+      for (final r in rows) {
+        final s = r.readTable(workoutSessions);
+        final set = r.readTable(setLogs);
+        if (!sessions.containsKey(s.id)) {
+          order.add(s.id);
+          sessions[s.id] = s;
+          names[s.id] = r.readTableOrNull(splitDays)?.name;
+        }
+        // Maps keep insertion order: exercises by their first set.
+        (sets.putIfAbsent(s.id, () => {})[set.exerciseId] ??= []).add(set);
+      }
+      return [
+        for (final id in order)
+          (
+            session: sessions[id]!,
+            dayName: names[id],
+            exercises: [
+              for (final MapEntry(:key, :value) in sets[id]!.entries)
+                (
+                  exerciseId: key,
+                  sets: value..sort((a, b) => a.setNo.compareTo(b.setNo)),
+                ),
+            ],
+          ),
+      ];
+    });
+  }
+
   /// Every set logged in finished sessions since [from] ('YYYY-MM-DD'),
   /// with its session's day (FR-DASH-3).
   Stream<List<DatedSet>> watchSetsSince(String from) {

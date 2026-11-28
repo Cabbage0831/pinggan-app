@@ -74,10 +74,10 @@ void main() {
     );
     await waitFor(find.text('Breakfast'));
     // Prices download in the background (build item 5).
-    await waitFor(find.textContaining('Selangor · updated 19 Nov'));
+    await waitFor(find.text('Price data updated 19 Nov.', skipOffstage: false));
 
     // Breakfast is empty, so its row offers "Add food".
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Add food').first);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Add Food').first);
     await waitFor(find.text('Search foods'));
 
     await tester.enterText(find.byType(TextField), 'egg');

@@ -55,6 +55,11 @@ final setsSinceProvider = StreamProvider.family<List<DatedSet>, String>(
   (ref, from) => ref.watch(databaseProvider).watchSetsSince(from),
 );
 
+/// Finished workouts with their sets, newest first.
+final workoutHistoryProvider = StreamProvider<List<SessionLog>>(
+  (ref) => ref.watch(databaseProvider).watchWorkoutHistory(),
+);
+
 final areasProvider = FutureProvider<List<StateAreas>>((ref) => loadAreas());
 
 /// Where PriceCatcher shops are, by premise code (Klang Valley for now).

@@ -150,7 +150,8 @@ void main() {
     );
     await waitFor(find.text('Progress'));
     await tester.tap(find.text('Progress').last);
-    await waitFor(find.text('Cut · week 4'));
+    await waitFor(find.text('Week 4'));
+    expect(find.text('Cut'), findsOneWidget);
     await settle();
 
     // Weight: 82 → 80.5 kg in 20 days; the fitted slope is 0.52 kg a week.
@@ -168,11 +169,11 @@ void main() {
     // The same chart for protein, then back to calories.
     await tester.tap(find.widgetWithText(ChoiceChip, 'Protein'));
     await settle();
-    expect(find.text('Protein this week'), findsOneWidget);
+    expect(find.text('Protein This Week'), findsOneWidget);
     expect(find.text('avg 45 g'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Calories'));
     await settle();
-    expect(find.text('Calories this week'), findsOneWidget);
+    expect(find.text('Calories This Week'), findsOneWidget);
 
     // Spend: RM 2.79 so far, and chicken at RM 0.62 per 10 g protein.
     await tester.scrollUntilVisible(
@@ -185,24 +186,61 @@ void main() {
     expect(find.text('Chicken breast'), findsOneWidget);
     expect(find.text('RM 0.62 per 10 g'), findsOneWidget);
 
-    // Bench: 80 × 8 = 101.3 → 85 × 8 = 107.7 kg.
-    await tester.drag(find.text('Food spend this week'), const Offset(0, -500));
+    // This week's workout: bench 85 × 8, one set, an hour.
+    await tester.scrollUntilVisible(
+      find.text('All Workouts'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await settle();
-    expect(find.text('Bench press · est. 1RM'), findsOneWidget);
+    expect(find.text('Workouts This Week'), findsOneWidget);
+    expect(find.text('1 session'), findsOneWidget);
+    expect(find.text('1 set · top 85 kg × 8'), findsOneWidget);
+    expect(find.text('1 set · 680 kg · 60 min'), findsOneWidget);
+
+    // Every workout, newest first; open the older one to see its sets.
+    await tester.tap(find.text('All Workouts'));
+    await settle();
+    expect(find.text('Workout History'), findsOneWidget);
+    // Just the day and split; the sets are one tap away.
+    final sessions = find.textContaining('· Workout');
+    expect(sessions, findsNWidgets(2));
+    expect(find.text('1 set · top 85 kg × 8'), findsNothing);
+    await tester.tap(sessions.last);
+    await settle();
+    expect(find.text('Set 1'), findsOneWidget);
+    expect(find.text('80 kg × 8'), findsOneWidget);
+    expect(find.text('Bench press'), findsOneWidget);
+    await tester.pageBack();
+    await settle();
+    await tester.pageBack();
+    await settle();
+
+    // Bench: 80 × 8 = 101.3 → 85 × 8 = 107.7 kg.
+    await tester.scrollUntilVisible(
+      find.text('Up 6.3 kg in 3 weeks'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle();
+    expect(find.text('Bench press · Est. 1RM'), findsOneWidget);
     expect(find.text('107.7 kg'), findsOneWidget);
-    expect(find.text('Up 6.3 kg in 3 weeks'), findsOneWidget);
 
     // Weigh in today.
-    await tester.drag(find.text('Food spend this week'), const Offset(0, 800));
+    await tester.scrollUntilVisible(
+      find.text('Log Weight'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await settle();
-    await tester.tap(find.text('Log weight'));
+    await tester.tap(find.text('Log Weight'));
     await settle();
     await tester.enterText(find.byType(TextField), '80.2');
     await settle();
     await tester.tap(find.text('Save'));
     await waitFor(find.text('80.2 kg'));
     await settle();
-    expect(find.text('Change today\'s weight'), findsOneWidget);
+    expect(find.text('Change Today\'s Weight'), findsOneWidget);
 
     final saved = await tester.runAsync(
       () => db.watchWeightsBetween(today, today).first,
@@ -210,20 +248,26 @@ void main() {
     expect(saved!.single.weightKg, 80.2);
 
     // No weeks after this one.
+    await tester.scrollUntilVisible(
+      find.byTooltip('Next week'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle();
     await tester.tap(find.byTooltip('Next week'));
     await settle();
-    expect(find.text('Calories this week'), findsOneWidget);
+    expect(find.text('Calories This Week'), findsOneWidget);
 
     // Step back a week: nothing was logged then; step forward again.
     await tester.tap(find.byTooltip('Previous week'));
     await settle();
     expect(find.text('Calories'), findsWidgets);
-    expect(find.text('Food spend'), findsOneWidget);
+    expect(find.text('Food Spend'), findsOneWidget);
     expect(find.text('RM 2.79'), findsNothing);
     expect(find.text('avg 240 kcal'), findsNothing);
     await tester.tap(find.byTooltip('Next week'));
     await settle();
-    expect(find.text('Calories this week'), findsOneWidget);
+    expect(find.text('Calories This Week'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('RM 2.79'),
       200,

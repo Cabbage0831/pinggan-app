@@ -20,6 +20,7 @@ import '../log_food/log_food_screen.dart';
 import '../onboarding/about_you_screen.dart';
 import '../onboarding/goal_screen.dart';
 import '../shell/home_shell.dart';
+import 'about_screen.dart';
 import 'file_actions.dart';
 import 'my_prices_screen.dart';
 import 'settings_dialogs.dart';
@@ -72,22 +73,6 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
         children: [
           Text('Settings', style: text.headlineLarge),
-          const SizedBox(height: 18),
-          SectionCard(
-            dark: true,
-            gap: 6,
-            children: [
-              Text(
-                'Not signed in',
-                style: text.titleSmall?.copyWith(color: AppColors.surface),
-              ),
-              Text(
-                'Your data is only on this phone. Keep a copy with Export '
-                'data below. Sign-in and sync come in a later version.',
-                style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
-              ),
-            ],
-          ),
           _Section('Goal', [
             _Row(
               goalLabel(goal.type, goal.rateKgPerWeek),
@@ -111,7 +96,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
             ),
             _Row(
-              'About you',
+              'About You',
               value:
                   '${_trim(profile.heightCm)} cm · '
                   '${profile.trainingDaysPerWeek} training days',
@@ -120,7 +105,7 @@ class SettingsScreen extends ConsumerWidget {
           ]),
           _Section('Food', [
             _Row(
-              'My foods',
+              'My Foods',
               value: '$myFoods food${myFoods == 1 ? '' : 's'}',
               onTap: () =>
                   open(const LogFoodScreen(pushed: true, myFoods: true)),
@@ -145,7 +130,7 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
               _Row(
-                'Favourite shop',
+                'Favourite Shop',
                 value: shopCode == null
                     ? 'None'
                     : ownShop ?? shop?.premise ?? 'Shop $shopCode',
@@ -169,12 +154,12 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
               _Row(
-                'My prices',
+                'My Prices',
                 value: '$myPrices food${myPrices == 1 ? '' : 's'}',
                 onTap: () => open(const MyPricesScreen()),
               ),
               _Row(
-                'Weekly food budget',
+                'Weekly Food Budget',
                 value: profile.weeklyBudgetRm == null
                     ? 'None'
                     : rm(profile.weeklyBudgetRm!),
@@ -195,7 +180,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           _Section('Workout', [
             _Row(
-              'Sets per muscle a week',
+              'Sets per Muscle a Week',
               value: '${range.low}–${range.high}',
               onTap: () async {
                 final r = await showDialog<SetsRange>(
@@ -210,44 +195,27 @@ class SettingsScreen extends ConsumerWidget {
             for (final r in reminders)
               _ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
           ]),
-          _Section('Your data', [
+          _Section('Your Data', [
             _Row(
-              'Export data',
+              'Export Data',
               value: 'JSON or CSV',
               onTap: () => _export(context, ref),
             ),
-            _Row('Restore from a file', onTap: () => _restore(context, ref)),
+            _Row('Restore from a File', onTap: () => _restore(context, ref)),
             _Row(
-              'Delete all data',
+              'Delete All Data',
               color: AppColors.danger,
               onTap: () => _deleteAll(context, ref),
             ),
           ]),
-          const SizedBox(height: 18),
-          Text(
-            'About Pinggan · version $appVersion',
-            style: text.labelMedium?.copyWith(color: AppColors.textMuted),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Prices: DOSM PriceCatcher (CC BY 4.0). Shop locations: © '
-            'OpenStreetMap contributors (ODbL). Nutrition: USDA '
-            'FoodData Central and SG FoodID (Health Promotion Board, '
-            'Singapore). Pinggan gives general estimates, not medical '
-            'advice.',
-            style: text.labelSmall,
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'Pinggan',
-                applicationVersion: appVersion,
-              ),
-              child: const Text('Licences'),
+          // Version, data credits and licences live on their own page.
+          _Section('About', [
+            _Row(
+              'About App',
+              value: 'Version $appVersion',
+              onTap: () => open(const AboutScreen()),
             ),
-          ),
+          ]),
         ],
       ),
     );
@@ -331,7 +299,7 @@ class SettingsScreen extends ConsumerWidget {
     final when = _exportedAt(json);
     final ok = await _confirm(
       context,
-      title: 'Restore this backup?',
+      title: 'Restore This Backup?',
       body:
           'Everything on this phone is replaced with the backup'
           '${when == null ? '' : ' from $when'}. This can\'t be undone.',
@@ -367,13 +335,13 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
     final ok = await _confirm(
       context,
-      title: 'Delete all data?',
+      title: 'Delete All Data?',
       body:
           'Your foods, logs, weights, splits, workouts and settings are '
           'deleted from this phone, and the app starts again from the '
           'beginning. Export a backup first if you might want them. This '
           'can\'t be undone.',
-      action: 'Delete everything',
+      action: 'Delete Everything',
     );
     if (!ok || !context.mounted) return;
     // This screen goes away as soon as the profile is gone, so everything
@@ -542,7 +510,7 @@ class _ReminderRow extends ConsumerWidget {
       ReminderKind.meal => (slotName(r.slot!), null),
       ReminderKind.workout => ('Workout', 'On your training days'),
       ReminderKind.budget => (
-        'Budget alerts',
+        'Budget Alerts',
         budgetSet
             ? 'At 80% and 100% of your weekly budget'
             : 'Set a weekly food budget first',

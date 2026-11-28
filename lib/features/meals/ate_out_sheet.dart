@@ -182,7 +182,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            Text('Ate out', style: text.titleMedium?.copyWith(fontSize: 18)),
+            Text('Ate Out', style: text.titleMedium?.copyWith(fontSize: 18)),
             if (dishes == null)
               const Center(child: CircularProgressIndicator())
             else
@@ -218,7 +218,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
       OutlinedButton.icon(
         onPressed: _startEstimate,
         icon: const Icon(Icons.add),
-        label: const Text('New dish: quick estimate'),
+        label: const Text('New Dish: Quick Estimate'),
       ),
       _wholeMealLink(),
     ];
@@ -314,7 +314,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         onChanged: changed,
       ),
       _PriceField(controller: _price, onChanged: () => setState(() {})),
-      Text('For a regular plate', style: text.titleSmall),
+      Text('For a Regular Plate', style: text.titleSmall),
       Row(
         spacing: 12,
         children: [
@@ -361,7 +361,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
       if (hasDishes)
         TextButton(
           onPressed: _backToList,
-          child: const Text('Back to my dishes'),
+          child: const Text('Back to My Dishes'),
         )
       else
         _wholeMealLink(),
@@ -381,7 +381,7 @@ class _PriceField extends StatelessWidget {
     inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
     style: Theme.of(context).textTheme.headlineSmall,
     decoration: const InputDecoration(
-      labelText: 'Price you paid',
+      labelText: 'Price You Paid',
       prefixText: 'RM ',
     ),
     onChanged: (_) => onChanged(),

@@ -91,7 +91,7 @@ void main() {
     );
     await waitFor(find.text('Lunch'));
     await tester.tap(find.text('Lunch'));
-    await waitFor(find.text('Ate out? Pick the dish and price'));
+    await waitFor(find.text('Ate Out? Pick the Dish and Price'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1)); // let the page slide in
     // Offline with no price files: the items have no price yet.
@@ -102,7 +102,7 @@ void main() {
     await tester.tap(find.byTooltip('More for Eggs'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Change price'));
+    await tester.tap(find.text('Change Price'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.enterText(find.byType(TextField).last, '2');
@@ -112,7 +112,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('2 items · 2 without a price'), findsOneWidget);
 
-    await tester.tap(find.text('Save as a meal'));
+    await tester.tap(find.text('Save as a Meal'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Cancel'));
@@ -124,7 +124,7 @@ void main() {
     await tester.tap(find.byTooltip('More for Eggs'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Change price'));
+    await tester.tap(find.text('Change Price'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.enterText(find.byType(TextField).last, '1.20');
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('RM 1.20'), findsWidgets);
 
     // Everything's logged already: one price for the whole meal.
-    await tester.tap(find.text('Ate out? Pick the dish and price'));
+    await tester.tap(find.text('Ate Out? Pick the Dish and Price'));
     // No dishes yet, so the sheet opens on the quick estimate.
     await waitFor(find.text('Logged it already? One price for the whole meal'));
     await tester.pump();
@@ -148,15 +148,15 @@ void main() {
     await tester.tap(
       find.text('Logged it already? One price for the whole meal'),
     );
-    await waitFor(find.text('How the cost is split'));
+    await waitFor(find.text('How the Cost Is Split'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.enterText(
-      find.widgetWithText(TextField, 'Price you paid'),
+      find.widgetWithText(TextField, 'Price You Paid'),
       '9',
     );
     await tester.pump();
-    await tester.tap(find.text('Save price paid · RM 9.00'));
+    await tester.tap(find.text('Save Price Paid · RM 9.00'));
     await waitFor(find.text('Ate out · RM 9.00 paid, shared by calories'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -181,7 +181,7 @@ void main() {
     }
 
     // A dish eaten out, new: a quick estimate with calories and protein.
-    await tester.tap(find.text('Ate out? Pick the dish and price'));
+    await tester.tap(find.text('Ate Out? Pick the Dish and Price'));
     await waitFor(find.widgetWithText(TextField, 'Calories'));
     await settle();
     await tester.enterText(
@@ -189,7 +189,7 @@ void main() {
       'Mee goreng',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Price you paid'),
+      find.widgetWithText(TextField, 'Price You Paid'),
       '6',
     );
     await tester.enterText(find.widgetWithText(TextField, 'Calories'), '660');
@@ -204,12 +204,12 @@ void main() {
 
     // Next time it's one tap, at the price paid last time.
     await tester.scrollUntilVisible(
-      find.text('Ate out? Pick the dish and price'),
+      find.text('Ate Out? Pick the Dish and Price'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await settle();
-    await tester.tap(find.text('Ate out? Pick the dish and price'));
+    await tester.tap(find.text('Ate Out? Pick the Dish and Price'));
     await waitFor(find.text('Mee goreng'));
     await settle();
     expect(find.textContaining('last RM 6.00'), findsOneWidget);

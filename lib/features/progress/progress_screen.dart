@@ -15,6 +15,7 @@ import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../shell/home_shell.dart';
+import 'workout_history_screen.dart';
 
 /// The lift picked on the strength card; null = the one trained most.
 class _PickedLift extends Notifier<String?> {
@@ -106,6 +107,8 @@ class ProgressScreen extends ConsumerWidget {
         ref.watch(setsSinceProvider(strengthFrom)).value ?? const <DatedSet>[];
     final exercises =
         ref.watch(exercisesProvider).value ?? const <String, Exercise>{};
+    final workouts =
+        ref.watch(workoutHistoryProvider).value ?? const <SessionLog>[];
     final picked = ref.watch(_pickedLiftProvider);
     if (goal == null) return const Center(child: CircularProgressIndicator());
 
@@ -123,18 +126,21 @@ class ProgressScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${_goalName(goal.type)} · week '
-                      '${goalWeek(goal.startDate, today)}',
-                      style: text.bodySmall,
-                    ),
-                    const SizedBox(height: 2),
-                    // One line, shrunk if the week switcher leaves too
-                    // little room (small phones, large text).
+                    // As on Workout: the plan is the title ("Cut"), shrunk
+                    // if the week switcher leaves too little room, and the
+                    // week of it goes under.
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text('Progress', style: text.headlineLarge),
+                      child: Text(
+                        _goalName(goal.type),
+                        style: text.headlineLarge,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Week ${goalWeek(goal.startDate, today)}',
+                      style: text.titleMedium,
                     ),
                   ],
                 ),
@@ -174,6 +180,17 @@ class ProgressScreen extends ConsumerWidget {
             cheapest: cheapestProtein(windowEntries, windowPayments),
           ),
           const SizedBox(height: 12),
+          _WorkoutsCard(
+            thisWeek: thisWeek,
+            logs: [
+              for (final l in workouts)
+                if (l.session.date.compareTo(week.$1) >= 0 &&
+                    l.session.date.compareTo(week.$2) <= 0)
+                  l,
+            ],
+            library: exercises,
+          ),
+          const SizedBox(height: 12),
           _StrengthCard(
             lift: lift,
             history: history,
@@ -186,7 +203,7 @@ class ProgressScreen extends ConsumerWidget {
             child: TextButton(
               onPressed: () =>
                   ref.read(homeTabProvider.notifier).show(HomeShell.workoutTab),
-              child: const Text('Weekly sets per muscle'),
+              child: const Text('Weekly Sets per Muscle'),
             ),
           ),
         ],
@@ -216,8 +233,8 @@ class ProgressScreen extends ConsumerWidget {
   }
 }
 
-TextStyle? _cardLabel(TextTheme text) =>
-    text.labelMedium?.copyWith(color: AppColors.textMuted);
+/// Every card's title, as on Today ("Today's Macros", "Meals").
+TextStyle? _cardLabel(TextTheme text) => text.titleMedium;
 
 TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
     text.titleLarge?.copyWith(
@@ -266,7 +283,7 @@ class _WeightCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Body weight · last 4 weeks', style: _cardLabel(text)),
+                  Text('Body Weight · Last 4 Weeks', style: _cardLabel(text)),
                   const SizedBox(height: 2),
                   Text(
                     points.isEmpty ? '–' : '${kgLabel(points.last.kg)} kg',
@@ -299,8 +316,7 @@ class _WeightCard extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             onPressed: onLog,
-            style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
-            child: Text(loggedToday ? 'Change today\'s weight' : 'Log weight'),
+            child: Text(loggedToday ? 'Change Today\'s Weight' : 'Log Weight'),
           ),
         ),
       ],
@@ -442,15 +458,14 @@ class _WeekSwitcher extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'Previous week',
+          iconSize: 30,
           icon: const Icon(Icons.chevron_left),
           onPressed: onBack,
         ),
-        Text(
-          label,
-          style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-        ),
+        Text(label, style: text.titleMedium),
         IconButton(
           tooltip: 'Next week',
+          iconSize: 30,
           icon: const Icon(Icons.chevron_right),
           onPressed: onForward,
         ),
@@ -520,7 +535,7 @@ class _IntakeCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                thisWeek ? '${_name(n)} this week' : _name(n),
+                thisWeek ? '${_name(n)} This Week' : _name(n),
                 style: text.titleMedium,
               ),
             ),
@@ -687,7 +702,7 @@ class _SpendCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    thisWeek ? 'Food spend this week' : 'Food spend',
+                    thisWeek ? 'Food Spend This Week' : 'Food Spend',
                     style: _cardLabel(text),
                   ),
                   const SizedBox(height: 2),
@@ -730,7 +745,7 @@ class _SpendCard extends StatelessWidget {
             spacing: 6,
             children: [
               Text(
-                'Cheapest protein you logged · 4 weeks',
+                'Cheapest Protein You Logged · 4 Weeks',
                 style: text.labelMedium,
               ),
               if (cheapest.isEmpty)
@@ -766,6 +781,75 @@ class _SpendCard extends StatelessWidget {
   }
 }
 
+/// The selected week's finished workouts, each with its exercises and top
+/// sets, and a way into the full history.
+class _WorkoutsCard extends StatelessWidget {
+  const _WorkoutsCard({
+    required this.thisWeek,
+    required this.logs,
+    required this.library,
+  });
+  final bool thisWeek;
+  final List<SessionLog> logs;
+  final Map<String, Exercise> library;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SectionCard(
+      gap: 4,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                thisWeek ? 'Workouts This Week' : 'Workouts',
+                style: _cardLabel(text),
+              ),
+            ),
+            if (logs.isNotEmpty)
+              Text(
+                '${logs.length} session${logs.length == 1 ? '' : 's'}',
+                style: text.bodySmall,
+              ),
+          ],
+        ),
+        if (logs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              thisWeek
+                  ? 'No workouts finished this week yet.'
+                  : 'No workouts that week.',
+              style: text.bodySmall,
+            ),
+          ),
+        for (final (i, l) in logs.indexed) ...[
+          if (i > 0) const Divider(),
+          SessionTile(log: l, library: library, maxExercises: 3),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 44),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const WorkoutHistoryScreen(),
+              ),
+            ),
+            child: const Text('All Workouts'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A lift's estimated 1RM over the last 12 weeks (FR-DASH-3).
 class _StrengthCard extends StatelessWidget {
   const _StrengthCard({
@@ -787,7 +871,7 @@ class _StrengthCard extends StatelessWidget {
       return SectionCard(
         gap: 4,
         children: [
-          Text('Strength · est. 1RM', style: _cardLabel(text)),
+          Text('Strength · Est. 1RM', style: _cardLabel(text)),
           Text(
             'Finish a workout session with weights to see your strength '
             'trend.',
@@ -810,7 +894,7 @@ class _StrengthCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${name(id)} · est. 1RM', style: _cardLabel(text)),
+                  Text('${name(id)} · Est. 1RM', style: _cardLabel(text)),
                   const SizedBox(height: 2),
                   Text(
                     '${kgLabel((points.last.kg * 10).round() / 10)} kg',
@@ -859,7 +943,7 @@ class _StrengthCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Show another lift',
+                      'Show Another Lift',
                       style: text.labelLarge?.copyWith(
                         color: AppColors.primary,
                       ),
@@ -950,7 +1034,7 @@ class _WeightDialogState extends State<_WeightDialog> {
   Widget build(BuildContext context) {
     final v = _value;
     return AlertDialog(
-      title: const Text('Today\'s weight'),
+      title: const Text('Today\'s Weight'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

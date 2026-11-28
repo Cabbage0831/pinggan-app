@@ -389,7 +389,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     ifAbsent: () => 1,
                   ),
                 ),
-                child: const Text('Add set'),
+                child: const Text('Add Set'),
               ),
             ],
           ),
@@ -564,7 +564,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             if (prs.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
-                'New personal records',
+                'New Personal Records',
                 style: Theme.of(ctx).textTheme.titleSmall,
               ),
               for (final p in prs) Text(p),
@@ -595,7 +595,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Keep going'),
+          child: const Text('Keep Going'),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
@@ -1073,12 +1073,12 @@ class _EditSetSheetState extends State<_EditSetSheet> {
             onPressed: ok
                 ? () => Navigator.pop(context, _SetChanged(kg, reps, _rpe))
                 : null,
-            child: const Text('Save set'),
+            child: const Text('Save Set'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, _SetDeleted()),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Delete set'),
+            child: const Text('Delete Set'),
           ),
         ],
       ),

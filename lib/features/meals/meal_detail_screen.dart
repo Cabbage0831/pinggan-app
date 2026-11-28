@@ -96,7 +96,7 @@ class MealDetailScreen extends ConsumerWidget {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text('Delete ${slotName(slot).toLowerCase()}?'),
+          title: Text('Delete ${slotName(slot)}?'),
           content: Text(
             '${entries.length} item${entries.length == 1 ? '' : 's'} will be removed from this day.',
           ),
@@ -250,7 +250,7 @@ class MealDetailScreen extends ConsumerWidget {
               ),
             ),
             icon: const Icon(Icons.add),
-            label: const Text('Add food'),
+            label: const Text('Add Food'),
           ),
           TextButton.icon(
             onPressed: () async {
@@ -262,18 +262,18 @@ class MealDetailScreen extends ConsumerWidget {
               if (added != null) toast('Added $added');
             },
             icon: const Icon(Icons.storefront_outlined),
-            label: const Text('Ate out? Pick the dish and price'),
+            label: const Text('Ate Out? Pick the Dish and Price'),
           ),
           if (entries.isNotEmpty) ...[
             const SizedBox(height: 8),
             OutlinedButton(
               onPressed: saveAsMeal,
-              child: const Text('Save as a meal'),
+              child: const Text('Save as a Meal'),
             ),
             TextButton(
               onPressed: deleteAll,
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: Text('Delete ${slotName(slot).toLowerCase()}'),
+              child: Text('Delete ${slotName(slot)}'),
             ),
           ],
         ],
@@ -310,7 +310,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Save as a meal'),
+      title: const Text('Save as a Meal'),
       content: TextField(
         controller: _name,
         autofocus: true,
@@ -413,12 +413,12 @@ class _EntryRow extends StatelessWidget {
               itemBuilder: (_) => [
                 const PopupMenuItem(
                   value: _Action.edit,
-                  child: Text('Change amount'),
+                  child: Text('Change Amount'),
                 ),
                 if (onSetPrice != null)
                   const PopupMenuItem(
                     value: _Action.price,
-                    child: Text('Change price'),
+                    child: Text('Change Price'),
                   ),
                 const PopupMenuItem(
                   value: _Action.duplicate,

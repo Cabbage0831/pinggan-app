@@ -134,7 +134,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add from label'),
+        title: const Text('Add From Label'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -184,7 +184,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                     ),
                     ButtonSegment(
                       value: LabelBasis.perServing,
-                      label: Text('Per serving'),
+                      label: Text('Per Serving'),
                     ),
                   ],
                   selected: {_basis},
@@ -198,7 +198,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                     children: [
                       Expanded(
                         child: _field(
-                          'Serving name',
+                          'Serving Name',
                           'servingName',
                           number: false,
                           hint: '1 slice',
@@ -206,7 +206,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                       ),
                       Expanded(
                         child: _field(
-                          'Serving size',
+                          'Serving Size',
                           'servingGrams',
                           unit: 'g',
                           required: true,
@@ -221,7 +221,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
               gap: 14,
               children: [
                 Text(
-                  perServing ? 'Per serving' : 'Per 100 g',
+                  perServing ? 'Per Serving' : 'Per 100 g',
                   style: text.titleSmall,
                 ),
                 Row(
@@ -276,14 +276,14 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
             SectionCard(
               gap: 12,
               children: [
-                Text('Price (optional)', style: text.titleSmall),
+                Text('Price (Optional)', style: text.titleSmall),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 10,
                   children: [
                     Expanded(
                       child: _field(
-                        'Pack size',
+                        'Pack Size',
                         'pack',
                         unit: 'g',
                         pairedWith: 'price',
@@ -291,7 +291,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                     ),
                     Expanded(
                       child: _field(
-                        'Price paid',
+                        'Price Paid',
                         'price',
                         prefix: 'RM ',
                         pairedWith: 'pack',
@@ -342,7 +342,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
         ),
       ),
       bottomNavigationBar: BottomAction(
-        label: 'Save to My foods',
+        label: 'Save to My Foods',
         onPressed: _saving ? null : _save,
       ),
     );

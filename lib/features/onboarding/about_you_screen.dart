@@ -106,7 +106,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                 ),
               const StepHeader(
                 step: 1,
-                title: 'About you',
+                title: 'About You',
                 subtitle: 'Used to work out your calorie burn. Everything stays on this phone; no account needed.',
               ),
               const SizedBox(height: 16),
@@ -159,7 +159,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                     ],
                   ),
                   _Labelled(
-                    'Activity outside the gym',
+                    'Activity Outside the Gym',
                     DropdownButtonFormField<ActivityLevel>(
                       initialValue: _activity,
                       isExpanded: true,
@@ -185,7 +185,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                         ? 'Pick how many days you train'
                         : null,
                     builder: (field) => _Labelled(
-                      'Training days per week',
+                      'Training Days per Week',
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -228,7 +228,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Where you buy food', style: text.titleSmall),
+                      Text('Where You Buy Food', style: text.titleSmall),
                       Text(
                         'Meal costs use prices from your area.',
                         style: text.bodySmall,

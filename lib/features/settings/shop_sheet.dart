@@ -231,7 +231,7 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      own == null ? 'Favourite shop' : 'Prices for $own',
+                      own == null ? 'Favourite Shop' : 'Prices for $own',
                       style: text.titleLarge,
                     ),
                   ),
@@ -289,27 +289,18 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
                             )
                           : const Icon(Icons.near_me_outlined),
                       label: Text(
-                        _finding ? 'Finding you…' : 'Sort by distance',
+                        _finding ? 'Finding you…' : 'Sort by Distance',
                       ),
                     )
                   else
                     TextButton(
                       onPressed: () => setState(() => _here = null),
-                      child: const Text('Sort by name'),
+                      child: const Text('Sort by Name'),
                     ),
                   if (own == null)
                     OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        side: const BorderSide(color: AppColors.primaryLight),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadii.input),
-                        ),
-                      ),
                       onPressed: _nameOwnShop,
-                      child: const Text('Shop not listed?'),
+                      child: const Text('Shop Not Listed?'),
                     ),
                 ],
               ),
@@ -375,7 +366,7 @@ class _OwnShopDialogState extends State<_OwnShopDialog> {
   Widget build(BuildContext context) {
     final name = _name.text.trim();
     return AlertDialog(
-      title: const Text('Your shop'),
+      title: const Text('Your Shop'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,7 +382,7 @@ class _OwnShopDialogState extends State<_OwnShopDialog> {
             maxLength: 60,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
-              labelText: 'Shop name',
+              labelText: 'Shop Name',
               hintText: 'e.g. Jaya Grocer BMC Mall',
             ),
             onChanged: (_) => setState(() {}),

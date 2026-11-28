@@ -247,3 +247,41 @@ double _round1(double v) => (v * 10).round() / 10;
 /// Week of the goal, counting the start date's week as week 1.
 int goalWeek(String startDate, String today) =>
     (daysBetween(startDate, today) ~/ 7) + 1;
+
+/// One exercise in a finished session, its sets in order.
+typedef LoggedExercise = ({String exerciseId, List<SetLog> sets});
+
+/// A finished workout with what was lifted, for the history views.
+typedef SessionLog = ({
+  WorkoutSession session,
+  String? dayName,
+  List<LoggedExercise> exercises,
+});
+
+extension SessionLogTotals on SessionLog {
+  int get setCount => exercises.fold(0, (a, e) => a + e.sets.length);
+
+  /// Weight × reps over every set, in kg.
+  double get volumeKg => exercises.fold(
+    0.0,
+    (a, e) => a + e.sets.fold(0.0, (b, s) => b + s.loadKg * s.reps),
+  );
+
+  /// How long it ran, or null if the times don't make sense.
+  Duration? get duration {
+    final end = session.finishedAt;
+    if (end == null) return null;
+    final d = end.difference(session.startedAt);
+    return d.isNegative ? null : d;
+  }
+}
+
+/// The heaviest set (most reps on a tie); bodyweight sets count by reps.
+SetLog topSet(List<SetLog> sets) => sets.reduce(
+  (a, b) =>
+      b.loadKg > a.loadKg || (b.loadKg == a.loadKg && b.reps > a.reps) ? b : a,
+);
+
+/// "80 kg × 8", or "12 reps" with no added weight.
+String setLabel(SetLog s) =>
+    s.loadKg > 0 ? '${kgLabel(s.loadKg)} kg × ${s.reps}' : '${s.reps} reps';

@@ -77,7 +77,7 @@ class _PickSplit extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
       children: [
-        Text('Workout', style: text.headlineMedium),
+        Text('Workout', style: text.headlineLarge),
         const SizedBox(height: 4),
         Text(
           'Pick a split to start from. You can change every day, exercise '
@@ -105,7 +105,7 @@ class _PickSplit extends ConsumerWidget {
             isNew: true,
           ),
           icon: const Icon(Icons.add),
-          label: const Text('Build your own'),
+          label: const Text('Build Your Own'),
         ),
       ],
     );
@@ -226,14 +226,27 @@ class _Plan extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text([split.name, ?block].join(' · '), style: text.bodySmall),
-                  Text('Workout', style: text.headlineMedium),
+                  // The split is the title, shrunk to fit beside "Edit
+                  // split" if it's long; "Week 2 of 6" goes under it.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(split.name, style: text.headlineLarge),
+                  ),
+                  if (block != null) ...[
+                    const SizedBox(height: 2),
+                    Text(_titleCase(block), style: text.titleMedium),
+                  ],
                 ],
               ),
             ),
-            OutlinedButton(
-              onPressed: () => openSplitEditor(context, split.copy()),
-              child: const Text('Edit split'),
+            // Raised 5 dp off the header's bottom edge.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: OutlinedButton(
+                onPressed: () => openSplitEditor(context, split.copy()),
+                child: const Text('Edit Split'),
+              ),
             ),
           ],
         ),
@@ -280,6 +293,14 @@ class _Plan extends ConsumerWidget {
     );
   }
 }
+
+/// "deload · week 6 of 6" → "Deload · Week 6 of 6", under the title.
+String _titleCase(String block) => block
+    .split(' ')
+    .map(
+      (w) => w == 'of' || w.isEmpty ? w : w[0].toUpperCase() + w.substring(1),
+    )
+    .join(' ');
 
 class _WeekStrip extends StatelessWidget {
   const _WeekStrip({
@@ -486,7 +507,7 @@ class _TodayCard extends StatelessWidget {
               foregroundColor: AppColors.onAccentOnDark,
             ),
             onPressed: onStart,
-            child: Text(doneToday ? 'Train it again' : 'Start session'),
+            child: Text(doneToday ? 'Train It Again' : 'Start Session'),
           ),
         ],
       ),
@@ -551,7 +572,7 @@ class _RestCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          Text('Rest day', style: text.titleMedium),
+          Text('Rest Day', style: text.titleMedium),
           Text(
             next == null
                 ? 'No training days are on the calendar. Set weekdays in '
@@ -565,7 +586,7 @@ class _RestCard extends StatelessWidget {
               child: TextButton(
                 onPressed: () => _pick(context),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                child: const Text('Train anyway'),
+                child: const Text('Train Anyway'),
               ),
             ),
         ],
@@ -607,8 +628,8 @@ class _SetsPerMuscle extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Sets per muscle, per week',
-                  style: text.titleSmall,
+                  'Sets per Muscle, per Week',
+                  style: text.titleMedium,
                 ),
               ),
               Text('aim ${range.low}–${range.high}', style: text.bodySmall),
@@ -757,7 +778,7 @@ class _ResumeCard extends StatelessWidget {
               foregroundColor: AppColors.onAccentOnDark,
             ),
             onPressed: () => resumeSession(context, session.id),
-            child: const Text('Resume session'),
+            child: const Text('Resume Session'),
           ),
         ],
       ),
@@ -792,7 +813,7 @@ class _BlockDoneCard extends StatelessWidget {
           TextButton(
             onPressed: onStart,
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            child: const Text('Start the next block'),
+            child: const Text('Start the Next Block'),
           ),
         ],
       ),

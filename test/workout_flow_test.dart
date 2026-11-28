@@ -92,7 +92,7 @@ void main() {
 
     // The recommended template opens in the editor, unsaved.
     await tester.tap(find.text('Upper/Lower'));
-    await waitFor(find.text('Save split'));
+    await waitFor(find.text('Save Split'));
     await settle();
     expect(find.text('Upper A'), findsWidgets);
     expect(find.text('4 training days · 73 sets'), findsOneWidget);
@@ -106,41 +106,41 @@ void main() {
     await settle();
     expect(find.text('5 × 6–8 · RPE 8 · rest 3:00'), findsOneWidget);
 
-    await tester.tap(find.text('Save split'));
-    await waitFor(find.text('Edit split'));
+    await tester.tap(find.text('Save Split'));
+    await waitFor(find.text('Edit Split'));
     await settle();
-    expect(find.text('Sets per muscle, per week'), findsOneWidget);
+    expect(find.text('Sets per Muscle, per Week'), findsOneWidget);
 
     final saved = await tester.runAsync(() => db.watchActiveSplit().first);
     expect(saved!.name, 'Upper/Lower');
     expect(saved.days.first.exercises.first.sets, 5);
 
     // Leaving the editor with changes asks first.
-    await tester.tap(find.text('Edit split'));
-    await waitFor(find.text('Save split'));
+    await tester.tap(find.text('Edit Split'));
+    await waitFor(find.text('Save Split'));
     await settle();
     await tester.tap(find.byTooltip('Add a day'));
     await settle();
     expect(find.text('Day 5'), findsWidgets);
     await tester.pageBack();
     await settle();
-    expect(find.text('Discard changes?'), findsOneWidget);
+    expect(find.text('Discard Changes?'), findsOneWidget);
     await tester.tap(find.text('Discard'));
     await settle();
     await settle();
-    expect(find.text('Edit split'), findsOneWidget);
+    expect(find.text('Edit Split'), findsOneWidget);
     final still = await tester.runAsync(() => db.watchActiveSplit().first);
     expect(still!.days, hasLength(4));
 
     // Blocks and rolling (FR-SPLIT-6, 7): set in the editor, shown here.
-    await tester.tap(find.text('Edit split'));
+    await tester.tap(find.text('Edit Split'));
     await waitFor(find.text('No blocks · missed days are skipped'));
     await settle();
     await tester.tap(find.text('No blocks · missed days are skipped'));
     await settle();
-    await tester.tap(find.text('Train in blocks'));
+    await tester.tap(find.text('Train in Blocks'));
     await settle();
-    await tester.tap(find.text('Roll missed days forward'));
+    await tester.tap(find.text('Roll Missed Days Forward'));
     await settle();
     await tester.tap(find.text('Done'));
     await settle();
@@ -148,8 +148,9 @@ void main() {
       find.text('6-week blocks · deload in week 6 · missed days roll forward'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Save split'));
-    await waitFor(find.text('Upper/Lower · week 1 of 6'));
+    await tester.tap(find.text('Save Split'));
+    await waitFor(find.text('Week 1 of 6'));
+    expect(find.text('Upper/Lower'), findsWidgets);
     final blocked = await tester.runAsync(() => db.watchActiveSplit().first);
     expect(blocked!.rollMissedDays, isTrue);
     expect(

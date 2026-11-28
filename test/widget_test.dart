@@ -51,9 +51,9 @@ void main() {
   testWidgets('a new user starts on onboarding, with starter foods loaded', (
     tester,
   ) async {
-    await pumpApp(tester, find.text('About you'));
+    await pumpApp(tester, find.text('About You'));
 
-    expect(find.text('About you'), findsOneWidget);
+    expect(find.text('About You'), findsOneWidget);
     expect(find.text('Step 1 of 2'), findsOneWidget);
     final foods = await tester.runAsync(() => db.select(db.foods).get());
     expect(foods, isNotEmpty);

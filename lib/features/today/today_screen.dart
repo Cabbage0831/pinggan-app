@@ -44,7 +44,6 @@ class TodayScreen extends ConsumerWidget {
         ref.watch(paymentsBetweenProvider(week)).value ?? const <MealPayment>[];
     final todayPayments = weekPayments.where((p) => p.date == day).toList();
     final profile = ref.watch(profileProvider).value;
-    final pricesUpdated = ref.watch(pricesUpdatedProvider).value;
     if (goal == null) return const Center(child: CircularProgressIndicator());
 
     final eaten = totalOf(entries);
@@ -65,19 +64,19 @@ class TodayScreen extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              // The date is the title; it shrinks to fit beside the goal
+              // badge on small phones or with large text.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormat('EEEE, d MMMM').format(DateTime.now()),
-                      style: text.bodySmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text('Today', style: text.headlineLarge),
-                  ],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    DateFormat('EEEE, d MMMM').format(DateTime.now()),
+                    style: text.headlineLarge,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -100,6 +99,7 @@ class TodayScreen extends ConsumerWidget {
           const SizedBox(height: 14),
           SectionCard(
             children: [
+              Text('Today\'s Macros', style: text.titleMedium),
               Row(
                 children: [
                   SizedBox.square(
@@ -171,12 +171,8 @@ class TodayScreen extends ConsumerWidget {
             today: spendOf(entries, todayPayments),
             week: spendOf(weekEntries, weekPayments),
             budgetRm: profile?.weeklyBudgetRm,
-            state: profile?.state,
-            pricesUpdated: pricesUpdated,
           ),
-          const SizedBox(height: 18),
-          Text('Meals', style: text.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
               color: AppColors.surface,
@@ -184,7 +180,13 @@ class TodayScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(AppRadii.card),
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // The card's title, inside it like every other card.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text('Meals', style: text.titleMedium),
+                ),
                 for (final (i, slot) in slots.indexed) ...[
                   if (i > 0) const Divider(),
                   _MealRow(
@@ -237,11 +239,7 @@ class _MealRow extends StatelessWidget {
                 ],
               ),
             ),
-            OutlinedButton(
-              onPressed: onAdd,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
-              child: const Text('Add food'),
-            ),
+            OutlinedButton(onPressed: onAdd, child: const Text('Add Food')),
           ],
         ),
       );
@@ -325,14 +323,10 @@ class _SpendCard extends StatelessWidget {
     required this.today,
     required this.week,
     required this.budgetRm,
-    required this.state,
-    required this.pricesUpdated,
   });
   final Spend today;
   final Spend week;
   final double? budgetRm;
-  final String? state;
-  final String? pricesUpdated;
 
   @override
   Widget build(BuildContext context) {
@@ -359,13 +353,13 @@ class _SpendCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            figure('Food spend today', rm(today.rm)),
-            figure('Per 10 g protein', per10 == null ? '–' : rm(per10)),
+            figure('Food Spend Today', rm(today.rm)),
+            figure('Per 10 g Protein', per10 == null ? '–' : rm(per10)),
           ],
         ),
         Row(
           children: [
-            Expanded(child: Text('This week', style: text.labelMedium)),
+            Expanded(child: Text('This Week', style: text.labelMedium)),
             Text(
               budget != null && budget > 0
                   ? '${rm(week.rm)} of ${rm(budget)}'
@@ -395,13 +389,6 @@ class _SpendCard extends StatelessWidget {
             'without a price ${today.unpriced == 1 ? 'isn\'t' : 'aren\'t'} counted.',
             style: text.bodySmall?.copyWith(color: AppColors.fat),
           ),
-        Text(
-          pricesUpdated == null
-              ? 'PriceCatcher prices download when you\'re online.'
-              : 'Prices: DOSM PriceCatcher${state == null ? '' : ', $state'} '
-                    '· updated ${shortDate(pricesUpdated!)}',
-          style: text.labelSmall,
-        ),
       ],
     );
   }

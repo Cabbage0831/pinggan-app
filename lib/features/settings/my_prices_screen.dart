@@ -22,7 +22,7 @@ class MyPricesScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final prices = ref.watch(personalPricesProvider).value ?? const [];
     return Scaffold(
-      appBar: AppBar(title: const Text('My prices')),
+      appBar: AppBar(title: const Text('My Prices')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [

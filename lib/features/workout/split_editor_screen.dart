@@ -40,12 +40,12 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
   );
 
   Future<void> _renameSplit() async {
-    final name = await _askText('Split name', _split.name);
+    final name = await _askText('Split Name', _split.name);
     if (name != null && name.isNotEmpty) _change(() => _split.name = name);
   }
 
   Future<void> _renameDay() async {
-    final name = await _askText('Day name', _current.name);
+    final name = await _askText('Day Name', _current.name);
     if (name != null && name.isNotEmpty) _change(() => _current.name = name);
   }
 
@@ -214,7 +214,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
       await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Discard changes?'),
+          title: const Text('Discard Changes?'),
           content: Text(
             widget.isNew
                 ? 'This split won\'t be saved.'
@@ -223,7 +223,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Keep editing'),
+              child: const Text('Keep Editing'),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -341,7 +341,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                         Text(day.name, style: text.titleSmall),
                         Text(
                           day.isRest
-                              ? 'Rest day'
+                              ? 'Rest Day'
                               : '${day.totalSets} sets · about '
                                     '${estimateMinutes(day)} min',
                           style: text.bodySmall,
@@ -356,7 +356,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                     items: [
                       const DropdownMenuItem(
                         value: null,
-                        child: Text('No weekday'),
+                        child: Text('No Weekday'),
                       ),
                       for (var w = 1; w <= 7; w++)
                         DropdownMenuItem(value: w, child: Text(weekdayName(w))),
@@ -379,14 +379,14 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                         value: 'rest',
                         child: Text(
                           day.isRest
-                              ? 'Make it a training day'
-                              : 'Make it a rest day',
+                              ? 'Make It a Training Day'
+                              : 'Make It a Rest Day',
                         ),
                       ),
                       if (_split.days.length > 1)
                         const PopupMenuItem(
                           value: 'delete',
-                          child: Text('Delete day'),
+                          child: Text('Delete Day'),
                         ),
                     ],
                   ),
@@ -417,7 +417,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                         child: OutlinedButton.icon(
                           onPressed: _addExercise,
                           icon: const Icon(Icons.add),
-                          label: const Text('Add exercise'),
+                          label: const Text('Add Exercise'),
                         ),
                       ),
                       children: [
@@ -459,7 +459,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                     ),
                   FilledButton(
                     onPressed: problem == null && !_saving ? _save : null,
-                    child: const Text('Save split'),
+                    child: const Text('Save Split'),
                   ),
                 ],
               ),
@@ -702,7 +702,7 @@ class _TargetSheetState extends State<_TargetSheet> {
                   ),
               ],
             ),
-            Text('Rest between sets', style: text.labelLarge),
+            Text('Rest Between Sets', style: text.labelLarge),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -738,7 +738,7 @@ class _TargetSheetState extends State<_TargetSheet> {
             TextButton(
               onPressed: () => Navigator.pop(context, _Remove()),
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('Remove from this day'),
+              child: const Text('Remove from This Day'),
             ),
           ],
         ),
@@ -836,12 +836,12 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
           spacing: 10,
           children: [
             Text(
-              'Blocks and calendar',
+              'Blocks and Calendar',
               style: text.titleMedium?.copyWith(fontSize: 18),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Train in blocks'),
+              title: const Text('Train in Blocks'),
               subtitle: const Text(
                 'Count the weeks of a 4–8 week block, with an optional '
                 'lighter week.',
@@ -853,7 +853,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
               }),
             ),
             if (_weeks case final weeks?) ...[
-              Text('Weeks in a block', style: text.labelLarge),
+              Text('Weeks in a Block', style: text.labelLarge),
               Wrap(
                 spacing: 6,
                 children: [
@@ -870,7 +870,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
                     ),
                 ],
               ),
-              Text('Deload week', style: text.labelLarge),
+              Text('Deload Week', style: text.labelLarge),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -898,7 +898,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
             ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Roll missed days forward'),
+              title: const Text('Roll Missed Days Forward'),
               subtitle: const Text(
                 'Miss Wednesday\'s Pull and Friday shows Pull; the days '
                 'after it move along. Off: a missed day is skipped.',

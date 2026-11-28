@@ -94,7 +94,7 @@ class _MealPriceSheetState extends ConsumerState<_MealPriceSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            Text('Ate out', style: text.titleMedium?.copyWith(fontSize: 18)),
+            Text('Ate Out', style: text.titleMedium?.copyWith(fontSize: 18)),
             Text(
               'Enter what you paid for $meal, and it becomes the meal\'s cost.',
               style: text.bodySmall,
@@ -111,12 +111,12 @@ class _MealPriceSheetState extends ConsumerState<_MealPriceSheet> {
               ],
               style: text.headlineSmall,
               decoration: const InputDecoration(
-                labelText: 'Price you paid',
+                labelText: 'Price You Paid',
                 prefixText: 'RM ',
               ),
               onChanged: (_) => setState(() {}),
             ),
-            Text('How the cost is split', style: text.titleSmall),
+            Text('How the Cost Is Split', style: text.titleSmall),
             Text(
               entries.isEmpty
                   ? 'Add what you ate to $meal and the price is shared across it by calories, so cost per protein still works.'
@@ -145,13 +145,13 @@ class _MealPriceSheetState extends ConsumerState<_MealPriceSheet> {
             FilledButton(
               onPressed: valid && _loaded ? save : null,
               child: Text(
-                valid ? 'Save price paid · ${rm(price)}' : 'Save price paid',
+                valid ? 'Save Price Paid · ${rm(price)}' : 'Save Price Paid',
               ),
             ),
             if (_payment != null)
               TextButton(
                 onPressed: remove,
-                child: const Text('Remove price paid, use item prices'),
+                child: const Text('Remove Price Paid, Use Item Prices'),
               ),
           ],
         ),

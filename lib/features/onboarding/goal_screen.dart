@@ -165,7 +165,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
                 child: const Text('Back'),
               ),
             ),
-            const StepHeader(step: 2, title: 'Your goal'),
+            const StepHeader(step: 2, title: 'Your Goal'),
             const SizedBox(height: 16),
             SectionCard(
               children: [
@@ -251,7 +251,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
         ),
       ),
       bottomNavigationBar: BottomAction(
-        label: widget.editing ? 'Save goal' : 'Start tracking',
+        label: widget.editing ? 'Save Goal' : 'Start Tracking',
         onPressed: _saving ? null : _save,
       ),
     );
@@ -441,7 +441,7 @@ class _TargetsCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Daily target',
+                    'Daily Target',
                     style: TextStyle(
                       color: AppColors.onDarkMuted,
                       fontSize: 13,

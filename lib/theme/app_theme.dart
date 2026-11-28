@@ -164,14 +164,23 @@ ThemeData buildAppTheme() {
         ),
       ),
     ),
+    // Switches keep the big thumb when off as well as on. Material 3 only
+    // draws the small "off" thumb when there's no thumb icon, so give every
+    // switch an empty one (nothing is drawn).
+    switchTheme: SwitchThemeData(
+      thumbIcon: WidgetStateProperty.all(const Icon(null)),
+    ),
+    // Every secondary bordered button: compact, light-teal border. The tap
+    // area is still padded out to 48 dp (materialTapTargetSize).
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
-        minimumSize: const Size(44, 48),
-        side: const BorderSide(color: AppColors.primary),
+        minimumSize: const Size(44, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        side: const BorderSide(color: AppColors.primaryLight),
         textStyle: body(15, weight: FontWeight.w600),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.button),
+          borderRadius: BorderRadius.circular(AppRadii.input),
         ),
       ),
     ),

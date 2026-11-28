@@ -54,7 +54,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add exercise'),
+        title: const Text('Add Exercise'),
         actions: [
           TextButton(onPressed: _newExercise, child: const Text('New')),
         ],
@@ -107,7 +107,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                           onPressed: _newExercise,
                           child: Text(
                             q.isEmpty
-                                ? 'Add your own'
+                                ? 'Add Your Own'
                                 : 'Add "${_query.trim()}"',
                           ),
                         ),
@@ -201,7 +201,7 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
           spacing: 12,
           children: [
             Text(
-              'New exercise',
+              'New Exercise',
               style: text.titleMedium?.copyWith(fontSize: 18),
             ),
             TextField(
@@ -215,7 +215,7 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            Text('Main muscle', style: text.labelLarge),
+            Text('Main Muscle', style: text.labelLarge),
             Wrap(
               spacing: 6,
               runSpacing: 6,
@@ -277,7 +277,7 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
                           );
                       if (context.mounted) Navigator.of(context).pop(e);
                     },
-              child: const Text('Add exercise'),
+              child: const Text('Add Exercise'),
             ),
           ],
         ),

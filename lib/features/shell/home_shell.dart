@@ -32,7 +32,7 @@ class HomeShell extends ConsumerWidget {
   static const _tabs = [
     (icon: Icons.track_changes, label: 'Today'),
     (icon: Icons.fitness_center, label: 'Workout'),
-    (icon: Icons.add, label: 'Log food'),
+    (icon: Icons.add, label: 'Log Food'),
     (icon: Icons.bar_chart, label: 'Progress'),
     (icon: Icons.tune, label: 'Settings'),
   ];

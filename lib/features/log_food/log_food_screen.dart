@@ -239,14 +239,6 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                     ),
                   ),
                   OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      side: const BorderSide(color: AppColors.primaryLight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.input),
-                      ),
-                    ),
                     onPressed: _addFromLabel,
                     child: const Text('From Label'),
                   ),
@@ -327,7 +319,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
               child: TextButton.icon(
                 onPressed: _ateOut,
                 icon: const Icon(Icons.storefront_outlined),
-                label: const Text('Ate out? Pick the dish and price'),
+                label: const Text('Ate Out? Pick the Dish and Price'),
               ),
             ),
           ],
@@ -479,7 +471,7 @@ class _Empty extends StatelessWidget {
           if (show == _Show.all || show == _Show.myFoods)
             OutlinedButton(
               onPressed: onAddFromLabel,
-              child: const Text('Add from label'),
+              child: const Text('Add From Label'),
             ),
         ],
       ),

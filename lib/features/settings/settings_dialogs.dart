@@ -42,7 +42,7 @@ class _BudgetDialogState extends State<BudgetDialog> {
     final v = double.tryParse(_rm.text.trim());
     final ok = v != null && v > 0;
     return AlertDialog(
-      title: const Text('Weekly food budget'),
+      title: const Text('Weekly Food Budget'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +58,7 @@ class _BudgetDialogState extends State<BudgetDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: _decimal,
             decoration: const InputDecoration(
-              labelText: 'Budget a week',
+              labelText: 'Budget a Week',
               prefixText: 'RM ',
             ),
             onChanged: (_) => setState(() {}),
@@ -69,7 +69,7 @@ class _BudgetDialogState extends State<BudgetDialog> {
         if (widget.current != null)
           TextButton(
             onPressed: () => Navigator.of(context).pop(0.0),
-            child: const Text('No budget'),
+            child: const Text('No Budget'),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -125,7 +125,7 @@ class _SetsRangeDialogState extends State<SetsRangeDialog> {
       ),
     );
     return AlertDialog(
-      title: const Text('Sets per muscle a week'),
+      title: const Text('Sets per Muscle a Week'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,7 +137,7 @@ class _SetsRangeDialogState extends State<SetsRangeDialog> {
           ),
           Row(
             spacing: 12,
-            children: [field('At least', _low), field('At most', _high)],
+            children: [field('At Least', _low), field('At Most', _high)],
           ),
           if (r == null)
             Text(
@@ -182,7 +182,7 @@ class _AreaDialogState extends ConsumerState<AreaDialog> {
         areas.where((a) => a.name == _state).firstOrNull?.districts ??
         const <String>[];
     return AlertDialog(
-      title: const Text('Your area'),
+      title: const Text('Your Area'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

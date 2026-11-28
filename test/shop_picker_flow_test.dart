@@ -103,9 +103,9 @@ void main() {
     );
     await waitFor(find.text('Settings'));
     await tester.tap(find.text('Settings').last);
-    await waitFor(find.text('Favourite shop'));
+    await waitFor(find.text('Favourite Shop'));
     await settle();
-    await tester.tap(find.text('Favourite shop'));
+    await tester.tap(find.text('Favourite Shop'));
     await waitFor(find.text('MYDIN USJ'));
     await settle();
 
@@ -116,7 +116,7 @@ void main() {
 
     // Nearest first, across districts and into KL (from the bundled
     // list); shops without a location left out.
-    await tester.tap(find.text('Sort by distance'));
+    await tester.tap(find.text('Sort by Distance'));
     await waitFor(find.text('PASAR SELAYANG BARU'));
     await settle();
     final titles = tester
@@ -139,13 +139,13 @@ void main() {
     expect(profile!.favouritePremiseCode, 3302);
 
     // A shop PriceCatcher doesn't visit, with a KL branch's prices.
-    await tester.tap(find.text('Favourite shop'));
-    await waitFor(find.text('Shop not listed?'));
+    await tester.tap(find.text('Favourite Shop'));
+    await waitFor(find.text('Shop Not Listed?'));
     await settle();
-    await tester.tap(find.text('Shop not listed?'));
+    await tester.tap(find.text('Shop Not Listed?'));
     await settle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Shop name'),
+      find.widgetWithText(TextField, 'Shop Name'),
       'Jaya Grocer BMC Mall',
     );
     await settle();

@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Petaling, Selangor'), findsOneWidget);
 
     // Weekly budget.
-    await tester.tap(find.text('Weekly food budget'));
+    await tester.tap(find.text('Weekly Food Budget'));
     await settle();
     await tester.enterText(find.byType(TextField), '150');
     await settle();
@@ -145,8 +145,8 @@ void main() {
     await settle();
 
     // Sets per muscle range.
-    await scrollTo(find.text('Sets per muscle a week'));
-    await tester.tap(find.text('Sets per muscle a week'));
+    await scrollTo(find.text('Sets per Muscle a Week'));
+    await tester.tap(find.text('Sets per Muscle a Week'));
     await settle();
     await tester.enterText(find.byType(TextField).first, '12');
     await tester.enterText(find.byType(TextField).last, '18');
@@ -156,7 +156,7 @@ void main() {
     await settle();
 
     // Lunch reminder on: one daily plan at 13:00.
-    await scrollTo(find.text('Budget alerts'));
+    await scrollTo(find.text('Budget Alerts'));
     await tester.tap(find.byType(Switch).at(1));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -167,8 +167,8 @@ void main() {
     ]);
 
     // Export a backup.
-    await scrollTo(find.text('Delete all data'));
-    await tester.tap(find.text('Export data'));
+    await scrollTo(find.text('Delete All Data'));
+    await tester.tap(find.text('Export Data'));
     await settle();
     await tester.tap(find.text('Backup (JSON)'));
     for (var i = 0; i < 100 && shared.isEmpty; i++) {
@@ -181,10 +181,10 @@ void main() {
     expect((jsonDecode(shared.single.text) as Map)['format'], 'pinggan-backup');
 
     // Delete everything: back to onboarding.
-    await tester.tap(find.text('Delete all data'));
+    await tester.tap(find.text('Delete All Data'));
     await settle();
-    await tester.tap(find.text('Delete everything'));
-    await waitFor(find.text('About you'));
+    await tester.tap(find.text('Delete Everything'));
+    await waitFor(find.text('About You'));
     expect(scheduler.cancelledAll, isTrue);
     expect(await tester.runAsync(() => db.select(db.goals).get()), isEmpty);
 

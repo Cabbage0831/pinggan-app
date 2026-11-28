@@ -162,9 +162,9 @@ Future<(AppDatabase, FakeAlarm)> startPush(
   );
   await waitFor(tester, find.text('Workout'));
   await tester.tap(find.text('Workout').last);
-  await waitFor(tester, find.text('Start session'));
+  await waitFor(tester, find.text('Start Session'));
   await settle(tester);
-  await tester.tap(find.text('Start session'));
+  await tester.tap(find.text('Start Session'));
   return (db, alarm);
 }
 
@@ -214,12 +214,12 @@ void main() {
     await tester.tap(find.text('Finish').last);
     await waitFor(tester, find.text('Push done'));
     await settle(tester);
-    expect(find.text('New personal records'), findsOneWidget);
+    expect(find.text('New Personal Records'), findsOneWidget);
     expect(find.text('Bench press: est. 1RM 104.5 kg'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await waitFor(tester, find.text('Today · done'));
     await settle(tester);
-    expect(find.text('Train it again'), findsOneWidget);
+    expect(find.text('Train It Again'), findsOneWidget);
 
     final open = await tester.runAsync(() => db.watchOpenSession().first);
     expect(open, isNull);
