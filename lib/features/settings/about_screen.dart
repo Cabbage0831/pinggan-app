@@ -27,7 +27,7 @@ class AboutScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           Text('Pinggan', style: text.headlineSmall),
-          Text('Version $appVersion', style: text.bodySmall),
+          Text(versionLabel(), style: text.bodySmall),
           const SizedBox(height: 16),
           SectionCard(
             gap: 12,

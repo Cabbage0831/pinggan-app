@@ -220,7 +220,7 @@ class SettingsScreen extends ConsumerWidget {
         _Section('About', [
           _Row(
             'About App',
-            value: 'Version $appVersion',
+            value: versionLabel(),
             onTap: () => open(const AboutScreen()),
           ),
         ]),

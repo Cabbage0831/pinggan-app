@@ -4,6 +4,12 @@ import 'package:pinggan_app/app/version.dart';
 import 'package:pinggan_app/features/settings/about_screen.dart';
 
 void main() {
+  test('the dev build says so next to the version', () {
+    expect(versionLabel(flavor: null), 'Version $appVersion');
+    expect(versionLabel(flavor: 'prod'), 'Version $appVersion');
+    expect(versionLabel(flavor: 'dev'), 'Version $appVersion (Dev)');
+  });
+
   testWidgets('About App shows the version, data credits and licences', (
     tester,
   ) async {
