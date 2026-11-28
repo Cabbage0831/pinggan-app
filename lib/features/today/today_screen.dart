@@ -81,16 +81,24 @@ class TodayScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              // The date is the title; it shrinks to fit beside the
-              // arrows on small phones or with large text.
+              // The date is the title at one fixed size, with the weekday
+              // under it (as on Workout and Progress): "30 September" fits
+              // beside the arrows where "Wednesday, 30 September" didn't.
               Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    DateFormat('EEEE, d MMMM').format(now),
-                    style: text.headlineLarge,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      DateFormat('d MMMM').format(now),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.headlineLarge,
+                    ),
+                    Text(
+                      DateFormat('EEEE').format(now),
+                      style: text.titleMedium,
+                    ),
+                  ],
                 ),
               ),
               // Earlier days, to see, edit or delete what was logged.

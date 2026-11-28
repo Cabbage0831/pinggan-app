@@ -102,11 +102,11 @@ void main() {
     // 1,875 g tray at RM 14.19.
     await tester.tap(find.text('Add 50 g · 72 kcal · RM 0.43'));
     await waitFor(find.textContaining('Added 50 g Eggs to breakfast'));
-    expect(find.textContaining("See it in Today's meals"), findsOneWidget);
+    expect(find.textContaining('See it on Home'), findsOneWidget);
 
-    // The popup's button closes Log food and shows Today's meals.
+    // The popup's button closes Log food and shows the meals on Home.
     await tester.pump(const Duration(seconds: 1)); // let the popup slide in
-    await tester.tap(find.text('View on Today'));
+    await tester.tap(find.text('View on Home'));
     await tester.pump(const Duration(seconds: 1)); // let Log food close
     await waitFor(find.text('72 kcal'));
     // Only the Log food tab is left; the page opened from Today is closed.

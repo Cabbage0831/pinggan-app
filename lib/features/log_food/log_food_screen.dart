@@ -95,7 +95,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     super.dispose();
   }
 
-  /// Confirms what was added, with a shortcut to Today's meal list.
+  /// Confirms what was added, with a shortcut to the meals on Home.
   void _toast(String message) {
     final navigator = Navigator.of(context);
     final tabs = ref.read(homeTabProvider.notifier);
@@ -103,9 +103,9 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('$message. See it in Today\'s meals.'),
+          content: Text('$message. See it on Home.'),
           action: SnackBarAction(
-            label: 'View on Today',
+            label: 'View on Home',
             onPressed: () {
               // Close any pages opened over the tabs, then show Today.
               navigator.popUntil((r) => r.isFirst);
@@ -531,7 +531,7 @@ class _Empty extends StatelessWidget {
     final (title, body) = switch (show) {
       _Show.savedMeals => (
         'No saved meals yet',
-        'Open a meal on Today and tap "Save as a meal".',
+        'Open a meal on Home and tap "Save as a Meal".',
       ),
       _Show.recent => ('Nothing logged yet', 'Foods you log show up here.'),
       _ => ('No match', 'Packaged food? Copy its nutrition label.'),

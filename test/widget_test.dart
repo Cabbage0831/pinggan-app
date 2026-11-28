@@ -90,7 +90,7 @@ void main() {
     );
     await pumpApp(tester, find.text('Cut · −0.5 kg/week'));
 
-    expect(find.text('Today'), findsWidgets);
+    expect(find.text('Home'), findsOneWidget);
     expect(find.text('Cut · −0.5 kg/week'), findsOneWidget);
     expect(find.text('2,730'), findsOneWidget);
     expect(find.text('0 / 160 g'), findsOneWidget);

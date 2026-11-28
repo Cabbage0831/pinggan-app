@@ -11,7 +11,7 @@ import '../today/today_screen.dart';
 import '../workout/workout_screen.dart';
 
 /// The selected bottom tab, so other screens can switch it
-/// (e.g. "View on Today" after logging food).
+/// (e.g. "View on Home" after logging food).
 class HomeTab extends Notifier<int> {
   static const today = 0;
 
@@ -40,7 +40,7 @@ class HomeShell extends ConsumerWidget {
   ];
 
   static const _tabs = [
-    (icon: Icons.track_changes, label: 'Today'),
+    (icon: Icons.home_outlined, label: 'Home'),
     (icon: Icons.fitness_center, label: 'Workout'),
     (icon: Icons.add, label: 'Log Food'),
     (icon: Icons.bar_chart, label: 'Progress'),

@@ -512,7 +512,7 @@ class _IntakeCard extends StatelessWidget {
     Nutrient.fat => 'Fat',
   };
 
-  /// Protein shares the brand green with calories (as on Today).
+  /// Protein shares the brand green with calories (as on Home).
   static Color _color(Nutrient n) => switch (n) {
     Nutrient.kcal || Nutrient.protein => AppColors.protein,
     Nutrient.carbs => AppColors.carbs,
