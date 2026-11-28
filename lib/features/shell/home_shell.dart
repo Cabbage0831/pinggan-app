@@ -27,12 +27,12 @@ final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
-  static const workoutTab = 2;
+  static const workoutTab = 1;
 
   static const _tabs = [
     (icon: Icons.track_changes, label: 'Today'),
-    (icon: Icons.add, label: 'Log food'),
     (icon: Icons.fitness_center, label: 'Workout'),
+    (icon: Icons.add, label: 'Log food'),
     (icon: Icons.bar_chart, label: 'Progress'),
     (icon: Icons.tune, label: 'Settings'),
   ];
@@ -50,8 +50,8 @@ class HomeShell extends ConsumerWidget {
         index: tab,
         children: const [
           TodayScreen(),
-          LogFoodScreen(),
           WorkoutScreen(),
+          LogFoodScreen(),
           ProgressScreen(),
           SettingsScreen(),
         ],
