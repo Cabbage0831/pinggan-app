@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/database.dart';
+import '../data/drive_backup.dart';
+import '../data/google_drive_store.dart';
 import '../data/food_queries.dart';
 import '../data/price_queries.dart';
 import '../data/progress_queries.dart';
@@ -144,6 +146,22 @@ final priceSyncProvider = FutureProvider<PriceSyncResult>((ref) async {
     ref.watch(httpClientProvider),
   ).refresh(state: state, shopState: shopState);
 });
+
+/// The user's Google Drive, for backups. Tests override it with a fake.
+final driveStoreProvider = Provider<DriveStore>((ref) => GoogleDriveStore());
+
+/// Drive backup on/off, account, last backup and last error.
+final driveStatusProvider = StreamProvider<DriveStatus>(
+  (ref) => ref.watch(databaseProvider).watchDriveStatus(),
+);
+
+/// The automatic daily backup, run once when the app opens (see
+/// [DriveBackups.autoBackUpToDrive]). Never throws.
+final driveAutoBackupProvider = FutureProvider<bool>(
+  (ref) => ref
+      .watch(databaseProvider)
+      .autoBackUpToDrive(ref.watch(driveStoreProvider)),
+);
 
 /// Today's prices for the user's area. Refreshed after a download; screens
 /// that change a price invalidate it.

@@ -21,6 +21,7 @@ import '../onboarding/about_you_screen.dart';
 import '../onboarding/goal_screen.dart';
 import '../shell/home_shell.dart';
 import 'about_screen.dart';
+import 'drive_backup_sheet.dart';
 import 'file_actions.dart';
 import 'my_prices_screen.dart';
 import 'settings_dialogs.dart';
@@ -55,6 +56,7 @@ class SettingsScreen extends ConsumerWidget {
     final reminders = ref.watch(remindersProvider).value ?? const [];
     final pricesUpdated = ref.watch(pricesUpdatedProvider).value;
     final ownShop = ref.watch(_ownShopProvider).value;
+    final drive = ref.watch(driveStatusProvider).value;
     final shopCode = profile?.favouritePremiseCode;
     final shop = shopCode == null
         ? null
@@ -193,6 +195,16 @@ class SettingsScreen extends ConsumerWidget {
         ]),
         _Section('Your Data', [
           _Row(
+            'Google Drive Backup',
+            value: drive == null ? null : driveStatusLabel(drive),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (_) => const DriveBackupSheet(),
+            ),
+          ),
+          _Row(
             'Export Data',
             value: 'JSON or CSV',
             onTap: () => _export(context, ref),
@@ -291,6 +303,16 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
     if (json == null || !context.mounted) return;
+    await confirmAndRestore(context, ref, json);
+  }
+
+  /// Asks first, then replaces everything on the phone with [json] (a
+  /// backup from a file or from Google Drive). True if it was restored.
+  static Future<bool> confirmAndRestore(
+    BuildContext context,
+    WidgetRef ref,
+    String json,
+  ) async {
     final when = _exportedAt(json);
     final ok = await _confirm(
       context,
@@ -300,22 +322,23 @@ class SettingsScreen extends ConsumerWidget {
           '${when == null ? '' : ' from $when'}. This can\'t be undone.',
       action: 'Restore',
     );
-    if (!ok || !context.mounted) return;
+    if (!ok || !context.mounted) return false;
     try {
       await ref.read(databaseProvider).restoreBackup(json);
     } on BackupException catch (e) {
       if (context.mounted) _say(context, e.message);
-      return;
+      return false;
     } on Exception {
       if (context.mounted) {
         _say(context, 'This backup couldn\'t be read. Nothing was changed.');
       }
-      return;
+      return false;
     }
     // Loads the bundled foods and exercises again over the restored data.
     ref.invalidate(startupProvider);
     ref.invalidate(priceBookProvider);
     if (context.mounted) _say(context, 'Backup restored.');
+    return true;
   }
 
   static String? _exportedAt(String json) {
