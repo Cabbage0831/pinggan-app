@@ -617,13 +617,13 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     decoration: BoxDecoration(
-      color: AppColors.primarySoft,
+      color: Theme.of(context).colorScheme.primaryContainer,
       borderRadius: BorderRadius.circular(10),
     ),
     child: Text(
       text,
       style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: AppColors.primarySoftText),
+          ?.copyWith(color: Theme.of(context).colorScheme.onPrimaryContainer),
     ),
   );
 }
@@ -652,7 +652,7 @@ class _RestCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: Theme.of(context).colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -666,7 +666,7 @@ class _RestCard extends ConsumerWidget {
                     ? Text(
                         'Rest over · ${rest.next}',
                         style: text.titleSmall?.copyWith(
-                          color: AppColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       )
                     : Semantics(
@@ -681,7 +681,7 @@ class _RestCard extends ConsumerWidget {
                             Text(
                               'Rest',
                               style: text.labelLarge?.copyWith(
-                                color: AppColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             Text(
@@ -694,7 +694,9 @@ class _RestCard extends ConsumerWidget {
                             Text(
                               'of ${clockLabel(rest.total)}',
                               style: text.bodySmall?.copyWith(
-                                color: AppColors.primarySoftText,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
                               ),
                             ),
                           ],
@@ -715,7 +717,7 @@ class _RestCard extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: share.clamp(0, 1),
                 minHeight: 6,
-                color: AppColors.primary,
+                color: Theme.of(context).colorScheme.primary,
                 backgroundColor: const Color(0xFFC8E3DD),
               ),
             ),
@@ -851,7 +853,7 @@ class _SetTable extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(Icons.check, color: Colors.white),
@@ -958,16 +960,16 @@ class _PlanRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        color: current ? AppColors.primarySoft : null,
+        color: current ? Theme.of(context).colorScheme.primaryContainer : null,
         child: Row(
           children: [
             if (finished)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(right: 8),
                 child: Icon(
                   Icons.check_circle,
                   size: 18,
-                  color: AppColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             Expanded(child: Text(name, style: text.titleSmall)),

@@ -154,7 +154,7 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
             ? null
             : Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: picked
-            ? const Icon(Icons.check, color: AppColors.primary)
+            ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
             : null,
         onTap: () => Navigator.of(context).pop(choice),
       );

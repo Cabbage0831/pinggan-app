@@ -14,7 +14,7 @@ abstract final class AppColors {
   static const text = Color(0xFF17191C);
   static const textMuted = Color(0xFF5B5F66);
 
-  // Brand green
+  // Brand green. Also Today's accent; see [TabAccent].
   static const primary = Color(0xFF0E7466);
   static const primaryPressed = Color(0xFF0A5A4F);
   static const primarySoft = Color(0xFFE3F1EE);
@@ -23,7 +23,8 @@ abstract final class AppColors {
   /// Today's bar on the calorie chart: still filling up.
   static const primaryLight = Color(0xFF9FD3C9);
 
-  // Macro bars (protein uses [primary])
+  // Food data: the same on every tab, whatever the accent.
+  static const protein = primary;
   static const carbs = Color(0xFF2F64C4);
   static const fat = Color(0xFFB4530A);
   static const barTrack = Color(0xFFECECE7);
@@ -43,6 +44,23 @@ abstract final class AppColors {
   static const danger = Color(0xFFB42318);
 }
 
+/// Each tab's own colour (the header band, buttons, chips, nav bar). Every
+/// [color] reads at 4.5:1 or better as white text on it and as text on
+/// white. [soft] fills the header band and icon chips; [light] edges
+/// outlined buttons.
+enum TabAccent {
+  today(Color(0xFF0E7466), Color(0xFFE3F1EE), Color(0xFF9FD3C9)),
+  logFood(Color(0xFF3B7A1E), Color(0xFFE8F3DF), Color(0xFFB9DCA2)),
+  workout(Color(0xFFC2410C), Color(0xFFFDEBE1), Color(0xFFF6B99A)),
+  progress(Color(0xFF6D28D9), Color(0xFFEFE7FD), Color(0xFFC9B3F5)),
+  settings(Color(0xFF475569), Color(0xFFE9EDF2), Color(0xFFB8C2CF));
+
+  const TabAccent(this.color, this.soft, this.light);
+  final Color color;
+  final Color soft;
+  final Color light;
+}
+
 /// Font family names, as declared in pubspec.yaml.
 abstract final class AppFonts {
   static const body = 'Inter';
@@ -57,13 +75,16 @@ abstract final class AppRadii {
   static const input = 10.0;
 }
 
-ThemeData buildAppTheme() {
-  const scheme = ColorScheme(
+/// The app theme in [accent]'s colours (the selected tab's).
+ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
+  final scheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.primary,
+    primary: accent.color,
     onPrimary: Colors.white,
-    primaryContainer: AppColors.primarySoft,
-    onPrimaryContainer: AppColors.primary,
+    primaryContainer: accent.soft,
+    onPrimaryContainer: accent.color,
+    // The outlined-button edge, for widgets that draw their own.
+    primaryFixedDim: accent.light,
     secondary: AppColors.carbs,
     onSecondary: Colors.white,
     tertiary: AppColors.fat,
@@ -155,7 +176,7 @@ ThemeData buildAppTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor: accent.color,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(52),
         textStyle: buttonText,
@@ -174,10 +195,10 @@ ThemeData buildAppTheme() {
     // area is still padded out to 48 dp (materialTapTargetSize).
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: accent.color,
         minimumSize: const Size(44, 36),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        side: const BorderSide(color: AppColors.primaryLight),
+        side: BorderSide(color: accent.light),
         textStyle: body(15, weight: FontWeight.w600),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.input),
@@ -186,7 +207,7 @@ ThemeData buildAppTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: accent.color,
         minimumSize: const Size(44, 44),
         textStyle: body(14, weight: FontWeight.w600),
       ),
@@ -202,12 +223,12 @@ ThemeData buildAppTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.input),
-        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        borderSide: BorderSide(color: accent.color, width: 2),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.primarySoft,
+      selectedColor: accent.soft,
       side: const BorderSide(color: AppColors.border),
       labelStyle: body(13),
       shape: const StadiumBorder(),
@@ -222,18 +243,18 @@ ThemeData buildAppTheme() {
         (states) => IconThemeData(
           size: 22,
           color: states.contains(WidgetState.selected)
-              ? AppColors.primary
+              ? accent.color
               : AppColors.textMuted,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? body(11, weight: FontWeight.w600, color: AppColors.primary)
+            ? body(11, weight: FontWeight.w600, color: accent.color)
             : body(11, color: AppColors.textMuted),
       ),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.primary,
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: accent.color,
       linearTrackColor: AppColors.barTrack,
     ),
   );

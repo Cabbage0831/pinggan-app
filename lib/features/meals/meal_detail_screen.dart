@@ -158,7 +158,7 @@ class MealDetailScreen extends ConsumerWidget {
                   stat(
                     grams(total.proteinG),
                     'protein',
-                    color: AppColors.primary,
+                    color: AppColors.protein,
                   ),
                   stat(grams(total.carbG), 'carbs'),
                   stat(priced ? rm(spend.rm) : '–', 'cost'),

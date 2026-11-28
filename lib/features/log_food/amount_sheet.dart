@@ -256,7 +256,7 @@ class _AmountSheetState extends State<_AmountSheet> {
               spacing: 8,
               children: [
                 stat('${m.kcal.round()}', 'kcal'),
-                stat(grams(m.proteinG), 'protein', color: AppColors.primary),
+                stat(grams(m.proteinG), 'protein', color: AppColors.protein),
                 stat(grams(m.carbG), 'carbs'),
                 stat(grams(m.fatG), 'fat'),
               ],

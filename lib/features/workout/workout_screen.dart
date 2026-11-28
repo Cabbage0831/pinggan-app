@@ -11,6 +11,7 @@ import '../../data/session_queries.dart';
 import '../../data/workout_queries.dart';
 import '../../domain/training.dart';
 import '../common/widgets.dart';
+import '../shell/home_shell.dart';
 import 'session_screen.dart';
 import 'split_editor_screen.dart';
 
@@ -24,14 +25,14 @@ class WorkoutScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final split = ref.watch(activeSplitProvider);
     final library = ref.watch(exercisesProvider).value ?? const {};
-    return SafeArea(
-      child: switch (split) {
-        AsyncData(value: final s?) => _Plan(split: s, library: library),
-        AsyncData() => const _PickSplit(),
-        AsyncError(:final error) => Center(child: Text('$error')),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
-    );
+    return switch (split) {
+      AsyncData(value: final s?) => _Plan(split: s, library: library),
+      AsyncData() => const _PickSplit(),
+      AsyncError(:final error) => SafeArea(
+        child: Center(child: Text('$error')),
+      ),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
   }
 }
 
@@ -74,17 +75,20 @@ class _PickSplit extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final days = ref.watch(profileProvider).value?.trainingDaysPerWeek ?? 0;
     final pick = recommendedTemplate(days);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+    return TabPage(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text('Workout', style: text.headlineLarge),
+          Text(
+            'Pick a split to start from. You can change every day, exercise '
+            'and target afterwards.',
+            style: text.bodySmall,
+          ),
+        ],
+      ),
       children: [
-        Text('Workout', style: text.headlineLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Pick a split to start from. You can change every day, exercise '
-          'and target afterwards.',
-          style: text.bodySmall,
-        ),
-        const SizedBox(height: 16),
         for (final t in splitTemplates) ...[
           _TemplateCard(
             template: t,
@@ -131,7 +135,9 @@ class _TemplateCard extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         side: BorderSide(
-          color: recommended ? AppColors.primary : AppColors.border,
+          color: recommended
+              ? Theme.of(context).colorScheme.primary
+              : AppColors.border,
           width: recommended ? 2 : 1,
         ),
         borderRadius: BorderRadius.circular(AppRadii.card),
@@ -154,14 +160,17 @@ class _TemplateCard extends StatelessWidget {
                       Text(
                         'Fits your $trainingDaysPerWeek training days a week',
                         style: text.labelSmall?.copyWith(
-                          color: AppColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.primary),
+              Icon(
+                Icons.chevron_right,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ],
           ),
         ),
@@ -216,41 +225,44 @@ class _Plan extends ConsumerWidget {
     final block = blockLabel(split, now);
     final blockOver = block == 'block done';
     final deload = isDeload(split, now);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // The split is the title, shrunk to fit beside "Edit
-                  // split" if it's long; "Week 2 of 6" goes under it.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(split.name, style: text.headlineLarge),
-                  ),
-                  if (block != null) ...[
-                    const SizedBox(height: 2),
-                    Text(_titleCase(block), style: text.titleMedium),
-                  ],
+    return TabPage(
+      shown: ref.watch(homeTabProvider) == HomeShell.workoutTab,
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The split is the title, shrunk to fit beside "Edit
+                // split" if it's long; "Week 2 of 6" goes under it.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(split.name, style: text.headlineLarge),
+                ),
+                if (block != null) ...[
+                  const SizedBox(height: 2),
+                  Text(_titleCase(block), style: text.titleMedium),
                 ],
-              ),
+              ],
             ),
-            // Raised 5 dp off the header's bottom edge.
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: OutlinedButton(
-                onPressed: () => openSplitEditor(context, split.copy()),
-                child: const Text('Edit Split'),
+          ),
+          // Raised 5 dp off the header's bottom edge.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: OutlinedButton(
+              // White, to stand out on the tinted band.
+              style: OutlinedButton.styleFrom(
+                backgroundColor: AppColors.surface,
               ),
+              onPressed: () => openSplitEditor(context, split.copy()),
+              child: const Text('Edit Split'),
             ),
-          ],
-        ),
-        const SizedBox(height: 14),
+          ),
+        ],
+      ),
+      children: [
         _WeekStrip(week: week, today: today, done: done, missed: missed),
         const SizedBox(height: 14),
         if (blockOver) ...[
@@ -345,7 +357,7 @@ class _WeekStrip extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: w == today
                       ? BoxDecoration(
-                          color: AppColors.primarySoft,
+                          color: Theme.of(context).colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(10),
                         )
                       : null,
@@ -356,12 +368,13 @@ class _WeekStrip extends StatelessWidget {
                         w == today ? 'Today' : weekdayShort(w),
                         style: text.labelSmall?.copyWith(
                           color: w == today
-                              ? AppColors.primary
+                              ? Theme.of(context).colorScheme.primary
                               : AppColors.textMuted,
                           fontWeight: w == today ? FontWeight.w600 : null,
                         ),
                       ),
                       _dot(
+                        Theme.of(context).colorScheme.primary,
                         week[w - 1],
                         w == today,
                         done.contains(w),
@@ -377,7 +390,9 @@ class _WeekStrip extends StatelessWidget {
                               ? FontWeight.w600
                               : null,
                           color: week[w - 1]?.isRest == false
-                              ? (w == today ? AppColors.primary : null)
+                              ? (w == today
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null)
                               : AppColors.textMuted,
                         ),
                       ),
@@ -393,7 +408,13 @@ class _WeekStrip extends StatelessWidget {
 
   /// A tick once trained; planned training days an open ring; rest and
   /// empty days a grey dot.
-  Widget _dot(DayDraft? day, bool today, bool trained, bool missed) => missed
+  Widget _dot(
+    Color accent,
+    DayDraft? day,
+    bool today,
+    bool trained,
+    bool missed,
+  ) => missed
       ? Container(
           width: 28,
           height: 28,
@@ -407,10 +428,7 @@ class _WeekStrip extends StatelessWidget {
       ? Container(
           width: 28,
           height: 28,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.primary,
-          ),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
           child: const Icon(Icons.check, size: 14, color: Colors.white),
         )
       : Container(
@@ -422,7 +440,7 @@ class _WeekStrip extends StatelessWidget {
             border: day == null || day.isRest
                 ? null
                 : Border.all(
-                    color: today ? AppColors.primary : AppColors.inputBorder,
+                    color: today ? accent : AppColors.inputBorder,
                     width: today ? 2 : 1,
                   ),
           ),
@@ -452,7 +470,7 @@ class _TodayCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.dark,
+        gradient: accentCardGradient(Theme.of(context).colorScheme),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -473,9 +491,8 @@ class _TodayCard extends StatelessWidget {
                         if (doneToday) 'done',
                       ].join(' · '),
                       style: text.bodySmall?.copyWith(
-                        color: doneToday
-                            ? AppColors.linkOnDark
-                            : AppColors.onDarkMuted,
+                        color: Colors.white,
+                        fontWeight: doneToday ? FontWeight.w600 : null,
                       ),
                     ),
                     Text(
@@ -489,7 +506,7 @@ class _TodayCard extends StatelessWidget {
                 child: Text(
                   '$n exercise${n == 1 ? '' : 's'} · about ${estimateMinutes(day)} min',
                   textAlign: TextAlign.right,
-                  style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                  style: text.bodySmall?.copyWith(color: Colors.white),
                 ),
               ),
             ],
@@ -499,12 +516,13 @@ class _TodayCard extends StatelessWidget {
               for (final e in day.exercises)
                 library[e.exerciseId]?.name ?? 'Exercise',
             ].join(', '),
-            style: text.bodyMedium?.copyWith(color: const Color(0xFFE6E8EB)),
+            style: text.bodyMedium?.copyWith(color: Colors.white),
           ),
           FilledButton(
+            // White on the coloured card.
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accentOnDark,
-              foregroundColor: AppColors.onAccentOnDark,
+              backgroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.primary,
             ),
             onPressed: onStart,
             child: Text(doneToday ? 'Train It Again' : 'Start Session'),
@@ -572,7 +590,7 @@ class _RestCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          Text('Rest Day', style: text.titleMedium),
+          const CardTitle(Icons.event_available, 'Rest Day'),
           Text(
             next == null
                 ? 'No training days are on the calendar. Set weekdays in '
@@ -624,16 +642,13 @@ class _SetsPerMuscle extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Sets per Muscle, per Week',
-                  style: text.titleMedium,
-                ),
-              ),
-              Text('aim ${range.low}–${range.high}', style: text.bodySmall),
-            ],
+          CardTitle(
+            Icons.stacked_bar_chart,
+            'Sets per Muscle, per Week',
+            trailing: Text(
+              'aim ${range.low}–${range.high}',
+              style: text.bodySmall,
+            ),
           ),
           for (final m in Muscle.values)
             if (sets[m] case final s?)
@@ -691,7 +706,12 @@ class _MuscleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final color = flagged ? AppColors.fat : AppColors.primary;
+    // In range: the tab's soft shade, so the strong warning colour stands
+    // out on the few bars that are off (the full coral and the warning
+    // orange are too close to tell apart).
+    final color = flagged
+        ? AppColors.fat
+        : Theme.of(context).colorScheme.primaryFixedDim;
     return Semantics(
       label: '$name, ${_n(sets)} sets${flagged ? ', outside 10 to 20' : ''}',
       excludeSemantics: true,
@@ -708,15 +728,7 @@ class _MuscleBar extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: share.clamp(0, 1),
-                minHeight: 8,
-                color: color,
-                backgroundColor: AppColors.barTrack,
-              ),
-            ),
+            child: FillBar(value: share, color: color),
           ),
           SizedBox(
             width: 36,
@@ -749,7 +761,7 @@ class _ResumeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.dark,
+        gradient: accentCardGradient(Theme.of(context).colorScheme),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -764,7 +776,7 @@ class _ResumeCard extends StatelessWidget {
                     ? 'In progress · '
                           '${clockLabel(DateTime.now().difference(session.startedAt))} so far'
                     : 'Not finished · from ${shortDate(session.date)}',
-                style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                style: text.bodySmall?.copyWith(color: Colors.white),
               ),
               Text(
                 dayName,
@@ -773,9 +785,10 @@ class _ResumeCard extends StatelessWidget {
             ],
           ),
           FilledButton(
+            // White on the coloured card.
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accentOnDark,
-              foregroundColor: AppColors.onAccentOnDark,
+              backgroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.primary,
             ),
             onPressed: () => resumeSession(context, session.id),
             child: const Text('Resume Session'),
@@ -798,7 +811,7 @@ class _BlockDoneCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: Theme.of(context).colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(

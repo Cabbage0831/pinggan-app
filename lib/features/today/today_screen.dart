@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
 import '../meals/meal_detail_screen.dart';
+import '../shell/home_shell.dart';
 
 /// Today (FR-DASH-1): calories and macros against target, food spend
 /// (FR-COST-10, 12) and the meals. The workout card arrives with build
@@ -57,153 +58,149 @@ class TodayScreen extends ConsumerWidget {
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+    return TabPage(
+      shown: ref.watch(homeTabProvider) == HomeTab.today,
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // The date is the title; it shrinks to fit beside the goal
-              // badge on small phones or with large text.
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    DateFormat('EEEE, d MMMM').format(DateTime.now()),
-                    style: text.headlineLarge,
-                  ),
-                ),
+          // The date is the title; it shrinks to fit beside the goal
+          // badge on small phones or with large text.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                DateFormat('EEEE, d MMMM').format(DateTime.now()),
+                style: text.headlineLarge,
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  goalLabel(goal.type, goal.rateKgPerWeek),
-                  style: text.labelMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 14),
-          SectionCard(
-            children: [
-              Text('Today\'s Macros', style: text.titleMedium),
-              Row(
-                children: [
-                  SizedBox.square(
-                    dimension: 120,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CircularProgressIndicator(
-                          value: (eaten.kcal / goal.kcalTarget)
-                              .clamp(0, 1)
-                              .toDouble(),
-                          strokeWidth: 12,
-                          strokeCap: StrokeCap.round,
-                          color: left < 0 ? AppColors.fat : AppColors.primary,
-                          backgroundColor: AppColors.primarySoft,
-                        ),
-                        Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                groupDigits(left.abs()),
-                                style: text.headlineSmall,
-                              ),
-                              Text(
-                                left < 0 ? 'kcal over' : 'kcal left',
-                                style: text.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
-                      spacing: 10,
-                      children: [
-                        _Row('Eaten', kcal(eaten.kcal)),
-                        _Row('Target', kcal(goal.kcalTarget)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              MacroBar(
-                label: 'Protein',
-                eaten: eaten.proteinG.round(),
-                target: goal.proteinG,
-                color: AppColors.primary,
-              ),
-              MacroBar(
-                label: 'Carbs',
-                eaten: eaten.carbG.round(),
-                target: goal.carbG,
-                color: AppColors.carbs,
-              ),
-              MacroBar(
-                label: 'Fat',
-                eaten: eaten.fatG.round(),
-                target: goal.fatG,
-                color: AppColors.fat,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _SpendCard(
-            today: spendOf(entries, todayPayments),
-            week: spendOf(weekEntries, weekPayments),
-            budgetRm: profile?.weeklyBudgetRm,
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(width: 8),
           Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            // White, to stand out on the tinted band.
             decoration: BoxDecoration(
               color: AppColors.surface,
-              border: Border.all(color: AppColors.border),
-              borderRadius: BorderRadius.circular(AppRadii.card),
+              borderRadius: BorderRadius.circular(999),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The card's title, inside it like every other card.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Text('Meals', style: text.titleMedium),
-                ),
-                for (final (i, slot) in slots.indexed) ...[
-                  if (i > 0) const Divider(),
-                  _MealRow(
-                    slot: slot,
-                    entries: entries.where((e) => e.slot == slot).toList(),
-                    payment: todayPayments
-                        .where((p) => p.slot == slot)
-                        .firstOrNull,
-                    onOpen: () => open(MealDetailScreen(day: day, slot: slot)),
-                    onAdd: () => open(LogFoodScreen(slot: slot, pushed: true)),
-                  ),
-                ],
-              ],
+            child: Text(
+              goalLabel(goal.type, goal.rateKgPerWeek),
+              style: text.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
       ),
+      children: [
+        SectionCard(
+          children: [
+            const CardTitle(Icons.donut_large, 'Today\'s Macros'),
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: 120,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AnimatedFill(
+                        value: eaten.kcal / goal.kcalTarget,
+                        builder: (_, v) => CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 12,
+                          strokeCap: StrokeCap.round,
+                          color: left < 0 ? AppColors.fat : AppColors.protein,
+                          backgroundColor: AppColors.primarySoft,
+                        ),
+                      ),
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              groupDigits(left.abs()),
+                              style: text.headlineSmall,
+                            ),
+                            Text(
+                              left < 0 ? 'kcal over' : 'kcal left',
+                              style: text.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    spacing: 10,
+                    children: [
+                      _Row('Eaten', kcal(eaten.kcal)),
+                      _Row('Target', kcal(goal.kcalTarget)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            MacroBar(
+              label: 'Protein',
+              eaten: eaten.proteinG.round(),
+              target: goal.proteinG,
+              color: AppColors.protein,
+            ),
+            MacroBar(
+              label: 'Carbs',
+              eaten: eaten.carbG.round(),
+              target: goal.carbG,
+              color: AppColors.carbs,
+            ),
+            MacroBar(
+              label: 'Fat',
+              eaten: eaten.fatG.round(),
+              target: goal.fatG,
+              color: AppColors.fat,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _SpendCard(
+          today: spendOf(entries, todayPayments),
+          week: spendOf(weekEntries, weekPayments),
+          budgetRm: profile?.weeklyBudgetRm,
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(AppRadii.card),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The card's title, inside it like every other card.
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: CardTitle(Icons.restaurant, 'Meals'),
+              ),
+              for (final (i, slot) in slots.indexed) ...[
+                if (i > 0) const Divider(),
+                _MealRow(
+                  slot: slot,
+                  entries: entries.where((e) => e.slot == slot).toList(),
+                  payment: todayPayments
+                      .where((p) => p.slot == slot)
+                      .firstOrNull,
+                  onOpen: () => open(MealDetailScreen(day: day, slot: slot)),
+                  onAdd: () => open(LogFoodScreen(slot: slot, pushed: true)),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -351,9 +348,10 @@ class _SpendCard extends StatelessWidget {
     return SectionCard(
       gap: 12,
       children: [
+        const CardTitle(Icons.payments_outlined, 'Food Spend'),
         Row(
           children: [
-            figure('Food Spend Today', rm(today.rm)),
+            figure('Today', rm(today.rm)),
             figure('Per 10 g Protein', per10 == null ? '–' : rm(per10)),
           ],
         ),
@@ -369,19 +367,14 @@ class _SpendCard extends StatelessWidget {
           ],
         ),
         if (budget != null && budget > 0)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (week.rm / budget).clamp(0, 1).toDouble(),
-              minHeight: 8,
-              // Warned at 80% and 100% (FR-COST-12).
-              color: week.rm >= budget
-                  ? AppColors.danger
-                  : week.rm >= budget * 0.8
-                  ? AppColors.fat
-                  : AppColors.primary,
-              backgroundColor: AppColors.barTrack,
-            ),
+          FillBar(
+            value: week.rm / budget,
+            // Warned at 80% and 100% (FR-COST-12).
+            color: week.rm >= budget
+                ? AppColors.danger
+                : week.rm >= budget * 0.8
+                ? AppColors.fat
+                : Theme.of(context).colorScheme.primary,
           ),
         if (today.unpriced > 0)
           Text(

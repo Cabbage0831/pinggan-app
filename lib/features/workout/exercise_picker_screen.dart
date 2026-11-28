@@ -143,9 +143,9 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                                   ],
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.add_circle_outline,
-                                color: AppColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ],
                           ),

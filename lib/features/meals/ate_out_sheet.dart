@@ -425,7 +425,7 @@ class _Macros extends StatelessWidget {
       spacing: 8,
       children: [
         stat('${macros.kcal.round()}', 'kcal'),
-        stat(grams(macros.proteinG), 'protein', color: AppColors.primary),
+        stat(grams(macros.proteinG), 'protein', color: AppColors.protein),
         stat(grams(macros.carbG), 'carbs$est'),
         stat(grams(macros.fatG), 'fat$est'),
       ],
@@ -475,7 +475,10 @@ class _DishRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.primary),
+            Icon(
+              Icons.chevron_right,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ],
         ),
       ),

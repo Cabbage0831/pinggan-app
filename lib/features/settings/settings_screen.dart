@@ -68,156 +68,151 @@ class SettingsScreen extends ConsumerWidget {
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-        children: [
-          Text('Settings', style: text.headlineLarge),
-          _Section('Goal', [
-            _Row(
-              goalLabel(goal.type, goal.rateKgPerWeek),
-              value: kcal(goal.kcalTarget),
-              onTap: weight == null
-                  ? null
-                  : () => open(
-                      GoalScreen(
-                        body: BodyInput(
-                          sex: profile.sex,
-                          age: DateTime.now().year - profile.birthYear,
-                          heightCm: profile.heightCm,
-                          weightKg: weight.weightKg,
-                          activity: profile.activityLevel,
-                          trainingDays: profile.trainingDaysPerWeek,
-                        ),
-                        state: profile.state,
-                        district: profile.district,
-                        editing: true,
+    return TabPage(
+      header: Text('Settings', style: text.headlineLarge),
+      children: [
+        _Section('Goal', [
+          _Row(
+            goalLabel(goal.type, goal.rateKgPerWeek),
+            value: kcal(goal.kcalTarget),
+            onTap: weight == null
+                ? null
+                : () => open(
+                    GoalScreen(
+                      body: BodyInput(
+                        sex: profile.sex,
+                        age: DateTime.now().year - profile.birthYear,
+                        heightCm: profile.heightCm,
+                        weightKg: weight.weightKg,
+                        activity: profile.activityLevel,
+                        trainingDays: profile.trainingDaysPerWeek,
                       ),
-                    ),
-            ),
-            _Row(
-              'About You',
-              value:
-                  '${_trim(profile.heightCm)} cm · '
-                  '${profile.trainingDaysPerWeek} training days',
-              onTap: () => open(const AboutYouScreen(editing: true)),
-            ),
-          ]),
-          _Section('Food', [
-            _Row(
-              'My Foods',
-              value: '$myFoods food${myFoods == 1 ? '' : 's'}',
-              onTap: () =>
-                  open(const LogFoodScreen(pushed: true, myFoods: true)),
-            ),
-          ]),
-          _Section(
-            'Prices',
-            [
-              _Row(
-                'Area',
-                value: '${profile.district}, ${profile.state}',
-                onTap: () async {
-                  final area = await showDialog<(String, String)>(
-                    context: context,
-                    builder: (_) => AreaDialog(
                       state: profile.state,
                       district: profile.district,
+                      editing: true,
                     ),
-                  );
-                  if (area == null) return;
-                  await db.saveArea(area.$1, area.$2);
-                },
-              ),
-              _Row(
-                'Favourite Shop',
-                value: shopCode == null
-                    ? 'None'
-                    : ownShop ?? shop?.premise ?? 'Shop $shopCode',
-                onTap: () async {
-                  final choice = await showModalBottomSheet<ShopChoice>(
-                    context: context,
-                    isScrollControlled: true,
-                    useSafeArea: true,
-                    builder: (_) => ShopSheet(
-                      state: profile.state,
-                      district: profile.district,
-                      current: profile.favouritePremiseCode,
-                      currentOwnName: ownShop,
-                    ),
-                  );
-                  if (choice == null) return;
-                  await db.saveFavouriteShop(
-                    choice.code,
-                    ownName: choice.ownName,
-                  );
-                },
-              ),
-              _Row(
-                'My Prices',
-                value: '$myPrices food${myPrices == 1 ? '' : 's'}',
-                onTap: () => open(const MyPricesScreen()),
-              ),
-              _Row(
-                'Weekly Food Budget',
-                value: profile.weeklyBudgetRm == null
-                    ? 'None'
-                    : rm(profile.weeklyBudgetRm!),
-                onTap: () async {
-                  final v = await showDialog<double>(
-                    context: context,
-                    builder: (_) =>
-                        BudgetDialog(current: profile.weeklyBudgetRm),
-                  );
-                  if (v == null) return;
-                  await db.saveBudget(v > 0 ? v : null);
-                },
-              ),
-            ],
-            footer: pricesUpdated == null
-                ? 'Prices download when you\'re online.'
-                : 'Price data updated ${shortDate(pricesUpdated)}.',
+                  ),
           ),
-          _Section('Workout', [
+          _Row(
+            'About You',
+            value:
+                '${_trim(profile.heightCm)} cm · '
+                '${profile.trainingDaysPerWeek} training days',
+            onTap: () => open(const AboutYouScreen(editing: true)),
+          ),
+        ]),
+        _Section('Food', [
+          _Row(
+            'My Foods',
+            value: '$myFoods food${myFoods == 1 ? '' : 's'}',
+            onTap: () => open(const LogFoodScreen(pushed: true, myFoods: true)),
+          ),
+        ]),
+        _Section(
+          'Prices',
+          [
             _Row(
-              'Sets per Muscle a Week',
-              value: '${range.low}–${range.high}',
+              'Area',
+              value: '${profile.district}, ${profile.state}',
               onTap: () async {
-                final r = await showDialog<SetsRange>(
+                final area = await showDialog<(String, String)>(
                   context: context,
-                  builder: (_) => SetsRangeDialog(current: range),
+                  builder: (_) => AreaDialog(
+                    state: profile.state,
+                    district: profile.district,
+                  ),
                 );
-                if (r != null) await db.saveSetsRange(r);
+                if (area == null) return;
+                await db.saveArea(area.$1, area.$2);
               },
             ),
-          ]),
-          _Section('Reminders', [
-            for (final r in reminders)
-              _ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
-          ]),
-          _Section('Your Data', [
             _Row(
-              'Export Data',
-              value: 'JSON or CSV',
-              onTap: () => _export(context, ref),
+              'Favourite Shop',
+              value: shopCode == null
+                  ? 'None'
+                  : ownShop ?? shop?.premise ?? 'Shop $shopCode',
+              onTap: () async {
+                final choice = await showModalBottomSheet<ShopChoice>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (_) => ShopSheet(
+                    state: profile.state,
+                    district: profile.district,
+                    current: profile.favouritePremiseCode,
+                    currentOwnName: ownShop,
+                  ),
+                );
+                if (choice == null) return;
+                await db.saveFavouriteShop(
+                  choice.code,
+                  ownName: choice.ownName,
+                );
+              },
             ),
-            _Row('Restore from a File', onTap: () => _restore(context, ref)),
             _Row(
-              'Delete All Data',
-              color: AppColors.danger,
-              onTap: () => _deleteAll(context, ref),
+              'My Prices',
+              value: '$myPrices food${myPrices == 1 ? '' : 's'}',
+              onTap: () => open(const MyPricesScreen()),
             ),
-          ]),
-          // Version, data credits and licences live on their own page.
-          _Section('About', [
             _Row(
-              'About App',
-              value: 'Version $appVersion',
-              onTap: () => open(const AboutScreen()),
+              'Weekly Food Budget',
+              value: profile.weeklyBudgetRm == null
+                  ? 'None'
+                  : rm(profile.weeklyBudgetRm!),
+              onTap: () async {
+                final v = await showDialog<double>(
+                  context: context,
+                  builder: (_) => BudgetDialog(current: profile.weeklyBudgetRm),
+                );
+                if (v == null) return;
+                await db.saveBudget(v > 0 ? v : null);
+              },
             ),
-          ]),
-        ],
-      ),
+          ],
+          footer: pricesUpdated == null
+              ? 'Prices download when you\'re online.'
+              : 'Price data updated ${shortDate(pricesUpdated)}.',
+        ),
+        _Section('Workout', [
+          _Row(
+            'Sets per Muscle a Week',
+            value: '${range.low}–${range.high}',
+            onTap: () async {
+              final r = await showDialog<SetsRange>(
+                context: context,
+                builder: (_) => SetsRangeDialog(current: range),
+              );
+              if (r != null) await db.saveSetsRange(r);
+            },
+          ),
+        ]),
+        _Section('Reminders', [
+          for (final r in reminders)
+            _ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
+        ]),
+        _Section('Your Data', [
+          _Row(
+            'Export Data',
+            value: 'JSON or CSV',
+            onTap: () => _export(context, ref),
+          ),
+          _Row('Restore from a File', onTap: () => _restore(context, ref)),
+          _Row(
+            'Delete All Data',
+            color: AppColors.danger,
+            onTap: () => _deleteAll(context, ref),
+          ),
+        ]),
+        // Version, data credits and licences live on their own page.
+        _Section('About', [
+          _Row(
+            'About App',
+            value: 'Version $appVersion',
+            onTap: () => open(const AboutScreen()),
+          ),
+        ]),
+      ],
     );
   }
 

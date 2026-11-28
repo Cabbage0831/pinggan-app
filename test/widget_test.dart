@@ -2,11 +2,12 @@ import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show SizedBox;
+import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/theme/app_theme.dart';
 
 import 'support/fake_prices.dart';
 
@@ -93,6 +94,18 @@ void main() {
     expect(find.text('Cut · −0.5 kg/week'), findsOneWidget);
     expect(find.text('2,730'), findsOneWidget);
     expect(find.text('0 / 160 g'), findsOneWidget);
+
+    // Each tab brings its own colour to the whole app.
+    Color accent() => Theme.of(
+      tester.element(find.byType(NavigationBar)),
+    ).colorScheme.primary;
+    expect(accent(), TabAccent.today.color);
+    await tester.tap(find.text('Workout').last);
+    await tester.pumpAndSettle();
+    expect(accent(), TabAccent.workout.color);
+    await tester.tap(find.text('Progress').last);
+    await tester.pumpAndSettle();
+    expect(accent(), TabAccent.progress.color);
 
     await closeDb(tester);
   });

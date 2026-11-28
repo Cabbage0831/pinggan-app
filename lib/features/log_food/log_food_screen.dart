@@ -178,83 +178,101 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
+      // The band draws under the status bar itself.
       body: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-              child: Row(
+            TabHeaderBand(
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.pushed)
-                    const BackButton()
-                  else
-                    const SizedBox(width: 8),
-                  // The title shrinks to fit before anything overflows, e.g.
-                  // "Post-workout" or large text settings.
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        children: [
-                          Text('Add To:', style: text.titleLarge),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+                    child: Row(
+                      children: [
+                        if (widget.pushed)
+                          const BackButton()
+                        else
                           const SizedBox(width: 8),
-                          PopupMenuButton<MealSlot>(
-                            tooltip: 'Change meal',
-                            initialValue: _slot,
-                            onSelected: (s) => setState(() => _slot = s),
-                            itemBuilder: (_) => [
-                              for (final s in MealSlot.values)
-                                PopupMenuItem(
-                                  value: s,
-                                  child: Text(slotName(s)),
-                                ),
-                            ],
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                                vertical: 10,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    slotName(_slot),
-                                    style: text.titleLarge?.copyWith(
-                                      color: AppColors.primary,
+                        // The title shrinks to fit before anything overflows, e.g.
+                        // "Post-workout" or large text settings.
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              children: [
+                                Text('Add To:', style: text.titleLarge),
+                                const SizedBox(width: 8),
+                                PopupMenuButton<MealSlot>(
+                                  tooltip: 'Change meal',
+                                  initialValue: _slot,
+                                  onSelected: (s) => setState(() => _slot = s),
+                                  itemBuilder: (_) => [
+                                    for (final s in MealSlot.values)
+                                      PopupMenuItem(
+                                        value: s,
+                                        child: Text(slotName(s)),
+                                      ),
+                                  ],
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          slotName(_slot),
+                                          style: text.titleLarge?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.arrow_drop_down,
+                                          size: 20,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const Icon(
-                                    Icons.arrow_drop_down,
-                                    size: 20,
-                                    color: AppColors.primary,
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        OutlinedButton(
+                          // White, to stand out on the tinted band.
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                          ),
+                          onPressed: _addFromLabel,
+                          child: const Text('From Label'),
+                        ),
+                      ],
                     ),
                   ),
-                  OutlinedButton(
-                    onPressed: _addFromLabel,
-                    child: const Text('From Label'),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: TextField(
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      decoration: const InputDecoration(
+                        hintText: 'Search foods',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (_) => _reload(),
+                    ),
                   ),
                 ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: TextField(
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  hintText: 'Search foods',
-                  prefixIcon: Icon(Icons.search),
-                ),
-                onChanged: (_) => _reload(),
               ),
             ),
             SingleChildScrollView(
@@ -367,13 +385,17 @@ class _FoodRow extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               'My food',
                               style: text.labelSmall?.copyWith(
-                                color: AppColors.primarySoftText,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -400,7 +422,10 @@ class _FoodRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              Icon(
+                Icons.add_circle_outline,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ],
           ),
         ),
@@ -437,7 +462,10 @@ class _SavedMealRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.playlist_add, color: AppColors.primary),
+            Icon(
+              Icons.playlist_add,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ],
         ),
       ),

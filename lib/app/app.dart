@@ -6,14 +6,20 @@ import '../features/shell/home_shell.dart';
 import '../theme/app_theme.dart';
 import 'providers.dart';
 
-class PingganApp extends StatelessWidget {
+class PingganApp extends ConsumerWidget {
   const PingganApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The whole app takes the selected tab's colour, so screens opened from
+    // a tab match it.
+    final tab = ref.watch(homeTabProvider);
     return MaterialApp(
       title: 'Pinggan',
-      theme: buildAppTheme(),
+      theme: buildAppTheme(accent: HomeShell.accents[tab]),
+      // Switch colours with the tab, not 200 ms after it (the default
+      // theme fade read as lag).
+      themeAnimationDuration: Duration.zero,
       // The designs are light-only for now; dark mode is Phase 2.
       themeMode: ThemeMode.light,
       home: const _StartGate(),

@@ -28,6 +28,16 @@ class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
   static const workoutTab = 1;
+  static const progressTab = 3;
+
+  /// Each tab's colour, in tab order.
+  static const accents = [
+    TabAccent.today,
+    TabAccent.workout,
+    TabAccent.logFood,
+    TabAccent.progress,
+    TabAccent.settings,
+  ];
 
   static const _tabs = [
     (icon: Icons.track_changes, label: 'Today'),

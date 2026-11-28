@@ -115,99 +115,93 @@ class ProgressScreen extends ConsumerWidget {
     final history = oneRmHistory(sets);
     final lift = history.containsKey(picked) ? picked : mainLift(history);
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+    return TabPage(
+      shown: ref.watch(homeTabProvider) == HomeShell.progressTab,
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // As on Workout: the plan is the title ("Cut"), shrunk
-                    // if the week switcher leaves too little room, and the
-                    // week of it goes under.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _goalName(goal.type),
-                        style: text.headlineLarge,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Week ${goalWeek(goal.startDate, today)}',
-                      style: text.titleMedium,
-                    ),
-                  ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // As on Workout: the plan is the title ("Cut"), shrunk
+                // if the week switcher leaves too little room, and the
+                // week of it goes under.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(_goalName(goal.type), style: text.headlineLarge),
                 ),
-              ),
-              _WeekSwitcher(
-                label: _weekRange(monday),
-                onBack: ref.read(_weekOffsetProvider.notifier).back,
-                onForward: thisWeek
-                    ? null
-                    : ref.read(_weekOffsetProvider.notifier).forward,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _WeightCard(
-            points: [for (final w in weights) (date: w.date, kg: w.weightKg)],
-            from: window.$1,
-            to: today,
-            goal: goal,
-            onLog: () => _logWeight(context, ref, today, latest?.weightKg),
-          ),
-          const SizedBox(height: 12),
-          _IntakeCard(
-            week: weekIntake(monday, weekEntries),
-            today: today,
-            goal: goal,
-            thisWeek: thisWeek,
-            nutrient: ref.watch(_nutrientProvider),
-            onPick: ref.read(_nutrientProvider.notifier).pick,
-          ),
-          const SizedBox(height: 12),
-          _SpendCard(
-            thisWeek: thisWeek,
-            spent: spendOf(weekEntries, weekPayments).rm,
-            pace: spendPace(spendOf(weekEntries, weekPayments).rm, monday, now),
-            budgetRm: profile?.weeklyBudgetRm,
-            cheapest: cheapestProtein(windowEntries, windowPayments),
-          ),
-          const SizedBox(height: 12),
-          _WorkoutsCard(
-            thisWeek: thisWeek,
-            logs: [
-              for (final l in workouts)
-                if (l.session.date.compareTo(week.$1) >= 0 &&
-                    l.session.date.compareTo(week.$2) <= 0)
-                  l,
-            ],
-            library: exercises,
-          ),
-          const SizedBox(height: 12),
-          _StrengthCard(
-            lift: lift,
-            history: history,
-            exercises: exercises,
-            onPick: ref.read(_pickedLiftProvider.notifier).pick,
-          ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () =>
-                  ref.read(homeTabProvider.notifier).show(HomeShell.workoutTab),
-              child: const Text('Weekly Sets per Muscle'),
+                const SizedBox(height: 2),
+                Text(
+                  'Week ${goalWeek(goal.startDate, today)}',
+                  style: text.titleMedium,
+                ),
+              ],
             ),
+          ),
+          _WeekSwitcher(
+            label: _weekRange(monday),
+            onBack: ref.read(_weekOffsetProvider.notifier).back,
+            onForward: thisWeek
+                ? null
+                : ref.read(_weekOffsetProvider.notifier).forward,
           ),
         ],
       ),
+      children: [
+        _WeightCard(
+          points: [for (final w in weights) (date: w.date, kg: w.weightKg)],
+          from: window.$1,
+          to: today,
+          goal: goal,
+          onLog: () => _logWeight(context, ref, today, latest?.weightKg),
+        ),
+        const SizedBox(height: 12),
+        _IntakeCard(
+          week: weekIntake(monday, weekEntries),
+          today: today,
+          goal: goal,
+          thisWeek: thisWeek,
+          nutrient: ref.watch(_nutrientProvider),
+          onPick: ref.read(_nutrientProvider.notifier).pick,
+        ),
+        const SizedBox(height: 12),
+        _SpendCard(
+          thisWeek: thisWeek,
+          spent: spendOf(weekEntries, weekPayments).rm,
+          pace: spendPace(spendOf(weekEntries, weekPayments).rm, monday, now),
+          budgetRm: profile?.weeklyBudgetRm,
+          cheapest: cheapestProtein(windowEntries, windowPayments),
+        ),
+        const SizedBox(height: 12),
+        _WorkoutsCard(
+          thisWeek: thisWeek,
+          logs: [
+            for (final l in workouts)
+              if (l.session.date.compareTo(week.$1) >= 0 &&
+                  l.session.date.compareTo(week.$2) <= 0)
+                l,
+          ],
+          library: exercises,
+        ),
+        const SizedBox(height: 12),
+        _StrengthCard(
+          lift: lift,
+          history: history,
+          exercises: exercises,
+          onPick: ref.read(_pickedLiftProvider.notifier).pick,
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () =>
+                ref.read(homeTabProvider.notifier).show(HomeShell.workoutTab),
+            child: const Text('Weekly Sets per Muscle'),
+          ),
+        ),
+      ],
     );
   }
 
@@ -232,9 +226,6 @@ class ProgressScreen extends ConsumerWidget {
     await ref.read(databaseProvider).saveWeight(date: today, kg: kg);
   }
 }
-
-/// Every card's title, as on Today ("Today's Macros", "Meals").
-TextStyle? _cardLabel(TextTheme text) => text.titleMedium;
 
 TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
     text.titleLarge?.copyWith(
@@ -283,7 +274,10 @@ class _WeightCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Body Weight · Last 4 Weeks', style: _cardLabel(text)),
+                  const CardTitle(
+                    Icons.monitor_weight_outlined,
+                    'Body Weight · Last 4 Weeks',
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     points.isEmpty ? '–' : '${kgLabel(points.last.kg)} kg',
@@ -334,7 +328,9 @@ class _PacePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: onTrack ? AppColors.primarySoft : AppColors.userPriceBg,
+        color: onTrack
+            ? Theme.of(context).colorScheme.primaryContainer
+            : AppColors.userPriceBg,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -345,7 +341,9 @@ class _PacePill extends StatelessWidget {
         },
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           fontSize: 12,
-          color: onTrack ? AppColors.primary : AppColors.userPriceText,
+          color: onTrack
+              ? Theme.of(context).colorScheme.primary
+              : AppColors.userPriceText,
         ),
       ),
     );
@@ -419,7 +417,7 @@ class _WeightChart extends StatelessWidget {
         lineBarsData: [
           LineChartBarData(
             spots: spots,
-            color: AppColors.primary,
+            color: Theme.of(context).colorScheme.primary,
             barWidth: 2.5,
             isStrokeCapRound: true,
             isStrokeJoinRound: true,
@@ -427,7 +425,7 @@ class _WeightChart extends StatelessWidget {
               checkToShowDot: (spot, bar) => spot == bar.spots.last,
               getDotPainter: (_, _, _, _) => FlDotCirclePainter(
                 radius: 4.5,
-                color: AppColors.primary,
+                color: Theme.of(context).colorScheme.primary,
                 strokeWidth: 0,
               ),
             ),
@@ -503,7 +501,7 @@ class _IntakeCard extends StatelessWidget {
 
   /// Protein shares the brand green with calories (as on Today).
   static Color _color(Nutrient n) => switch (n) {
-    Nutrient.kcal || Nutrient.protein => AppColors.primary,
+    Nutrient.kcal || Nutrient.protein => AppColors.protein,
     Nutrient.carbs => AppColors.carbs,
     Nutrient.fat => AppColors.fat,
   };
@@ -529,18 +527,12 @@ class _IntakeCard extends StatelessWidget {
     return SectionCard(
       gap: 10,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                thisWeek ? '${_name(n)} This Week' : _name(n),
-                style: text.titleMedium,
-              ),
-            ),
-            if (avg != null) Text('avg ${_amount(avg)}', style: text.bodySmall),
-          ],
+        CardTitle(
+          Icons.bar_chart,
+          thisWeek ? '${_name(n)} This Week' : _name(n),
+          trailing: avg == null
+              ? null
+              : Text('avg ${_amount(avg)}', style: text.bodySmall),
         ),
         Wrap(
           spacing: 6,
@@ -569,80 +561,90 @@ class _IntakeCard extends StatelessWidget {
           excludeSemantics: true,
           child: SizedBox(
             height: 132,
-            child: BarChart(
-              BarChartData(
-                maxY: top,
-                minY: 0,
-                barTouchData: BarTouchData(enabled: false),
-                borderData: FlBorderData(
-                  show: true,
-                  border: const Border(
-                    bottom: BorderSide(color: AppColors.inputBorder),
+            // The bars grow from zero when the chart appears (t: 0 → 1);
+            // after that fl_chart glides them to new values (nutrient,
+            // week) with the same timing as every other bar.
+            child: AnimatedFill(
+              value: 1,
+              builder: (context, t) => BarChart(
+                duration: t < 1 ? Duration.zero : fillDuration,
+                curve: fillCurve,
+                BarChartData(
+                  maxY: top,
+                  minY: 0,
+                  barTouchData: BarTouchData(enabled: false),
+                  borderData: FlBorderData(
+                    show: true,
+                    border: const Border(
+                      bottom: BorderSide(color: AppColors.inputBorder),
+                    ),
                   ),
-                ),
-                gridData: const FlGridData(show: false),
-                alignment: BarChartAlignment.spaceAround,
-                extraLinesData: ExtraLinesData(
-                  horizontalLines: [
-                    HorizontalLine(
-                      y: target,
-                      color: AppColors.text,
-                      strokeWidth: 1.25,
-                      dashArray: const [4, 4],
-                      label: HorizontalLineLabel(
-                        show: true,
-                        alignment: Alignment.topRight,
-                        padding: const EdgeInsets.only(bottom: 4),
-                        style: _axisStyle.copyWith(color: AppColors.text),
-                        labelResolver: (_) => n == Nutrient.kcal
-                            ? 'target ${groupDigits(goal.kcalTarget)}'
-                            : 'target ${grams(n.targetOf(goal))}',
+                  gridData: const FlGridData(show: false),
+                  alignment: BarChartAlignment.spaceAround,
+                  extraLinesData: ExtraLinesData(
+                    horizontalLines: [
+                      HorizontalLine(
+                        y: target,
+                        color: AppColors.text,
+                        strokeWidth: 1.25,
+                        dashArray: const [4, 4],
+                        label: HorizontalLineLabel(
+                          show: true,
+                          alignment: Alignment.topRight,
+                          padding: const EdgeInsets.only(bottom: 4),
+                          style: _axisStyle.copyWith(color: AppColors.text),
+                          labelResolver: (_) => n == Nutrient.kcal
+                              ? 'target ${groupDigits(goal.kcalTarget)}'
+                              : 'target ${grams(n.targetOf(goal))}',
+                        ),
+                      ),
+                    ],
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: const AxisTitles(),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        getTitlesWidget: (v, meta) {
+                          final i = v.toInt();
+                          final isToday = week[i].date == today;
+                          return SideTitleWidget(
+                            meta: meta,
+                            child: Text(
+                              _days[i],
+                              style: isToday
+                                  ? _axisStyle.copyWith(
+                                      color: AppColors.text,
+                                      fontWeight: FontWeight.w600,
+                                    )
+                                  : _axisStyle,
+                            ),
+                          );
+                        },
                       ),
                     ),
+                  ),
+                  barGroups: [
+                    for (final (i, d) in week.indexed)
+                      BarChartGroupData(
+                        x: i,
+                        barRods: [
+                          if (d.logged)
+                            BarChartRodData(
+                              toY: n.of(d) * t,
+                              width: 28,
+                              color: d.date == today
+                                  ? _todayColor(n)
+                                  : _color(n),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  leftTitles: const AxisTitles(),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 22,
-                      getTitlesWidget: (v, meta) {
-                        final i = v.toInt();
-                        final isToday = week[i].date == today;
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(
-                            _days[i],
-                            style: isToday
-                                ? _axisStyle.copyWith(
-                                    color: AppColors.text,
-                                    fontWeight: FontWeight.w600,
-                                  )
-                                : _axisStyle,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                barGroups: [
-                  for (final (i, d) in week.indexed)
-                    BarChartGroupData(
-                      x: i,
-                      barRods: [
-                        if (d.logged)
-                          BarChartRodData(
-                            toY: n.of(d),
-                            width: 28,
-                            color: d.date == today ? _todayColor(n) : _color(n),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                      ],
-                    ),
-                ],
               ),
             ),
           ),
@@ -701,9 +703,9 @@ class _SpendCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  CardTitle(
+                    Icons.payments_outlined,
                     thisWeek ? 'Food Spend This Week' : 'Food Spend',
-                    style: _cardLabel(text),
                   ),
                   const SizedBox(height: 2),
                   Text(rm(spent), style: _bigFigure(text)),
@@ -721,18 +723,13 @@ class _SpendCard extends StatelessWidget {
           ],
         ),
         if (budget != null)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (spent / budget).clamp(0, 1).toDouble(),
-              minHeight: 8,
-              color: spent >= budget
-                  ? AppColors.danger
-                  : thisWeek && pace > budget
-                  ? AppColors.fat
-                  : AppColors.text,
-              backgroundColor: AppColors.barTrack,
-            ),
+          FillBar(
+            value: spent / budget,
+            color: spent >= budget
+                ? AppColors.danger
+                : thisWeek && pace > budget
+                ? AppColors.fat
+                : AppColors.text,
           ),
         Container(
           padding: const EdgeInsets.all(12),
@@ -799,22 +796,15 @@ class _WorkoutsCard extends StatelessWidget {
     return SectionCard(
       gap: 4,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                thisWeek ? 'Workouts This Week' : 'Workouts',
-                style: _cardLabel(text),
-              ),
-            ),
-            if (logs.isNotEmpty)
-              Text(
-                '${logs.length} session${logs.length == 1 ? '' : 's'}',
-                style: text.bodySmall,
-              ),
-          ],
+        CardTitle(
+          Icons.fitness_center,
+          thisWeek ? 'Workouts This Week' : 'Workouts',
+          trailing: logs.isEmpty
+              ? null
+              : Text(
+                  '${logs.length} session${logs.length == 1 ? '' : 's'}',
+                  style: text.bodySmall,
+                ),
         ),
         if (logs.isEmpty)
           Padding(
@@ -871,7 +861,7 @@ class _StrengthCard extends StatelessWidget {
       return SectionCard(
         gap: 4,
         children: [
-          Text('Strength · Est. 1RM', style: _cardLabel(text)),
+          const CardTitle(Icons.trending_up, 'Strength · Est. 1RM'),
           Text(
             'Finish a workout session with weights to see your strength '
             'trend.',
@@ -894,7 +884,7 @@ class _StrengthCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${name(id)} · Est. 1RM', style: _cardLabel(text)),
+                  CardTitle(Icons.trending_up, '${name(id)} · Est. 1RM'),
                   const SizedBox(height: 2),
                   Text(
                     '${kgLabel((points.last.kg * 10).round() / 10)} kg',
@@ -905,7 +895,7 @@ class _StrengthCard extends StatelessWidget {
                     change ?? 'First logged ${shortDate(points.first.date)}',
                     style: text.bodySmall?.copyWith(
                       color: change != null && change.startsWith('Up')
-                          ? AppColors.primary
+                          ? Theme.of(context).colorScheme.primary
                           : AppColors.textMuted,
                       fontWeight: FontWeight.w600,
                     ),
@@ -945,10 +935,13 @@ class _StrengthCard extends StatelessWidget {
                     Text(
                       'Show Another Lift',
                       style: text.labelLarge?.copyWith(
-                        color: AppColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    const Icon(Icons.arrow_drop_down, color: AppColors.primary),
+                    Icon(
+                      Icons.arrow_drop_down,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ],
                 ),
               ),
@@ -984,7 +977,7 @@ class _Sparkline extends StatelessWidget {
               for (final p in points)
                 FlSpot(daysBetween(first, p.date).toDouble(), p.kg),
             ],
-            color: AppColors.primary,
+            color: Theme.of(context).colorScheme.primary,
             barWidth: 2.5,
             isStrokeCapRound: true,
             isStrokeJoinRound: true,
@@ -992,7 +985,7 @@ class _Sparkline extends StatelessWidget {
               checkToShowDot: (spot, bar) => spot == bar.spots.last,
               getDotPainter: (_, _, _, _) => FlDotCirclePainter(
                 radius: 4,
-                color: AppColors.primary,
+                color: Theme.of(context).colorScheme.primary,
                 strokeWidth: 0,
               ),
             ),
