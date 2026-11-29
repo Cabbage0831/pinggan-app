@@ -4,11 +4,11 @@ import '../domain/splits.dart';
 import 'database.dart';
 
 extension WorkoutQueries on AppDatabase {
-  /// The exercise library, by ID (FR-SPLIT-3, 9).
+  /// The exercise library, by ID (FR-SPLIT-3, 9). Deleted custom exercises
+  /// are kept so past workouts still show their names; lists that offer
+  /// exercises to pick must skip those with `deleted` set.
   Stream<Map<String, Exercise>> watchExercises() =>
-      (select(exercises)
-            ..where((e) => e.deleted.equals(false))
-            ..orderBy([(e) => OrderingTerm.asc(e.name)]))
+      (select(exercises)..orderBy([(e) => OrderingTerm.asc(e.name)]))
           .watch()
           .map((rows) => {for (final e in rows) e.id: e});
 
@@ -27,6 +27,70 @@ extension WorkoutQueries on AppDatabase {
       isCustom: const Value(true),
     ),
   );
+
+  /// Changes the user's own exercise. Bundled exercises can't be changed.
+  Future<void> updateCustomExercise(
+    String id, {
+    required String name,
+    required Muscle primary,
+    List<Muscle> secondary = const [],
+    required Equipment equipment,
+  }) async {
+    final n =
+        await (update(
+          exercises,
+        )..where((e) => e.id.equals(id) & e.isCustom.equals(true))).write(
+          ExercisesCompanion(
+            name: Value(name),
+            primaryMuscle: Value(primary),
+            secondaryMuscles: Value(
+              secondary.where((m) => m != primary).toList(),
+            ),
+            equipment: Value(equipment),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+    if (n == 0) throw StateError('Not a custom exercise: $id');
+  }
+
+  /// Names of the saved splits that still plan exercise [id].
+  Future<List<String>> splitsUsingExercise(String id) async {
+    final q =
+        selectOnly(splitExercises).join([
+            innerJoin(
+              splitDays,
+              splitDays.id.equalsExp(splitExercises.splitDayId),
+            ),
+            innerJoin(splits, splits.id.equalsExp(splitDays.splitId)),
+          ])
+          ..addColumns([splits.name])
+          ..where(
+            splitExercises.exerciseId.equals(id) &
+                splitExercises.deleted.equals(false) &
+                splitDays.deleted.equals(false) &
+                splits.deleted.equals(false),
+          )
+          ..groupBy([splits.id]);
+    return [for (final r in await q.get()) r.read(splits.name)!];
+  }
+
+  /// Removes the user's own exercise from the library. Logged sets keep
+  /// pointing at it, so it is marked deleted rather than removed. Throws if
+  /// a saved split still plans it.
+  Future<void> deleteCustomExercise(String id) => transaction(() async {
+    final used = await splitsUsingExercise(id);
+    if (used.isNotEmpty) throw StateError('Used in ${used.join(', ')}');
+    final n =
+        await (update(
+          exercises,
+        )..where((e) => e.id.equals(id) & e.isCustom.equals(true))).write(
+          ExercisesCompanion(
+            deleted: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+    if (n == 0) throw StateError('Not a custom exercise: $id');
+  });
 
   /// The split in use, with its days and targets, or null before one is
   /// picked. Emits again whenever the split changes.

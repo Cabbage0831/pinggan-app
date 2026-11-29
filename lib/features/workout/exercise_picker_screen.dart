@@ -8,7 +8,8 @@ import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
 
 /// Picks an exercise from the library by name or muscle (FR-SPLIT-3), or
-/// adds the user's own (FR-SPLIT-9). Returns the exercise's ID.
+/// adds, edits or deletes the user's own (FR-SPLIT-9). Returns the
+/// exercise's ID.
 class ExercisePickerScreen extends ConsumerStatefulWidget {
   const ExercisePickerScreen({super.key});
 
@@ -32,6 +33,14 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     if (e != null && mounted) Navigator.of(context).pop(e.id);
   }
 
+  Future<void> _editExercise(Exercise e) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    builder: (_) => _NewExerciseSheet.edit(e),
+  );
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -40,7 +49,8 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     final shown =
         [
           for (final e in all)
-            if ((q.isEmpty || e.name.toLowerCase().contains(q)) &&
+            if (!e.deleted &&
+                (q.isEmpty || e.name.toLowerCase().contains(q)) &&
                 (_muscle == null ||
                     e.primaryMuscle == _muscle ||
                     e.secondaryMuscles.contains(_muscle)))
@@ -143,6 +153,12 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                                   ],
                                 ),
                               ),
+                              if (e.isCustom)
+                                IconButton(
+                                  tooltip: 'Edit',
+                                  onPressed: () => _editExercise(e),
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
                               Icon(
                                 Icons.add_circle_outline,
                                 color: Theme.of(context).colorScheme.primary,
@@ -160,11 +176,17 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
   }
 }
 
-/// Name, muscles and equipment for the user's own exercise (FR-SPLIT-9).
+/// Name, muscles and equipment for the user's own exercise (FR-SPLIT-9):
+/// a new one, or [existing] to change or delete.
 class _NewExerciseSheet extends ConsumerStatefulWidget {
-  const _NewExerciseSheet({required this.name, required this.muscle});
+  const _NewExerciseSheet({required this.name, required this.muscle})
+    : existing = null;
+  _NewExerciseSheet.edit(Exercise this.existing)
+    : name = existing.name,
+      muscle = existing.primaryMuscle;
   final String name;
   final Muscle? muscle;
+  final Exercise? existing;
 
   @override
   ConsumerState<_NewExerciseSheet> createState() => _NewExerciseSheetState();
@@ -173,9 +195,87 @@ class _NewExerciseSheet extends ConsumerStatefulWidget {
 class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
   late final _name = TextEditingController(text: widget.name);
   late Muscle? _primary = widget.muscle;
-  final _secondary = <Muscle>{};
-  Equipment? _equipment;
+  late final _secondary = <Muscle>{...?widget.existing?.secondaryMuscles};
+  late Equipment? _equipment = widget.existing?.equipment;
   bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final db = ref.read(databaseProvider);
+    final old = widget.existing;
+    if (old == null) {
+      final e = await db.addCustomExercise(
+        name: _name.text.trim(),
+        primary: _primary!,
+        secondary: _secondary.toList(),
+        equipment: _equipment!,
+      );
+      if (mounted) Navigator.of(context).pop(e);
+    } else {
+      await db.updateCustomExercise(
+        old.id,
+        name: _name.text.trim(),
+        primary: _primary!,
+        secondary: _secondary.toList(),
+        equipment: _equipment!,
+      );
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _delete() async {
+    final e = widget.existing!;
+    final db = ref.read(databaseProvider);
+    final used = await db.splitsUsingExercise(e.id);
+    if (!mounted) return;
+    if (used.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Exercise In Use'),
+          content: Text(
+            '${e.name} is planned in ${used.join(', ')}. '
+            'Remove it from ${used.length == 1 ? 'that split' : 'those splits'}'
+            ' first.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final sure =
+        await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Delete Exercise?'),
+            content: Text(
+              '${e.name} will leave your library. '
+              'Past workouts keep their sets.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text('Delete'),
+              ),
+            ],
+          ),
+        ) ==
+        true;
+    if (!sure || !mounted) return;
+    setState(() => _saving = true);
+    await db.deleteCustomExercise(e.id);
+    if (mounted) Navigator.of(context).pop();
+  }
 
   @override
   void dispose() {
@@ -201,7 +301,7 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
           spacing: 12,
           children: [
             Text(
-              'New Exercise',
+              widget.existing == null ? 'New Exercise' : 'Edit Exercise',
               style: text.titleMedium?.copyWith(fontSize: 18),
             ),
             TextField(
@@ -263,22 +363,17 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
               ],
             ),
             FilledButton(
-              onPressed: !ready || _saving
-                  ? null
-                  : () async {
-                      setState(() => _saving = true);
-                      final e = await ref
-                          .read(databaseProvider)
-                          .addCustomExercise(
-                            name: _name.text.trim(),
-                            primary: _primary!,
-                            secondary: _secondary.toList(),
-                            equipment: _equipment!,
-                          );
-                      if (context.mounted) Navigator.of(context).pop(e);
-                    },
-              child: const Text('Add Exercise'),
+              onPressed: !ready || _saving ? null : _save,
+              child: Text(
+                widget.existing == null ? 'Add Exercise' : 'Save Changes',
+              ),
             ),
+            if (widget.existing != null)
+              TextButton(
+                onPressed: _saving ? null : _delete,
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text('Delete Exercise'),
+              ),
           ],
         ),
       ),

@@ -47,6 +47,69 @@ void main() {
     expect((await db.watchExercises().first)[e.id]!.name, 'Landmine press');
   });
 
+  test('a custom exercise can be changed; bundled ones cannot', () async {
+    final e = await db.addCustomExercise(
+      name: 'Landmine press',
+      primary: Muscle.shoulders,
+      equipment: Equipment.barbell,
+    );
+    await db.updateCustomExercise(
+      e.id,
+      name: 'Landmine row',
+      primary: Muscle.back,
+      secondary: [Muscle.back, Muscle.biceps],
+      equipment: Equipment.barbell,
+    );
+    final back = (await db.watchExercises().first)[e.id]!;
+    expect(back.name, 'Landmine row');
+    expect(back.primaryMuscle, Muscle.back);
+    expect(back.secondaryMuscles, [Muscle.biceps]);
+    expect(
+      () => db.updateCustomExercise(
+        'ex:bench_press',
+        name: 'x',
+        primary: Muscle.chest,
+        equipment: Equipment.barbell,
+      ),
+      throwsStateError,
+    );
+  });
+
+  test(
+    'a custom exercise in a split cannot be deleted until removed',
+    () async {
+      final e = await db.addCustomExercise(
+        name: 'Landmine press',
+        primary: Muscle.shoulders,
+        equipment: Equipment.barbell,
+      );
+      final draft = template('ppl_6');
+      draft.days.first.exercises.add(
+        ExerciseTarget(
+          exerciseId: e.id,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restS: 90,
+        ),
+      );
+      await db.saveSplit(draft);
+      expect(await db.splitsUsingExercise(e.id), ['Push/Pull/Legs']);
+      await expectLater(db.deleteCustomExercise(e.id), throwsStateError);
+
+      draft.days.first.exercises.removeLast();
+      await db.saveSplit(draft);
+      expect(await db.splitsUsingExercise(e.id), isEmpty);
+      await db.deleteCustomExercise(e.id);
+      // Kept, marked deleted, so past workouts still show its name.
+      expect((await db.watchExercises().first)[e.id]!.deleted, isTrue);
+      await expectLater(
+        db.deleteCustomExercise('ex:bench_press'),
+        throwsStateError,
+      );
+    },
+  );
+
   test('a saved template loads back the same', () async {
     final draft = template('ppl_6');
     final id = await db.saveSplit(draft);
