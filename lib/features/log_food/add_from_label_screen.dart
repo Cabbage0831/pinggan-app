@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../app/version.dart';
 import '../../data/food_queries.dart';
 import '../../domain/nutrition.dart';
 import '../../theme/app_theme.dart';
@@ -162,23 +163,25 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                             ),
                           ),
                         ),
-                        Tooltip(
-                          message:
-                              'Scanning the label with the camera comes in '
-                              'phase 2',
-                          child: OutlinedButton.icon(
-                            // White, to stand out on the tinted band.
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.surface,
+                        // Unfinished, so only the dev build shows it.
+                        if (isDevBuild)
+                          Tooltip(
+                            message:
+                                'Scanning the label with the camera comes in '
+                                'phase 2',
+                            child: OutlinedButton.icon(
+                              // White, to stand out on the tinted band.
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.surface,
+                              ),
+                              onPressed: null,
+                              icon: const Icon(
+                                Icons.document_scanner_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Scan'),
                             ),
-                            onPressed: null,
-                            icon: const Icon(
-                              Icons.document_scanner_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('Scan'),
                           ),
-                        ),
                       ],
                     ),
                     Padding(

@@ -8,3 +8,6 @@ const appVersion = '1.0.0';
 /// (`flutter run --flavor dev`), so the two apps can't be mixed up.
 String versionLabel({String? flavor = appFlavor}) =>
     'Version $appVersion${flavor == 'dev' ? ' (Dev)' : ''}';
+
+/// True in the dev build. Unfinished features show only here.
+const isDevBuild = appFlavor == 'dev';
