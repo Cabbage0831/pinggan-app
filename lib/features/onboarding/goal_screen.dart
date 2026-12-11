@@ -169,20 +169,30 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
             const SizedBox(height: 16),
             SectionCard(
               children: [
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 2.3,
+                // Two cards a row. Each row grows to fit its blurbs (a
+                // fixed grid ratio overflowed when they wrapped to two
+                // lines on a narrow phone or with larger text), and both
+                // cards in a row stay the same height.
+                Column(
+                  spacing: 8,
                   children: [
-                    for (final g in _goals)
-                      _GoalCard(
-                        name: g.name,
-                        blurb: g.blurb,
-                        selected: _type == g.type,
-                        onTap: () => _pickGoal(g.type),
+                    for (var i = 0; i < _goals.length; i += 2)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: [
+                            for (final g in _goals.skip(i).take(2))
+                              Expanded(
+                                child: _GoalCard(
+                                  name: g.name,
+                                  blurb: g.blurb,
+                                  selected: _type == g.type,
+                                  onTap: () => _pickGoal(g.type),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
