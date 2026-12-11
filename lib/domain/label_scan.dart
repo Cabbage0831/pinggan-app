@@ -77,7 +77,7 @@ class LabelScan {
       perServing: column(j['perServing']),
       unreadable: [
         for (final u in (j['unreadable'] as List?) ?? const [])
-          if (_text(u) case final s?) s,
+          ?_text(u),
       ],
     );
   }
