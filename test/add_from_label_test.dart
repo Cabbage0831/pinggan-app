@@ -53,6 +53,8 @@ void main() {
     // Log Food's look: header on the band, card titles, chips.
     expect(find.text('Add From Label'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
+    // No scan Worker in test builds, so no Scan button.
+    expect(find.text('Scan'), findsNothing);
     expect(find.text('Label Column'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Per Serving'), findsOneWidget);
 

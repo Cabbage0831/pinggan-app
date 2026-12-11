@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/database.dart';
+import '../data/label_photo_picker.dart';
+import '../data/label_scanner.dart';
 import '../data/drive_backup.dart';
 import '../data/google_drive_store.dart';
 import '../data/food_queries.dart';
@@ -19,6 +21,7 @@ import '../data/workout_queries.dart';
 import '../domain/pricing.dart';
 import '../domain/progress.dart';
 import '../domain/splits.dart';
+import 'config.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -126,6 +129,27 @@ final httpClientProvider = Provider<http.Client>((ref) {
   ref.onDispose(client.close);
   return client;
 });
+
+/// Reads nutrition labels from photos through the pinggan-scan Worker, or
+/// says it isn't set up when the build has no Worker. Tests override it.
+final labelScannerProvider = Provider<LabelScanner>((ref) {
+  if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
+    return const UnavailableLabelScanner();
+  }
+  final base = scanWorkerUrl.endsWith('/')
+      ? scanWorkerUrl.substring(0, scanWorkerUrl.length - 1)
+      : scanWorkerUrl;
+  return WorkerLabelScanner(
+    client: ref.watch(httpClientProvider),
+    url: Uri.parse('$base/scan'),
+    token: scanAppToken,
+  );
+});
+
+/// Camera or gallery, for Scan. Tests override it.
+final labelPhotoPickerProvider = Provider<LabelPhotoPicker>(
+  (ref) => const ImagePickerLabelPhotoPicker(),
+);
 
 /// Fetches new price files for the user's state once they're set up, and
 /// again whenever the state or the favourite shop's state changes. Never

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Label scan Worker URL and token (roadmap item 10). Never commit.
+scan.env.json
