@@ -44,7 +44,6 @@ void main() {
         'carb': '50.5',
         'fat': '13.25',
         'sodium': '210',
-        'pack': '180',
       });
       expect(fill.unreadable, ['fibre']);
       expect(fill.inMl, isFalse);

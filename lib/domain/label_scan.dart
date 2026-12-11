@@ -146,7 +146,8 @@ LabelFormFill labelScanToForm(LabelScan scan) {
   put('sugar', col.sugarG);
   put('fibre', col.fibreG);
   put('sodium', col.sodium);
-  if ((scan.netWeightGrams ?? 0) > 0) put('pack', scan.netWeightGrams);
+  // Pack size is left for the user: the form needs it together with the
+  // price, which no label shows.
 
   return LabelFormFill(
     basis: use100 ? LabelBasis.per100g : LabelBasis.perServing,

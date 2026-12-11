@@ -118,16 +118,28 @@ void main() {
     expect(find.byType(KitchenScaleIcon), findsOneWidget);
     expect(find.text('From photo'), findsWidgets);
 
+    // The list builds lazily: the scan's note card pushes the lower boxes
+    // off screen, so scroll to them.
+    Future<void> scrollTo(Finder f) => tester.dragUntilVisible(
+      f,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+
     // Changing a box takes its mark away.
-    final marks = find.text('From photo').evaluate().length;
     final protein = find.widgetWithText(TextFormField, 'Protein');
-    await tester.ensureVisible(protein);
+    await scrollTo(protein);
+    final proteinMark = find.descendant(
+      of: protein,
+      matching: find.text('From photo'),
+    );
+    expect(proteinMark, findsOneWidget);
     await tester.enterText(protein, '21');
     await tester.pump();
-    expect(find.text('From photo').evaluate().length, marks - 1);
+    expect(proteinMark, findsNothing);
 
     final summary = find.text('Saved per 100 g');
-    await tester.ensureVisible(summary);
+    await scrollTo(summary);
     expect(find.text('400 kcal'), findsOneWidget);
 
     await tester.tap(find.text('Save to My Foods'));
