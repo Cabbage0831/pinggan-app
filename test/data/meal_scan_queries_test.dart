@@ -82,6 +82,21 @@ void main() {
     );
   });
 
+  test('not saved to My Dishes: logged, but kept out of the lists', () async {
+    final dish = await db.logScannedMeal(
+      day: day,
+      slot: MealSlot.lunch,
+      name: 'Birthday cake',
+      plate: const Macros(kcal: 450, proteinG: 5, carbG: 55, fatG: 22),
+      keepDish: false,
+    );
+    final [e] = await entries();
+    expect(e.foodId, dish.id);
+    expect(e.kcal, 450);
+    expect(await db.myDishes(), isEmpty);
+    expect(await db.searchFoods('cake'), isEmpty);
+  });
+
   test('eaten out with a price: it becomes the dish\'s price', () async {
     final dish = await db.logScannedMeal(
       day: day,

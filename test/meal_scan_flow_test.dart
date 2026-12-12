@@ -125,6 +125,8 @@ void main() {
     );
     expect(find.text('Pick Ate Out or Home-Cooked.'), findsOneWidget);
 
+    // Saved to My Dishes unless switched off.
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     await tapIn(tester, find.text('Ate Out'));
     await tester.enterText(
       find.widgetWithText(TextField, 'Price You Paid (optional)'),

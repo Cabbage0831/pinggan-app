@@ -263,6 +263,9 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
   );
   late MealSlot _slot = widget.slot;
   _Where? _where;
+
+  /// "Save to My Dishes" for a new dish: off keeps it out of the lists.
+  bool _keepDish = true;
   bool _saving = false;
   String? _problem;
 
@@ -342,6 +345,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
             dish: _dish,
             priceRm: _where == _Where.ateOut ? price : null,
             photo: photo,
+            keepDish: _keepDish,
           );
     } catch (e) {
       if (photo != null) await ref.read(mealPhotoStoreProvider).delete(photo);
@@ -416,15 +420,40 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
                           _fillLastPrice();
                         },
                 ),
-              if (_dish == null)
+              if (_dish == null) ...[
                 TextField(
                   controller: _name,
                   enabled: !_saving,
                   maxLength: 120,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(labelText: 'Dish Name'),
-                )
-              else
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Save to My Dishes', style: text.titleSmall),
+                          Text(
+                            _keepDish
+                                ? 'Log it again later without a photo.'
+                                : 'Only this meal is logged; the dish '
+                                      'isn\'t kept.',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _keepDish,
+                      onChanged: _saving
+                          ? null
+                          : (v) => setState(() => _keepDish = v),
+                    ),
+                  ],
+                ),
+              ] else
                 Text(
                   'Today\'s photo is logged as it is; ${_dish!.name} becomes '
                   'the average of all your photos of it.',

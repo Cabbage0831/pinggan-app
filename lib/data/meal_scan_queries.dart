@@ -38,6 +38,10 @@ extension MealScanQueries on AppDatabase {
   /// [priceRm] is what was paid when eating out; it becomes the dish's
   /// price, as in Ate Out. Without one the entry has no cost (a meal
   /// cooked at home), unless the meal already has a price paid to share.
+  ///
+  /// With [keepDish] false, a new dish is only used for this entry: it
+  /// stays out of My Dishes, My Foods and search (stored as deleted, which
+  /// keeps the entry's link to it).
   Future<Food> logScannedMeal({
     required String day,
     required MealSlot slot,
@@ -46,6 +50,7 @@ extension MealScanQueries on AppDatabase {
     Food? dish,
     double? priceRm,
     String? photo,
+    bool keepDish = true,
   }) => transaction(() async {
     if (plate.kcal <= 0 || plate.kcal > maxDishKcal) {
       throw ArgumentError.value(plate.kcal, 'kcal');
@@ -94,6 +99,7 @@ extension MealScanQueries on AppDatabase {
     } else {
       await refreshSlotCosts(day, slot);
     }
+    if (dish == null && !keepDish) await deleteMyFood(food.id);
     return food;
   });
 
