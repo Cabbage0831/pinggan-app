@@ -463,9 +463,16 @@ class MacroBar extends StatelessWidget {
       spacing: 5,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: text.labelMedium),
+            // The label gives way first, so large text never overflows.
+            Expanded(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelMedium,
+              ),
+            ),
+            const SizedBox(width: 8),
             Text(
               '${groupDigits(eaten)} / ${groupDigits(target)} $unit',
               style: text.bodySmall,
@@ -526,4 +533,47 @@ class FillBar extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A title, an optional line under it and a switch, for cards (a
+/// SwitchListTile's ink would be hidden by the card's colour).
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+    this.padding = EdgeInsets.zero,
+  });
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Padding(
+        padding: padding,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: text.bodyLarge),
+                  if (subtitle != null) Text(subtitle!, style: text.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
+    );
+  }
 }

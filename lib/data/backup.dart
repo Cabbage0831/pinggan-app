@@ -22,6 +22,7 @@ const _settingKeys = {
   'sets_per_week',
   'own_shop_name',
   'meal_photo_auto_delete',
+  'plan_leave_out',
 };
 
 /// AppMeta keys that say the bundled lists are loaded. Cleared after a

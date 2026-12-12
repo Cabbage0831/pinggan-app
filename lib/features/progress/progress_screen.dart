@@ -11,9 +11,11 @@ import '../../data/queries.dart';
 import '../../domain/pricing.dart';
 import '../../domain/progress.dart';
 import '../../domain/splits.dart';
+import '../../domain/targets.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
 import 'weigh_ins_screen.dart';
 import 'workout_history_screen.dart';
@@ -163,6 +165,8 @@ class ProgressScreen extends ConsumerWidget {
           week: weekIntake(monday, weekEntries),
           today: today,
           goal: goal,
+          // With "More on Training Days", the line is the week's average.
+          cycling: ref.watch(dayTargetsProvider(1))?.kind != DayKind.flat,
           thisWeek: thisWeek,
           nutrient: ref.watch(_nutrientProvider),
           onPick: ref.read(_nutrientProvider.notifier).pick,
@@ -174,6 +178,7 @@ class ProgressScreen extends ConsumerWidget {
           pace: spendPace(spendOf(weekEntries, weekPayments).rm, monday, now),
           budgetRm: profile?.weeklyBudgetRm,
           cheapest: cheapestProtein(windowEntries, windowPayments),
+          onPlan: () => openMealPlans(context, ref),
         ),
         const SizedBox(height: 12),
         _WorkoutsCard(
@@ -492,6 +497,7 @@ class _IntakeCard extends StatelessWidget {
     required this.week,
     required this.today,
     required this.goal,
+    required this.cycling,
     required this.thisWeek,
     required this.nutrient,
     required this.onPick,
@@ -499,6 +505,10 @@ class _IntakeCard extends StatelessWidget {
   final List<DayIntake> week;
   final String today;
   final Goal goal;
+
+  /// Calories and carbs change by training day, so their line is the
+  /// week's average target.
+  final bool cycling;
   final bool thisWeek;
   final Nutrient nutrient;
   final ValueChanged<Nutrient> onPick;
@@ -606,9 +616,16 @@ class _IntakeCard extends StatelessWidget {
                           alignment: Alignment.topRight,
                           padding: const EdgeInsets.only(bottom: 4),
                           style: _axisStyle.copyWith(color: AppColors.text),
-                          labelResolver: (_) => n == Nutrient.kcal
-                              ? 'target ${groupDigits(goal.kcalTarget)}'
-                              : 'target ${grams(n.targetOf(goal))}',
+                          labelResolver: (_) {
+                            final word =
+                                cycling &&
+                                    (n == Nutrient.kcal || n == Nutrient.carbs)
+                                ? 'avg target'
+                                : 'target';
+                            return n == Nutrient.kcal
+                                ? '$word ${groupDigits(goal.kcalTarget)}'
+                                : '$word ${grams(n.targetOf(goal))}';
+                          },
                         ),
                       ),
                     ],
@@ -695,7 +712,9 @@ class _SpendCard extends StatelessWidget {
     required this.pace,
     required this.budgetRm,
     required this.cheapest,
+    required this.onPlan,
   });
+  final VoidCallback onPlan;
   final bool thisWeek;
   final double spent;
   final double pace;
@@ -785,6 +804,12 @@ class _SpendCard extends StatelessWidget {
                 ),
             ],
           ),
+        ),
+        // The cheapest week that meets the targets (item 14).
+        OutlinedButton.icon(
+          onPressed: onPlan,
+          icon: const Icon(Icons.event_note_outlined),
+          label: const Text('Plan My Week'),
         ),
       ],
     );

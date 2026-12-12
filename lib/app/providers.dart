@@ -10,6 +10,7 @@ import '../data/label_scanner.dart';
 import '../data/meal_photos.dart';
 import '../data/meal_scan_queries.dart';
 import '../data/meal_scanner.dart';
+import '../data/plan_queries.dart';
 import '../data/drive_backup.dart';
 import '../data/google_drive_store.dart';
 import '../data/food_queries.dart';
@@ -25,9 +26,11 @@ import '../data/seed/shop_locations.dart';
 import '../data/session_queries.dart';
 import '../data/settings_queries.dart';
 import '../data/workout_queries.dart';
+import '../domain/meal_planner.dart';
 import '../domain/pricing.dart';
 import '../domain/progress.dart';
 import '../domain/splits.dart';
+import '../domain/targets.dart';
 import 'config.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
@@ -282,4 +285,97 @@ final pricesUpdatedProvider = StreamProvider<String?>((ref) {
   return (db.select(db.appMeta)..where((m) => m.key.equals(windowToKey)))
       .watchSingleOrNull()
       .map((m) => m?.value);
+});
+
+// --- Meal plans and targets by day (item 14) ------------------------------
+
+/// Weekdays (1 = Monday) with a training day in the split.
+final trainingWeekdaysProvider = Provider<Set<int>>((ref) {
+  final split = ref.watch(activeSplitProvider).value;
+  return {
+    for (final d in split?.days ?? const <DayDraft>[])
+      if (!d.isRest && d.weekday != null) d.weekday!,
+  };
+});
+
+/// The targets for a weekday: the goal's, or raised and lowered by
+/// training day with "More on Training Days" on (C3). Null before a goal.
+final dayTargetsProvider = Provider.family<DayTargets?, int>((ref, weekday) {
+  final goal = ref.watch(activeGoalProvider).value;
+  if (goal == null) return null;
+  return targetsForDay(
+    kcal: goal.kcalTarget,
+    proteinG: goal.proteinG,
+    carbG: goal.carbG,
+    fatG: goal.fatG,
+    weekday: weekday,
+    trainingWeekdays: ref.watch(trainingWeekdaysProvider),
+    moreOnTrainingDays:
+        ref.watch(profileProvider).value?.moreOnTrainingDays ?? false,
+  );
+});
+
+/// Saved meal plans, newest first.
+final plansProvider = StreamProvider<List<MealPlan>>(
+  (ref) => ref.watch(databaseProvider).watchPlans(),
+);
+
+final followedPlanProvider = StreamProvider<MealPlan?>(
+  (ref) => ref.watch(databaseProvider).watchFollowedPlan(),
+);
+
+final planItemsProvider = StreamProvider.family<List<MealPlanItem>, String>(
+  (ref, planId) => ref.watch(databaseProvider).watchPlanItems(planId),
+);
+
+final planLeaveOutProvider = StreamProvider<Set<String>>(
+  (ref) => ref.watch(databaseProvider).watchPlanLeaveOut(),
+);
+
+/// Foods the planner can use, with today's prices.
+final planFoodsProvider = FutureProvider<List<PlanFood>>((ref) async {
+  final book = await ref.watch(priceBookProvider.future);
+  return ref.watch(databaseProvider).planFoods(book);
+});
+
+/// A saved plan with today's prices and targets.
+final weekPlanProvider = FutureProvider.family<WeekPlan, String>((
+  ref,
+  planId,
+) async {
+  final rows = await ref.watch(planItemsProvider(planId).future);
+  final foods = await ref.watch(planFoodsProvider.future);
+  final byId = {for (final f in foods) f.id: f};
+  final missing = {
+    for (final r in rows)
+      if (r.foodId case final id? when !byId.containsKey(id)) id,
+  };
+  if (missing.isNotEmpty) {
+    final book = await ref.watch(priceBookProvider.future);
+    final db = ref.watch(databaseProvider);
+    for (final f in await (db.select(
+      db.foods,
+    )..where((f) => f.id.isIn(missing))).get()) {
+      // No price today: planned, but not costed.
+      byId[f.id] = PlanFood(
+        food: f,
+        quote:
+            book.quoteFor(f) ??
+            const PriceQuote(
+              level: PriceLevel.personal,
+              rm: 0,
+              unitGrams: 1000,
+              unitLabel: 'kg',
+              date: '1970-01-01',
+            ),
+      );
+    }
+  }
+  return planFromRows(
+    rows,
+    byId,
+    (w) =>
+        ref.watch(dayTargetsProvider(w)) ??
+        const DayTargets(kcal: 0, proteinG: 0, carbG: 0, fatG: 0),
+  );
 });

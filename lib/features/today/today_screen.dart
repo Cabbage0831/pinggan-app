@@ -4,14 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
+import '../../data/plan_queries.dart';
+import '../../data/price_queries.dart';
 import '../../data/queries.dart';
 import '../../domain/nutrition.dart';
+import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
+import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
 import '../meals/meal_detail_screen.dart';
 import '../meals/meal_scan_flow.dart';
+import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
 
 /// The day Today shows: 0 = today, -1 = yesterday, …
@@ -25,6 +30,17 @@ class _DayOffset extends Notifier<int> {
 }
 
 final _dayOffsetProvider = NotifierProvider<_DayOffset, int>(_DayOffset.new);
+
+/// Today's switch (item 14, C4): what was logged, or what the followed
+/// meal plan says for the day.
+class _ShowPlan extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool v) => state = v;
+}
+
+final _showPlanProvider = NotifierProvider<_ShowPlan, bool>(_ShowPlan.new);
 
 /// Today (FR-DASH-1): calories and macros against target, food spend
 /// (FR-COST-10, 12) and the meals. The workout card arrives with build
@@ -61,10 +77,14 @@ class TodayScreen extends ConsumerWidget {
         ref.watch(paymentsBetweenProvider(week)).value ?? const <MealPayment>[];
     final todayPayments = weekPayments.where((p) => p.date == day).toList();
     final profile = ref.watch(profileProvider).value;
-    if (goal == null) return const Center(child: CircularProgressIndicator());
+    final targets = ref.watch(dayTargetsProvider(now.weekday));
+    final showPlan = ref.watch(_showPlanProvider);
+    if (goal == null || targets == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
     final eaten = totalOf(entries);
-    final left = goal.kcalTarget - eaten.kcal.round();
+    final left = targets.kcal - eaten.kcal.round();
     final slots = [
       for (final s in MealSlot.values)
         if (_mainSlots.contains(s) || entries.any((e) => e.slot == s)) s,
@@ -119,7 +139,12 @@ class TodayScreen extends ConsumerWidget {
               ),
             ],
           ),
-          Row(
+          // Wraps under the goal when large text leaves too little room.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -139,12 +164,22 @@ class TodayScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              const Spacer(),
               if (offset != 0)
                 TextButton(
                   onPressed: ref.read(_dayOffsetProvider.notifier).today,
                   child: const Text('Back to Today'),
                 ),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Logged')),
+                  ButtonSegment(value: true, label: Text('Plan')),
+                ],
+                selected: {showPlan},
+                onSelectionChanged: (v) =>
+                    ref.read(_showPlanProvider.notifier).set(v.single),
+              ),
             ],
           ),
         ],
@@ -161,7 +196,7 @@ class TodayScreen extends ConsumerWidget {
                     fit: StackFit.expand,
                     children: [
                       AnimatedFill(
-                        value: eaten.kcal / goal.kcalTarget,
+                        value: eaten.kcal / targets.kcal,
                         builder: (_, v) => CircularProgressIndicator(
                           value: v,
                           strokeWidth: 12,
@@ -194,7 +229,11 @@ class TodayScreen extends ConsumerWidget {
                     spacing: 10,
                     children: [
                       _Row('Eaten', kcal(eaten.kcal)),
-                      _Row('Target', kcal(goal.kcalTarget)),
+                      _Row(switch (targets.kind) {
+                        DayKind.training => 'Target · Training',
+                        DayKind.rest => 'Target · Lighter',
+                        DayKind.flat => 'Target',
+                      }, kcal(targets.kcal)),
                     ],
                   ),
                 ),
@@ -203,19 +242,19 @@ class TodayScreen extends ConsumerWidget {
             MacroBar(
               label: 'Protein',
               eaten: eaten.proteinG.round(),
-              target: goal.proteinG,
+              target: targets.proteinG,
               color: AppColors.protein,
             ),
             MacroBar(
               label: 'Carbs',
               eaten: eaten.carbG.round(),
-              target: goal.carbG,
+              target: targets.carbG,
               color: AppColors.carbs,
             ),
             MacroBar(
               label: 'Fat',
               eaten: eaten.fatG.round(),
-              target: goal.fatG,
+              target: targets.fatG,
               color: AppColors.fat,
             ),
           ],
@@ -227,59 +266,62 @@ class TodayScreen extends ConsumerWidget {
           budgetRm: profile?.weeklyBudgetRm,
         ),
         const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(AppRadii.card),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The card's title, inside it like every other card.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: CardTitle(
-                  Icons.restaurant,
-                  'Meals',
-                  // Snap Meal: the meal is picked from the time of day and
-                  // can be changed before saving.
-                  trailing: ref.watch(mealScannerProvider).isAvailable
-                      ? TextButton.icon(
-                          onPressed: () async {
-                            final added = await snapMeal(
-                              context,
-                              ref,
-                              day: day,
-                              slot: slotForTime(DateTime.now()),
-                            );
-                            if (added == null || !context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Added $added')),
-                            );
-                          },
-                          icon: const Icon(Icons.photo_camera_outlined),
-                          label: const Text('Snap Meal'),
-                        )
-                      : null,
+        if (showPlan)
+          _PlanCard(day: day, weekday: now.weekday, entries: entries)
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppRadii.card),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The card's title, inside it like every other card.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: CardTitle(
+                    Icons.restaurant,
+                    'Meals',
+                    // Snap Meal: the meal is picked from the time of day and
+                    // can be changed before saving.
+                    trailing: ref.watch(mealScannerProvider).isAvailable
+                        ? TextButton.icon(
+                            onPressed: () async {
+                              final added = await snapMeal(
+                                context,
+                                ref,
+                                day: day,
+                                slot: slotForTime(DateTime.now()),
+                              );
+                              if (added == null || !context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Added $added')),
+                              );
+                            },
+                            icon: const Icon(Icons.photo_camera_outlined),
+                            label: const Text('Snap Meal'),
+                          )
+                        : null,
+                  ),
                 ),
-              ),
-              for (final (i, slot) in slots.indexed) ...[
-                if (i > 0) const Divider(),
-                _MealRow(
-                  slot: slot,
-                  entries: entries.where((e) => e.slot == slot).toList(),
-                  payment: todayPayments
-                      .where((p) => p.slot == slot)
-                      .firstOrNull,
-                  onOpen: () => open(MealDetailScreen(day: day, slot: slot)),
-                  onAdd: () =>
-                      open(LogFoodScreen(slot: slot, day: day, pushed: true)),
-                ),
+                for (final (i, slot) in slots.indexed) ...[
+                  if (i > 0) const Divider(),
+                  _MealRow(
+                    slot: slot,
+                    entries: entries.where((e) => e.slot == slot).toList(),
+                    payment: todayPayments
+                        .where((p) => p.slot == slot)
+                        .firstOrNull,
+                    onOpen: () => open(MealDetailScreen(day: day, slot: slot)),
+                    onAdd: () =>
+                        open(LogFoodScreen(slot: slot, day: day, pushed: true)),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -461,6 +503,153 @@ class _SpendCard extends StatelessWidget {
             '${today.unpriced} item${today.unpriced == 1 ? '' : 's'} today '
             'without a price ${today.unpriced == 1 ? 'isn\'t' : 'aren\'t'} counted.',
             style: text.bodySmall?.copyWith(color: AppColors.fat),
+          ),
+      ],
+    );
+  }
+}
+
+/// Today's Plan view (C4): the followed plan's meals for the day, each
+/// ready to log in one tap.
+class _PlanCard extends ConsumerWidget {
+  const _PlanCard({
+    required this.day,
+    required this.weekday,
+    required this.entries,
+  });
+  final String day;
+  final int weekday;
+  final List<MealEntry> entries;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final followed = ref.watch(followedPlanProvider).value;
+    if (followed == null) {
+      return SectionCard(
+        gap: 8,
+        children: [
+          const CardTitle(Icons.event_note_outlined, 'Meal Plan'),
+          Text(
+            'You\'re not following a meal plan. Make one from your '
+            'shop\'s prices and follow it to see its meals here.',
+            style: text.bodySmall,
+          ),
+          OutlinedButton(
+            onPressed: () => openMealPlans(context, ref),
+            child: const Text('Plan My Week'),
+          ),
+        ],
+      );
+    }
+    final plan = ref.watch(weekPlanProvider(followed.id)).value;
+    final planned = plan?.days[weekday - 1];
+    return SectionCard(
+      gap: 10,
+      children: [
+        CardTitle(
+          Icons.event_note_outlined,
+          followed.name,
+          trailing: TextButton(
+            onPressed: () => openMealPlans(context, ref),
+            child: const Text('Open'),
+          ),
+        ),
+        if (planned == null)
+          const Center(child: CircularProgressIndicator())
+        else if (planned.meals.isEmpty)
+          Text('Nothing planned for today.', style: text.bodySmall)
+        else
+          for (final MapEntry(key: slot, value: items)
+              in planned.meals.entries) ...[
+            _PlannedMeal(
+              slot: slot,
+              items: items,
+              logged: entries.any((e) => e.slot == slot),
+              onLog: () async {
+                final db = ref.read(databaseProvider);
+                final n = await db.logPlannedMeal(
+                  day,
+                  slot,
+                  items,
+                  await db.loadPriceBook(),
+                );
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Logged $n food${n == 1 ? '' : 's'} to '
+                      '${slotName(slot)}',
+                    ),
+                  ),
+                );
+              },
+              onLogOut: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      LogFoodScreen(slot: slot, day: day, pushed: true),
+                ),
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+}
+
+class _PlannedMeal extends StatelessWidget {
+  const _PlannedMeal({
+    required this.slot,
+    required this.items,
+    required this.logged,
+    required this.onLog,
+    required this.onLogOut,
+  });
+  final MealSlot slot;
+  final List<PlanItem> items;
+  final bool logged;
+  final VoidCallback onLog;
+  final VoidCallback onLogOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final out = items.where((i) => i.isEatingOut).firstOrNull;
+    final total = items.fold(Macros.zero, (a, i) => a + i.macros);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${slotName(slot)}${logged ? ' · logged' : ''}',
+                style: text.titleSmall,
+              ),
+              Text(
+                out != null
+                    ? 'Eating out · ~${kcal(out.macros.kcal)} · '
+                          '${rm(out.eatingOutRm)}'
+                    : items.isEmpty
+                    ? 'Nothing planned'
+                    : '${items.map((i) => '${i.name.split(',').first} '
+                              '${i.amount}').join(', ')} · '
+                          '${kcal(total.kcal)}',
+                style: text.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (out != null)
+          OutlinedButton(onPressed: onLogOut, child: const Text('Log Food'))
+        else if (items.isNotEmpty)
+          FilledButton.tonal(
+            // The theme's filled buttons are full width; this one sits in
+            // a row.
+            style: FilledButton.styleFrom(minimumSize: const Size(44, 40)),
+            onPressed: onLog,
+            child: const Text('Log This'),
           ),
       ],
     );

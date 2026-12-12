@@ -181,3 +181,59 @@ Targets computeTargets(BodyInput body, GoalInput goal) {
     warnings: warnings,
   );
 }
+
+/// One day's calorie and macro targets.
+class DayTargets {
+  const DayTargets({
+    required this.kcal,
+    required this.proteinG,
+    required this.carbG,
+    required this.fatG,
+    this.kind = DayKind.flat,
+  });
+
+  final int kcal;
+  final int proteinG;
+  final int carbG;
+  final int fatG;
+  final DayKind kind;
+}
+
+/// Whether a day's targets were raised, lowered or left as the goal's.
+enum DayKind { flat, training, rest }
+
+/// Extra calories on a training day with "More on Training Days" (item 14).
+const trainingDayBoost = 0.10;
+
+/// The targets for [weekday] (1 = Monday). With [moreOnTrainingDays],
+/// training days get [trainingDayBoost] more calories and the other days
+/// fewer, so the week adds up to the goal's (7 × its daily target). The
+/// difference is all carbs; protein and fat stay the same every day.
+/// [trainingWeekdays] come from the workout split; with none, or with
+/// every day a training day, every day is the goal's.
+DayTargets targetsForDay({
+  required int kcal,
+  required int proteinG,
+  required int carbG,
+  required int fatG,
+  required int weekday,
+  required Set<int> trainingWeekdays,
+  required bool moreOnTrainingDays,
+}) {
+  final n = trainingWeekdays.length;
+  if (!moreOnTrainingDays || n == 0 || n >= 7) {
+    return DayTargets(kcal: kcal, proteinG: proteinG, carbG: carbG, fatG: fatG);
+  }
+  final training = trainingWeekdays.contains(weekday);
+  final up = kcal * trainingDayBoost;
+  final delta = training ? up : -up * n / (7 - n);
+  // Carbs can't go below zero; what's left comes off the calories only.
+  final carbs = math.max(0.0, carbG + delta / 4);
+  return DayTargets(
+    kcal: ((kcal + delta) / 10).round() * 10,
+    proteinG: proteinG,
+    carbG: carbs.round(),
+    fatG: fatG,
+    kind: training ? DayKind.training : DayKind.rest,
+  );
+}
