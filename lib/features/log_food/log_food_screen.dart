@@ -251,7 +251,125 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                                         Text(
                                           slotName(_slot),
                                           style: text.titleLarge?.copyWith(
-                                            color: Theme.of(context).colorScheme.primaryContainer,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.arrow_drop_down,
+                                          size: 20,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        OutlinedButton(
+                          // White, to stand out on the tinted band.
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                          ),
+                          onPressed: _addFromLabel,
+                          child: const Text('From Label'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Adding to an earlier day: say which, so it's not
+                  // mistaken for today.
+                  if (widget.day case final d? when d != isoDay(DateTime.now()))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      child: Text(
+                        'On ${DateFormat('EEEE, d MMMM').format(DateTime.parse(d))}',
+                        style: text.titleMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: TextField(
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      decoration: const InputDecoration(
+                        hintText: 'Search foods',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (_) => _reload(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                spacing: 8,
+                children: [
+                  for (final (s, label) in const [
+                    (_Show.all, 'All'),
+                    (_Show.myFoods, 'My foods'),
+                    (_Show.recent, 'Recent'),
+                    (_Show.savedMeals, 'Saved meals'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _show == s,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        _show = s;
+                        _reload();
+                      },
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder(
+                future: _results,
+                builder: (context, snap) {
+                  final items = snap.data;
+                  if (items == null) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (items.isEmpty) {
+                    return _Empty(show: _show, onAddFromLabel: _addFromLabel);
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const Divider(),
+                    itemBuilder: (_, i) => switch (items[i]) {
+                      final Food f => _FoodRow(
+                        food: f,
+                        price: _book.quoteFor(f),
+                        onTap: () => _pickFood(f),
+                        onDelete: () => _deleteMyFood(f),
+                      ),
+                      final SavedMealWithItems m => _SavedMealRow(
+                        meal: m,
+                        onTap: () => _pickSavedMeal(m),
+                      ),
+                      _ => const SizedBox.shrink(),
+                    },
+                  );
+                },
+              ),
+            ),
+            DecoratedBox(
+              // Tinted in the tab's colour so it stands out from the list
+              // (new users missed it on the plain background).
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
                 border: const Border(top: BorderSide(color: AppColors.border)),
               ),
               // Your dishes, a quick estimate, or Snap a New One (item 11).
