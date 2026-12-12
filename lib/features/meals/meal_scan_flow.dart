@@ -380,6 +380,8 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
               child: Image.memory(
                 widget.photo,
                 fit: BoxFit.cover,
+                // Decode at about screen size, not the photo's full size.
+                cacheWidth: 1080,
                 errorBuilder: (_, _, _) =>
                     const ColoredBox(color: AppColors.background),
               ),

@@ -36,6 +36,10 @@ Future<String?> showAteOutSheet(
   }
   // A new dish from a photo (Snap Meal, item 11).
   if (result case _Snap() when context.mounted) {
+    // Let this sheet finish sliding away before the next one slides up:
+    // two sheets animating at once dropped frames.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!context.mounted) return null;
     return snapMeal(context, ref, day: day, slot: slot);
   }
   return result is _Added ? result.what : null;
