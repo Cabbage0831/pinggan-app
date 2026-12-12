@@ -86,7 +86,9 @@ void main() {
 
   testWidgets('hidden when the build has no scan Worker', (tester) async {
     await open(tester, FakeMealScanner(isAvailable: false));
-    expect(find.text('Snap Meal'), findsNothing);
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Snap a New One'), findsNothing);
     await close(tester);
   });
 
@@ -94,7 +96,10 @@ void main() {
     final scanner = FakeMealScanner(result: nasiLemakScan());
     await open(tester, scanner);
 
-    await tester.tap(find.text('Snap Meal'));
+    // Ate Out offers Snap a New One next to your dishes.
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
     await tester.pumpAndSettle();
     expect(find.textContaining('sent to Google Gemini'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'extra sambal');
@@ -155,7 +160,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Snap Meal'));
+    // Ate Out offers Snap a New One next to your dishes.
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose From Gallery'));
     await waitFor(tester, find.text('Check Your Meal'));
@@ -181,7 +189,10 @@ void main() {
       tester,
       FakeMealScanner(error: const MealScanException(MealScanFailure.busy)),
     );
-    await tester.tap(find.text('Snap Meal'));
+    // Ate Out offers Snap a New One next to your dishes.
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Take Photo'));
     await waitFor(tester, find.textContaining('used up for today'));

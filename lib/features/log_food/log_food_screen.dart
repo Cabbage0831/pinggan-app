@@ -12,7 +12,6 @@ import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../meals/ate_out_sheet.dart';
-import '../meals/meal_scan_flow.dart';
 import '../prices/price_dialogs.dart';
 import '../shell/home_shell.dart';
 import 'add_from_label_screen.dart';
@@ -176,17 +175,10 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   }
 
   Future<void> _ateOut() async {
-    final added = await showAteOutSheet(context, day: _day, slot: _slot);
+    final added = await showAteOutSheet(context, ref, day: _day, slot: _slot);
     if (added == null || !mounted) return;
     _reload();
     _toast('Added $added to ${slotName(_slot).toLowerCase()}');
-  }
-
-  Future<void> _snapMeal() async {
-    final added = await snapMeal(context, ref, day: _day, slot: _slot);
-    if (added == null || !mounted) return;
-    _reload();
-    _toast('Added $added');
   }
 
   Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
@@ -377,25 +369,11 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: _ateOut,
-                      icon: const Icon(Icons.storefront_outlined),
-                      label: const Text('Ate Out?'),
-                    ),
-                  ),
-                  // Hidden when the build has no scan Worker.
-                  if (ref.watch(mealScannerProvider).isAvailable)
-                    Expanded(
-                      child: TextButton.icon(
-                        onPressed: _snapMeal,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text('Snap Meal'),
-                      ),
-                    ),
-                ],
+              // Your dishes, a quick estimate, or Snap a New One (item 11).
+              child: TextButton.icon(
+                onPressed: _ateOut,
+                icon: const Icon(Icons.storefront_outlined),
+                label: const Text('Ate Out?'),
               ),
             ),
           ],

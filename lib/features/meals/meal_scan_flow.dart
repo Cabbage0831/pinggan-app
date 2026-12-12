@@ -187,6 +187,9 @@ class _ScanningDialogState extends State<_ScanningDialog> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return AlertDialog(
+      // 2 px lower than Flutter's centre (4 px more inset on top than the
+      // default 24 below), which looked a touch high on the phone.
+      insetPadding: const EdgeInsets.fromLTRB(40, 28, 40, 24),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: 16,

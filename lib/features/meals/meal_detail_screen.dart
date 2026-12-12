@@ -276,6 +276,7 @@ class MealDetailScreen extends ConsumerWidget {
             onPressed: () async {
               final added = await showAteOutSheet(
                 context,
+                ref,
                 day: day,
                 slot: slot,
               );
