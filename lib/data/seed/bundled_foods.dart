@@ -59,6 +59,7 @@ Future<bool> importBundledFoods(
               sodiumMg100g: Value(_num(f['sodiumMg100g'])),
               cookedYieldFactor: Value(_num(f['cookedYieldFactor'])),
               ediblePortionPct: Value(_num(f['ediblePortionPct']) ?? 100),
+              searchNames: Value(_names(f['searchNames'])),
               updatedAt: Value(DateTime.now()),
             ),
           );
@@ -123,3 +124,9 @@ Future<bool> importBundledFoods(
 }
 
 double? _num(Object? v) => (v as num?)?.toDouble();
+
+/// Blank search names are stored as null.
+String? _names(Object? v) {
+  final s = (v as String?)?.trim();
+  return s == null || s.isEmpty ? null : s;
+}

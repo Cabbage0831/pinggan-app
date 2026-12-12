@@ -10,6 +10,8 @@ import 'package:pinggan_app/data/price_queries.dart';
 import 'package:pinggan_app/data/prices/price_sync.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
+import 'package:pinggan_app/data/seed/shop_locations.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/domain/pricing.dart';
 
 import '../support/fake_prices.dart';
@@ -234,6 +236,130 @@ void main() {
       final q = (await db.loadPriceBook(today: now)).quoteFor(egg)!;
       expect(q.level, PriceLevel.national);
       expect(q.rm, 14.80);
+    });
+
+    group('nearest shop that sells it (item 13)', () {
+      const wings = 'usda:172390'; // KEPAK AYAM, item 1804
+      ShopLocation at(String name, double lat, double lng) => (
+        name: name,
+        type: null,
+        district: 'Petaling',
+        state: 'Selangor',
+        lat: lat,
+        lng: lng,
+        address: '',
+      );
+      // The favourite shop and three others, about 1, 3 and 30 km away.
+      final places = {
+        10203: at('ECONSAVE KOTA KEMUNING', 3.0, 101.5),
+        1: at('NEAR', 3.009, 101.5),
+        2: at('FURTHER', 3.027, 101.5),
+        3: at('FAR', 3.27, 101.5),
+      };
+
+      Future<void> shop(int code, String name) => db
+          .into(db.pcPremises)
+          .insertOnConflictUpdate(
+            PcPremisesCompanion.insert(
+              premiseCode: Value(code),
+              premise: name,
+              district: 'Petaling',
+              state: 'Selangor',
+            ),
+          );
+      Future<void> price(String key, double rm, String asOf) => db
+          .into(db.priceSnapshots)
+          .insertOnConflictUpdate(
+            PriceSnapshotsCompanion.insert(
+              itemCode: 1804,
+              level: SnapshotLevel.premise,
+              areaKey: key,
+              medianRm: rm,
+              minRm: rm,
+              maxRm: rm,
+              nObs: 3,
+              asOfDate: asOf,
+            ),
+          );
+
+      setUp(() async {
+        await saveProfile(premise: 10203);
+        await sync(); // the favourite shop sells eggs, not wings
+        for (final code in [1, 2, 3]) {
+          await shop(code, places[code]!.name);
+        }
+      });
+
+      test('the nearest shop with a recent price is used', () async {
+        await price('2', 11.90, '2026-11-18');
+        await price('3', 9.90, '2026-11-18');
+        var q = (await db.loadPriceBook(
+          today: now,
+          shops: places,
+        )).quoteFor(await food(wings))!;
+        expect(
+          (q.level, q.area, q.rm),
+          (PriceLevel.nearbyShop, 'FURTHER', 11.90),
+        );
+
+        // A nearer shop's price from over a week ago is skipped.
+        await price('1', 10.90, '2026-11-10');
+        q = (await db.loadPriceBook(
+          today: now,
+          shops: places,
+        )).quoteFor(await food(wings))!;
+        expect(q.area, 'FURTHER');
+        await price('1', 10.90, '2026-11-19');
+        q = (await db.loadPriceBook(
+          today: now,
+          shops: places,
+        )).quoteFor(await food(wings))!;
+        expect((q.area, q.rm), ('NEAR', 10.90));
+        // Wings are bought bone-in: 57% is eaten.
+        expect(q.ediblePct, 57);
+      });
+
+      test('the favourite shop still comes first when it sells it', () async {
+        await price('1', 10.90, '2026-11-19');
+        await price('10203', 12.50, '2026-11-19');
+        final q = (await db.loadPriceBook(
+          today: now,
+          shops: places,
+        )).quoteFor(await food(wings))!;
+        expect((q.level, q.rm), (PriceLevel.premise, 12.50));
+      });
+
+      test('no nearby shop has it: the medians, as before', () async {
+        final book = await db.loadPriceBook(today: now, shops: places);
+        expect(book.quoteFor(await food(wings)), isNull); // no medians
+        expect(book.quoteFor(await food(eggs))!.level, PriceLevel.premise);
+      });
+
+      test('no favourite shop or no place for it: no nearby step', () async {
+        await price('1', 10.90, '2026-11-19');
+        final unplaced = {...places}..remove(10203);
+        expect(
+          (await db.loadPriceBook(today: now, shops: unplaced)).nearbyShops,
+          isEmpty,
+        );
+        await db.saveFavouriteShop(null);
+        expect(
+          (await db.loadPriceBook(today: now, shops: places)).nearbyShops,
+          isEmpty,
+        );
+      });
+
+      test('only the nearest shops are tried', () async {
+        final many = {...places};
+        for (var i = 0; i < nearbyShopCount + 5; i++) {
+          final code = 100 + i;
+          many[code] = at('SHOP $i', 3.0 + (i + 1) * 0.001, 101.5);
+          await shop(code, 'SHOP $i');
+        }
+        final book = await db.loadPriceBook(today: now, shops: many);
+        expect(book.nearbyShops, hasLength(nearbyShopCount));
+        expect(book.nearbyShops.first.name, 'SHOP 0');
+      });
     });
 
     test('the user\'s own price beats PriceCatcher, per gram logged', () async {

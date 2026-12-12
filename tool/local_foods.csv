@@ -1,3 +1,9 @@
-key,name,group,kind,source,source_id,kcal100g,protein100g,carb100g,fat100g,sugar100g,fibre100g,sodiumMg100g,edible_pct,note
-ikan_kembung,Ikan kembung (Indian mackerel),fishSeafood,ingredient,sgFoodId,F03010023,120,22.05,0,3.52,,0,,50,"SG FoodID 'Indian mackerel (Kembong), raw'; carbohydrate shown as Trace, sugar and sodium not given"
-ikan_bilis,"Ikan bilis, dried",fishSeafood,ingredient,sgFoodId,F03010001,303,64.88,1.42,4.24,1.18,0,2219,100,"SG FoodID 'Ikan bilis', dried, head, entrails and bones removed; lab analysis 2010"
+key,name,group,kind,source,source_id,kcal100g,protein100g,carb100g,fat100g,sugar100g,fibre100g,sodiumMg100g,edible_pct,note,search_names
+ikan_kembung,Indian mackerel,fishSeafood,ingredient,sgFoodId,F03010023,120,22.05,0,3.52,,0,,50,"SG FoodID 'Indian mackerel (Kembong), raw'; carbohydrate shown as Trace, sugar and sodium not given","ikan kembung, kembung, ikan"
+ikan_bilis,"Anchovies, dried",fishSeafood,ingredient,sgFoodId,F03010001,303,64.88,1.42,4.24,1.18,0,2219,100,"SG FoodID 'Ikan bilis', dried, head, entrails and bones removed; lab analysis 2010","ikan bilis, bilis, ikan"
+silver_pomfret,Silver pomfret,fishSeafood,ingredient,sgFoodId,F03010030,139,19.38,0,6.8,,0,166,100,"SG FoodID 'Silver pomfret, raw', boneless fillet; source of data: borrowed; checked 12 Dec 2026","ikan bawal putih, bawal putih, bawal, ikan"
+black_pomfret,Black pomfret,fishSeafood,ingredient,sgFoodId,F03010009,116,20.63,0.27,3.6,,0,131,100,"SG FoodID 'Black pomfret, raw', boneless fillet; source of data: borrowed; checked 12 Dec 2026","ikan bawal hitam, bawal hitam, bawal, ikan"
+fish_balls,Fish balls,fishSeafood,packaged,sgFoodId,F03040010,75,10.3,5.38,1.4,1.7,0.2,644,100,"SG FoodID 'Fried fish ball' (scraped fish meat, deep-fried), lab analysis 2026; the only plain fish ball entry","bebola ikan, fishball, fish ball, ikan"
+durian,Durian,fruit,ingredient,sgFoodId,F04010011,165,2.5,29.6,4.1,21.1,3.2,3,100,"SG FoodID 'Durian', flesh, lab analysis 2010",durian
+rambutan,Rambutan,fruit,ingredient,sgFoodId,F04010036,59,0.7,13.9,0.1,13.9,0.5,5,48,"SG FoodID 'Rambutan', per 100 g flesh, edible 48% of whole fruit; source of data: borrowed",rambutan
+dragon_fruit,Dragon fruit,fruit,ingredient,sgFoodId,F04010010,49,1.3,10.6,0.1,6.6,2.7,12,72,"SG FoodID 'Dragonfruit', per 100 g flesh, edible 72% of whole fruit, lab analysis 2010","buah naga, pitaya"

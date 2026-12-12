@@ -366,6 +366,7 @@ String _costSource(MealEntry e) {
     PriceLevel.personal => 'Your price$date',
     PriceLevel.receipt => 'Your receipt$date',
     PriceLevel.premise => 'PriceCatcher · your shop$date',
+    PriceLevel.nearbyShop => 'PriceCatcher · shop nearest yours$date',
     PriceLevel.district => 'PriceCatcher · district median$date',
     PriceLevel.state => 'PriceCatcher · state median$date',
     PriceLevel.national => 'PriceCatcher · national median$date',

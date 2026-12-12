@@ -1,67 +1,121 @@
-key,name,group,kind,fdc_raw,fdc_cooked,yield_by,servings,as_bought_of
-chicken_breast,"Chicken breast, boneless skinless",poultryEggs,ingredient,171077,171477,protein,,
-chicken_breast_bone_in,"Chicken breast, bone-in (as bought)",poultryEggs,ingredient,171077,,,,chicken_breast
-chicken_thigh,"Chicken thigh, boneless skinless",poultryEggs,ingredient,173627,172388,protein,1 thigh=thigh without skin,
-chicken_thigh_bone_in,"Chicken thigh, bone-in (as bought)",poultryEggs,ingredient,173627,,,,chicken_thigh
-whole_chicken,Chicken meat (from a whole chicken),poultryEggs,ingredient,171447,171450,protein,,
-whole_chicken_as_bought,"Chicken, whole (as bought)",poultryEggs,ingredient,171447,,,,whole_chicken
-eggs,Eggs,poultryEggs,ingredient,171287,173424,protein,1 large egg=large;1 medium egg=medium,
-beef,"Beef, lean",redMeat,ingredient,174760,170208,protein,,
-minced_beef,Minced beef (85% lean),redMeat,ingredient,171796,174034,protein,,
-mutton,"Mutton meat (lamb, lean and fat)",redMeat,ingredient,172479,172480,protein,,
-mutton_bone_in,"Mutton, bone-in (as bought)",redMeat,ingredient,172479,,,,mutton
-tilapia,Tilapia fillet,fishSeafood,ingredient,175176,175177,protein,1 fillet=fillet,
-tilapia_whole,"Tilapia, whole fish (as bought)",fishSeafood,ingredient,175176,,,,tilapia
-prawns,"Prawns, peeled",fishSeafood,ingredient,175179,175180,protein,,
-prawns_head_on,"Prawns, head-on (as bought)",fishSeafood,ingredient,175179,,,,prawns
-squid,"Squid, cleaned",fishSeafood,ingredient,174223,,,,
-squid_whole,"Squid, whole (as bought)",fishSeafood,ingredient,174223,,,,squid
-canned_tuna,"Tuna, canned in water (drained)",packagedProtein,packaged,173709,,,1 can (drained)=can,
-canned_sardines,"Sardines, canned in tomato sauce",packagedProtein,packaged,175140,,,1 sardine=sardine,
-salmon,"Salmon, farmed",fishSeafood,ingredient,175167,175168,protein,,
-greek_yogurt,"Greek yogurt, plain, non-fat",packagedProtein,packaged,170894,,,1 tub (170 g)=container,
-cheese_slices,Cheese slices (processed),packagedProtein,packaged,171290,,,1 slice=slice (3/4 oz),
-tofu,"Tofu, firm",plantProtein,ingredient,172475,,,1/4 block=block,
-tempeh,Tempeh,plantProtein,ingredient,174272,,,,
-dhal,Dhal (lentils),plantProtein,ingredient,172420,172421,carb,,
-chickpeas,Chickpeas,plantProtein,ingredient,173756,173757,carb,,
-peanuts,Peanuts,plantProtein,ingredient,172430,,,,
-milk_full_cream,"Milk, full cream",dairy,ingredient,171265,,,1 cup=cup,
-milk_low_fat,"Milk, low fat",dairy,ingredient,170872,,,1 cup=cup,
-white_rice,"Rice, white",carbs,ingredient,168877,168878,carb,,
-brown_rice,"Rice, brown",carbs,ingredient,169703,169704,carb,,
-oats,Oats,carbs,ingredient,173904,173905,carb,,
-wholemeal_bread,Wholemeal bread,carbs,packaged,172688,,,1 slice=slice,
-white_bread,White bread,carbs,packaged,174924,,,1 slice=slice,
-bihun,Bihun (rice vermicelli),carbs,ingredient,169742,168914,carb,,
-pasta,Pasta,carbs,ingredient,169736,169737,carb,,
-sweet_potato,Sweet potato,carbs,ingredient,168482,,,1 sweet potato=sweetpotato,
-potato,Potato,carbs,ingredient,170028,,,1 medium potato=medium,
-corn,Sweet corn,carbs,ingredient,169998,,,"1 cob=ear, medium",
-broccoli,Broccoli,vegetables,ingredient,170379,,,,
-kangkung,Kangkung (water spinach),vegetables,ingredient,169301,,,,
-sawi,Sawi (Chinese cabbage),vegetables,ingredient,170390,,,,
-bayam,Bayam (amaranth leaves),vegetables,ingredient,168385,,,,
-cabbage,Cabbage,vegetables,ingredient,169975,,,,
-carrot,Carrot,vegetables,ingredient,170393,,,1 medium carrot=medium,
-cucumber,Cucumber,vegetables,ingredient,168409,,,,
-long_beans,Long beans,vegetables,ingredient,169222,,,,
-tomato,Tomato,vegetables,ingredient,170457,,,1 medium tomato=medium whole,
-onion,Onion,vegetables,ingredient,170000,,,1 medium onion=medium,
-garlic,Garlic,vegetables,ingredient,169230,,,1 clove=clove,
-banana,Banana,fruit,ingredient,173944,,,1 medium banana=medium,
-apple,Apple,fruit,ingredient,171688,,,1 medium apple=medium,
-papaya,Papaya,fruit,ingredient,169926,,,,
-watermelon,Watermelon,fruit,ingredient,167765,,,,
-orange,Orange,fruit,ingredient,169097,,,1 orange=fruit,
-cooking_oil,Cooking oil (palm),fatsExtras,ingredient,171015,,,1 tbsp=tbsp,
-olive_oil,Olive oil,fatsExtras,ingredient,171413,,,1 tbsp=tablespoon,
-butter,Butter,fatsExtras,ingredient,173410,,,1 tbsp=tbsp,
-peanut_butter,Peanut butter,fatsExtras,packaged,174266,,,2 tbsp=tbsp,
-almonds,Almonds,fatsExtras,ingredient,170567,,,1 oz (about 23 almonds)=oz (23 whole kernels),
-avocado,Avocado,fatsExtras,ingredient,171705,,,1 avocado=avocado,
-sugar,Sugar,fatsExtras,ingredient,169655,,,1 tsp=tsp,
-honey,Honey,fatsExtras,ingredient,169640,,,1 tbsp=tbsp,
-basmati,"Rice, basmati",carbs,ingredient,169756,169757,carb,,
-ikan_selar,Ikan selar (scad),fishSeafood,ingredient,173672,171994,protein,,
-mee_kuning,"Mee kuning (yellow noodles, wet)",carbs,ingredient,168919,,,,
+key,name,group,kind,fdc_raw,fdc_cooked,yield_by,servings,as_bought_of,search_names
+chicken_breast,"Chicken breast fillet (boneless, skinless)",poultryEggs,ingredient,171077,171477,protein,,,"chicken fillet, breast fillet, isi ayam, dada ayam, ayam"
+chicken_breast_bone_in,"Chicken breast, bone-in (as bought)",poultryEggs,ingredient,171077,,,,chicken_breast,"dada ayam, ayam"
+chicken_thigh,"Chicken thigh, boneless skinless",poultryEggs,ingredient,173627,172388,protein,1 thigh=thigh without skin,,"thigh fillet, peha ayam, ayam"
+chicken_thigh_bone_in,"Chicken thigh, bone-in (as bought)",poultryEggs,ingredient,173627,,,,chicken_thigh,"peha ayam, ayam"
+whole_chicken,Chicken meat (from a whole chicken),poultryEggs,ingredient,171447,171450,protein,,,ayam
+whole_chicken_as_bought,"Chicken, whole (as bought)",poultryEggs,ingredient,171447,,,,whole_chicken,"ayam, ayam bersih"
+eggs,Eggs,poultryEggs,ingredient,171287,173424,protein,1 large egg=large;1 medium egg=medium,,"telur, telur ayam"
+beef,"Beef, lean",redMeat,ingredient,174760,170208,protein,,,"daging, daging lembu, daging kerbau"
+minced_beef,Minced beef (85% lean),redMeat,ingredient,171796,174034,protein,,,"daging cincang, ground beef"
+mutton,"Mutton meat (lamb, lean and fat)",redMeat,ingredient,172479,172480,protein,,,"kambing, lamb"
+mutton_bone_in,"Mutton, bone-in (as bought)",redMeat,ingredient,172479,,,,mutton,"kambing, lamb"
+tilapia,Tilapia fillet,fishSeafood,ingredient,175176,175177,protein,1 fillet=fillet,,"ikan tilapia, ikan"
+tilapia_whole,"Tilapia, whole fish (as bought)",fishSeafood,ingredient,175176,,,,tilapia,"ikan tilapia, ikan"
+prawns,"Prawns, peeled",fishSeafood,ingredient,175179,175180,protein,,,"udang, shrimp"
+prawns_head_on,"Prawns, head-on (as bought)",fishSeafood,ingredient,175179,,,,prawns,"udang, shrimp"
+squid,"Squid, cleaned",fishSeafood,ingredient,174223,,,,,"sotong, calamari"
+squid_whole,"Squid, whole (as bought)",fishSeafood,ingredient,174223,,,,squid,"sotong, calamari"
+canned_tuna,"Tuna, canned in water (drained)",packagedProtein,packaged,173709,,,1 can (drained)=can,,ikan tuna
+canned_sardines,"Sardines, canned in tomato sauce",packagedProtein,packaged,175140,,,1 sardine=sardine,,"sardin, ikan sardin"
+salmon,"Salmon, farmed",fishSeafood,ingredient,175167,175168,protein,,,ikan salmon
+greek_yogurt,"Greek yogurt, plain, non-fat",packagedProtein,packaged,170894,,,1 tub (170 g)=container,,yoghurt
+cheese_slices,Cheese slices (processed),packagedProtein,packaged,171290,,,1 slice=slice (3/4 oz),,keju
+tofu,"Tofu, firm",plantProtein,ingredient,172475,,,1/4 block=block,,"tauhu, tau kwa, beancurd"
+tempeh,Tempeh,plantProtein,ingredient,174272,,,,,tempe
+dhal,Lentils (dhal),plantProtein,ingredient,172420,172421,carb,,,"dal, dhal, kacang dal"
+chickpeas,Chickpeas,plantProtein,ingredient,173756,173757,carb,,,"kacang kuda, chana"
+peanuts,Peanuts,plantProtein,ingredient,172430,,,,,"kacang tanah, groundnuts"
+milk_full_cream,"Milk, full cream",dairy,ingredient,171265,,,1 cup=cup,,susu
+milk_low_fat,"Milk, low fat",dairy,ingredient,170872,,,1 cup=cup,,"susu, skim"
+white_rice,"Rice, white",carbs,ingredient,168877,168878,carb,,,"nasi, beras, nasi putih"
+brown_rice,"Rice, brown",carbs,ingredient,169703,169704,carb,,,"nasi, beras perang"
+oats,Oats,carbs,ingredient,173904,173905,carb,,,oatmeal
+wholemeal_bread,Wholemeal bread,carbs,packaged,172688,,,1 slice=slice,,"roti, roti gandum"
+white_bread,White bread,carbs,packaged,174924,,,1 slice=slice,,"roti, roti putih"
+bihun,Rice vermicelli,carbs,ingredient,169742,168914,carb,,,"bihun, mee hoon, rice noodles"
+pasta,Pasta,carbs,ingredient,169736,169737,carb,,,"spaghetti, macaroni"
+sweet_potato,Sweet potato,carbs,ingredient,168482,,,1 sweet potato=sweetpotato,,ubi keledek
+potato,Potato,carbs,ingredient,170028,,,1 medium potato=medium,,ubi kentang
+corn,Sweet corn,carbs,ingredient,169998,,,"1 cob=ear, medium",,jagung
+broccoli,Broccoli,vegetables,ingredient,170379,,,,,brokoli
+kangkung,Water spinach,vegetables,ingredient,169301,,,,,kangkung
+sawi,Pak choy (Chinese cabbage),vegetables,ingredient,170390,,,,,"sawi, bok choy"
+bayam,Amaranth leaves,vegetables,ingredient,168385,,,,,"bayam, chinese spinach"
+cabbage,Cabbage,vegetables,ingredient,169975,,,,,kubis
+carrot,Carrot,vegetables,ingredient,170393,,,1 medium carrot=medium,,lobak merah
+cucumber,Cucumber,vegetables,ingredient,168409,,,,,timun
+long_beans,Long beans,vegetables,ingredient,169222,,,,,kacang panjang
+tomato,Tomato,vegetables,ingredient,170457,,,1 medium tomato=medium whole,,tomato
+onion,Onion,vegetables,ingredient,170000,,,1 medium onion=medium,,"bawang, bawang besar"
+garlic,Garlic,vegetables,ingredient,169230,,,1 clove=clove,,bawang putih
+banana,Banana,fruit,ingredient,173944,,,1 medium banana=medium,,pisang
+apple,Apple,fruit,ingredient,171688,,,1 medium apple=medium,,epal
+papaya,Papaya,fruit,ingredient,169926,,,,,betik
+watermelon,Watermelon,fruit,ingredient,167765,,,,,tembikai
+orange,Orange,fruit,ingredient,169097,,,1 orange=fruit,,"oren, limau"
+cooking_oil,Cooking oil (palm),fatsExtras,ingredient,171015,,,1 tbsp=tbsp,,"minyak masak, palm oil"
+olive_oil,Olive oil,fatsExtras,ingredient,171413,,,1 tbsp=tablespoon,,minyak zaitun
+butter,Butter,fatsExtras,ingredient,173410,,,1 tbsp=tbsp,,mentega
+peanut_butter,Peanut butter,fatsExtras,packaged,174266,,,2 tbsp=tbsp,,mentega kacang
+almonds,Almonds,fatsExtras,ingredient,170567,,,1 oz (about 23 almonds)=oz (23 whole kernels),,badam
+avocado,Avocado,fatsExtras,ingredient,171705,,,1 avocado=avocado,,alpukat
+sugar,Sugar,fatsExtras,ingredient,169655,,,1 tsp=tsp,,gula
+honey,Honey,fatsExtras,ingredient,169640,,,1 tbsp=tbsp,,madu
+basmati,"Rice, basmati",carbs,ingredient,169756,169757,carb,,,"nasi, beras basmati"
+ikan_selar,Scad,fishSeafood,ingredient,173672,171994,protein,,,"ikan selar, selar, jack mackerel, ikan"
+mee_kuning,Yellow noodles (wet),carbs,ingredient,168919,,,,,"mee kuning, mee, egg noodles"
+chicken_wings,Chicken wings (meat and skin),poultryEggs,ingredient,172390,173630,protein,,,"kepak ayam, ayam"
+chicken_wings_as_bought,Chicken wings (as bought),poultryEggs,ingredient,172390,,,,chicken_wings,"kepak ayam, ayam"
+chicken_drumsticks,Chicken drumsticks (meat and skin),poultryEggs,ingredient,172373,173612,protein,,,"paha ayam, drumstick, ayam"
+chicken_drumsticks_as_bought,Chicken drumsticks (as bought),poultryEggs,ingredient,172373,,,,chicken_drumsticks,"paha ayam, drumstick, ayam"
+minced_chicken,Minced chicken,poultryEggs,ingredient,171116,171117,protein,,,"ayam cincang, ground chicken, ayam"
+chicken_liver,Chicken liver,poultryEggs,ingredient,171060,,,1 liver=liver,,"hati ayam, ayam"
+quail_eggs,Quail eggs,poultryEggs,ingredient,172191,,,1 quail egg=egg,,"telur puyuh, telur"
+duck,Duck meat (skinless),poultryEggs,ingredient,172410,172411,protein,,,"itik, daging itik"
+spanish_mackerel,Spanish mackerel,fishSeafood,ingredient,173673,173674,protein,,,"ikan tenggiri, tenggiri, batang, ikan"
+red_snapper,Red snapper,fishSeafood,ingredient,173698,173699,protein,1 fillet=fillet,,"ikan merah, ikan"
+catfish,Catfish,fishSeafood,ingredient,175165,175166,protein,,,"ikan keli, keli, ikan"
+crab,Crab meat,fishSeafood,ingredient,174204,174205,protein,1 crab (meat)=crab,,ketam
+clams,Clams (shelled),fishSeafood,ingredient,174214,171975,protein,,,"lala, kepah, siput"
+mussels,Mussels (shelled),fishSeafood,ingredient,174216,174217,protein,,,"kupang, siput"
+silken_tofu,"Tofu, soft (silken)",plantProtein,ingredient,172449,,,1/4 block=block,,"tauhu lembut, tauhu, beancurd"
+tofu_puffs,Tofu puffs (fried tofu),plantProtein,ingredient,172451,,,1 piece=piece,,"tau pok, taupok, tauhu goreng, tauhu, beancurd"
+soy_milk,Soy milk (original),plantProtein,packaged,172446,,,1 cup=cup,,"susu soya, soya"
+mung_beans,Mung beans,plantProtein,ingredient,174256,174257,carb,,,"kacang hijau, green beans"
+red_beans,Red kidney beans,plantProtein,ingredient,173744,175194,carb,,,kacang merah
+edamame,Edamame,plantProtein,ingredient,168410,,,,,"kacang soya muda, soybeans"
+glutinous_rice,Glutinous rice,carbs,ingredient,168883,169711,carb,,,"beras pulut, pulut, sticky rice, nasi"
+instant_noodles,Instant noodles (dry block),carbs,packaged,171177,,,,,"mee segera, maggi, ramen, mee"
+tortilla,Flour tortilla (wrap),carbs,packaged,173242,,,1 large wrap=tortilla (approx 10,,"wrap, roti"
+cassava,Cassava (tapioca),carbs,ingredient,169985,,,,,"ubi kayu, tapioca"
+taro,Taro (yam),carbs,ingredient,169308,168486,carb,,,"keladi, yam"
+spinach,Spinach,vegetables,ingredient,168462,,,,,"bayam, spinach"
+kailan,Chinese broccoli,vegetables,ingredient,169404,,,,,"kailan, kai lan, gai lan"
+bean_sprouts,Bean sprouts,vegetables,ingredient,169957,,,,,"taugeh, tauge, taugey"
+okra,Okra (lady's fingers),vegetables,ingredient,169260,,,,,"bendi, kacang bendi"
+eggplant,Eggplant (brinjal),vegetables,ingredient,169228,,,,,"terung, brinjal"
+bitter_gourd,Bitter gourd,vegetables,ingredient,168393,,,,,"peria, bitter melon"
+button_mushrooms,Button mushrooms,vegetables,ingredient,169251,,,,,"cendawan, mushroom"
+shiitake,Shiitake mushrooms,vegetables,ingredient,169242,,,1 mushroom=piece whole,,"cendawan shiitake, cendawan, mushroom"
+lettuce,Lettuce,vegetables,ingredient,169249,,,,,"salad, daun salad"
+cauliflower,Cauliflower,vegetables,ingredient,169986,,,,,kubis bunga
+pumpkin,Pumpkin,vegetables,ingredient,168448,,,,,labu
+french_beans,French beans,vegetables,ingredient,169961,,,,,"kacang buncis, buncis, green beans"
+green_peas,Green peas,vegetables,ingredient,170419,,,,,"kacang pea, peas"
+red_chilli,Red chilli,vegetables,ingredient,170106,,,1 chilli=pepper,,"cili, cili merah, chili"
+ginger,Ginger,vegetables,ingredient,169231,,,,,halia
+mango,Mango,fruit,ingredient,169910,,,,,mangga
+pineapple,Pineapple,fruit,ingredient,169124,,,,,"nanas, nenas"
+guava,Guava,fruit,ingredient,173044,,,,,"jambu batu, jambu"
+grapes,Grapes,fruit,ingredient,174683,,,10 grapes=grapes,,anggur
+pear,Pear,fruit,ingredient,169118,,,1 medium pear=medium,,pir
+dates,Dates,fruit,ingredient,168191,,,"1 date=date, pitted",,kurma
+jackfruit,Jackfruit,fruit,ingredient,174687,,,,,nangka
+coconut_milk,Coconut milk,fatsExtras,ingredient,170172,,,1 tbsp=tbsp,,santan
+coconut_oil,Coconut oil,fatsExtras,ingredient,171412,,,1 tbsp=tbsp,,minyak kelapa
+condensed_milk,Sweetened condensed milk,dairy,packaged,171275,,,,,"susu pekat manis, susu pekat"
+evaporated_milk,Evaporated milk,dairy,packaged,171276,,,,,"susu sejat, susu cair"
+yogurt,"Yogurt, plain (full fat)",dairy,packaged,171284,,,1 cup=cup (8 fl oz),,"yoghurt, dadih"
+cheddar,Cheddar cheese,dairy,packaged,173414,,,1 slice=slice (1 oz),,keju
+mozzarella,Mozzarella cheese,dairy,packaged,170845,,,,,keju

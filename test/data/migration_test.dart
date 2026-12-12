@@ -23,6 +23,7 @@ void main() {
       values: const Per100g(kcal: 450, proteinG: 10, carbG: 60, fatG: 18),
     );
     await old.customStatement('ALTER TABLE foods DROP COLUMN macros_estimated');
+    await old.customStatement('ALTER TABLE foods DROP COLUMN search_names');
     await old.customStatement('ALTER TABLE meal_entries DROP COLUMN photo');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();
@@ -57,6 +58,7 @@ void main() {
       grams: dishPlateGrams,
     );
     await old.customStatement('ALTER TABLE meal_entries DROP COLUMN photo');
+    await old.customStatement('ALTER TABLE foods DROP COLUMN search_names');
     await old.customStatement('PRAGMA user_version = 2');
     await old.close();
 
@@ -65,5 +67,27 @@ void main() {
     final entries = await db.watchEntriesForDay('2026-12-01').first;
     expect(entries.single.name, 'Chicken rice');
     expect(entries.single.photo, isNull);
+  });
+
+  test('a schema 3 database upgrades: foods get other names', () async {
+    final dir = await Directory.systemTemp.createTemp('pinggan_migration');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/pinggan.sqlite');
+
+    final old = AppDatabase(NativeDatabase(file));
+    final food = await old.addLabelFood(
+      name: 'Granola',
+      values: const Per100g(kcal: 450, proteinG: 10, carbG: 60, fatG: 18),
+    );
+    await old.customStatement('ALTER TABLE foods DROP COLUMN search_names');
+    await old.customStatement('PRAGMA user_version = 3');
+    await old.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final kept = (await db.foodById(food.id))!;
+    expect(kept.name, 'Granola');
+    expect(kept.searchNames, isNull);
+    expect((await db.searchFoods('granola')).single.id, food.id);
   });
 }

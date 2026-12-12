@@ -43,7 +43,7 @@ NUTRIENTS = {
 REQUIRED = ("kcal100g", "protein100g", "carb100g", "fat100g")
 
 # Bump when the food list or values change, so phones re-import it.
-DATA_VERSION = 4
+DATA_VERSION = 5
 
 SG_FOODID_TERMS = "https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf"
 
@@ -140,6 +140,7 @@ def main(sr_dir: str) -> None:
                 "ediblePortionPct": edible_pct(m["key"]),
                 "cookedYieldFactor": yield_factor,
                 "servings": servings,
+                "searchNames": m["search_names"],
                 "usdaDescription": names[m["fdc_raw"]],
             }
         )
@@ -160,6 +161,7 @@ def main(sr_dir: str) -> None:
                 "ediblePortionPct": float(r["edible_pct"] or 100),
                 "cookedYieldFactor": None,
                 "servings": [],
+                "searchNames": r["search_names"],
             }
         )
 
@@ -170,8 +172,10 @@ def main(sr_dir: str) -> None:
     payload = {
         "version": DATA_VERSION,
         "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. "
-        "Ikan kembung and ikan bilis: Singapore Food Insights Database (SG FoodID), "
-        f"Health Promotion Board, accessed 22 Nov 2026, used under {SG_FOODID_TERMS}. "
+        "Indian mackerel, dried anchovies, pomfret, fish balls, durian, rambutan and "
+        "dragon fruit: Singapore Food Insights Database (SG FoodID), Health Promotion "
+        f"Board, accessed 22 Nov and 12 Dec 2026, used under {SG_FOODID_TERMS}. "
+        "Edible shares of new foods priced from PriceCatcher: SG FoodID. "
         "Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
         "foods": foods,
         # FR-COST-1: each food's PriceCatcher item and the grams in one unit.

@@ -42,6 +42,9 @@ enum PriceLevel {
   personal,
   receipt,
   premise,
+
+  /// The shop nearest the favourite one that has the item (item 13).
+  nearbyShop,
   district,
   state,
   national,

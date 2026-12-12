@@ -344,23 +344,36 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                   if (items.isEmpty) {
                     return _Empty(show: _show, onAddFromLabel: _addFromLabel);
                   }
+                  // While searching, a dish may not be on the list: say
+                  // where dishes go.
+                  final hint =
+                      _show == _Show.all && _search.text.trim().isNotEmpty;
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: items.length,
+                    itemCount: items.length + (hint ? 1 : 0),
                     separatorBuilder: (_, _) => const Divider(),
-                    itemBuilder: (_, i) => switch (items[i]) {
-                      final Food f => _FoodRow(
-                        food: f,
-                        price: _book.quoteFor(f),
-                        onTap: () => _pickFood(f),
-                        onDelete: () => _deleteMyFood(f),
-                      ),
-                      final SavedMealWithItems m => _SavedMealRow(
-                        meal: m,
-                        onTap: () => _pickSavedMeal(m),
-                      ),
-                      _ => const SizedBox.shrink(),
-                    },
+                    itemBuilder: (_, i) =>
+                        switch (i < items.length ? items[i] : null) {
+                          null => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(
+                              ateOutHint,
+                              style: Theme.of(context).textTheme.bodySmall,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          final Food f => _FoodRow(
+                            food: f,
+                            price: _book.quoteFor(f),
+                            onTap: () => _pickFood(f),
+                            onDelete: () => _deleteMyFood(f),
+                          ),
+                          final SavedMealWithItems m => _SavedMealRow(
+                            meal: m,
+                            onTap: () => _pickSavedMeal(m),
+                          ),
+                          _ => const SizedBox.shrink(),
+                        },
                   );
                 },
               ),
@@ -524,6 +537,11 @@ class _SavedMealRow extends StatelessWidget {
   }
 }
 
+/// Prepared dishes aren't on the food list (item 13): they're logged with
+/// Ate Out.
+const ateOutHint =
+    'A dish like nasi lemak or chicken rice? Log it with Ate Out below.';
+
 class _Empty extends StatelessWidget {
   const _Empty({required this.show, required this.onAddFromLabel});
   final _Show show;
@@ -538,7 +556,10 @@ class _Empty extends StatelessWidget {
         'Open a meal on Home and tap "Save as a Meal".',
       ),
       _Show.recent => ('Nothing logged yet', 'Foods you log show up here.'),
-      _ => ('No match', 'Packaged food? Copy its nutrition label.'),
+      _ => (
+        'No match',
+        'Packaged food? Copy its nutrition label.\n$ateOutHint',
+      ),
     };
     return Padding(
       padding: const EdgeInsets.all(24),

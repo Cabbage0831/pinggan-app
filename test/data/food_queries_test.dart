@@ -32,8 +32,34 @@ void main() {
       final hits = await db.searchFoods('CHICKEN');
       expect(
         hits.map((f) => f.name),
-        contains('Chicken breast, boneless skinless'),
+        contains('Chicken breast fillet (boneless, skinless)'),
       );
+    });
+
+    test('finds bundled foods by other names (item 13)', () async {
+      // Chicken fillet is the boneless breast; Malay names work too.
+      for (final q in ['chicken fillet', 'Isi Ayam', 'dada ayam']) {
+        final hits = await db.searchFoods(q);
+        expect(hits.map((f) => f.id), contains('usda:171077'), reason: q);
+      }
+      expect((await db.searchFoods('kangkung')).map((f) => f.name), [
+        'Water spinach',
+      ]);
+      expect((await db.searchFoods('tenggiri')).map((f) => f.name), [
+        'Spanish mackerel',
+      ]);
+    });
+
+    test('recent foods match other names too', () async {
+      final breast = (await db.foodById('usda:171077'))!;
+      await db.logFood(
+        food: breast,
+        day: day,
+        slot: MealSlot.lunch,
+        grams: 100,
+      );
+      final hits = await db.searchFoods('isi ayam', filter: FoodFilter.recent);
+      expect(hits.map((f) => f.id), ['usda:171077']);
     });
 
     test('the user\'s own foods come first (FR-LOG-11)', () async {
@@ -84,7 +110,7 @@ void main() {
       final entry = (await db.watchEntriesForDay(day).first).single;
       expect(entry.kcal, closeTo(240, 1e-6));
       expect(entry.proteinG, closeTo(45, 1e-6));
-      expect(entry.name, 'Chicken breast, boneless skinless');
+      expect(entry.name, 'Chicken breast fillet (boneless, skinless)');
     });
 
     test('cooked weight is logged through the yield factor', () async {

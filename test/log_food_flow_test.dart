@@ -8,6 +8,7 @@ import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/features/log_food/log_food_screen.dart';
 
 import 'support/fake_prices.dart';
 
@@ -79,6 +80,14 @@ void main() {
     // Breakfast is empty, so its row offers "Add food".
     await tester.tap(find.widgetWithText(OutlinedButton, 'Add Food').first);
     await waitFor(find.text('Search foods'));
+
+    // Other names find foods; dishes point to Ate Out (item 13).
+    await tester.enterText(find.byType(TextField), 'isi ayam');
+    await waitFor(find.text('Chicken breast fillet (boneless, skinless)'));
+    expect(find.text(ateOutHint), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nasi lemak');
+    await waitFor(find.text('No match'));
+    expect(find.textContaining(ateOutHint), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'egg');
     await waitFor(find.text('Eggs'));

@@ -53,6 +53,7 @@ String priceLevelName(PriceLevel level, {String? area}) => switch (level) {
   PriceLevel.personal => 'Your price',
   PriceLevel.receipt => 'Your receipt',
   PriceLevel.premise => area ?? 'Your shop',
+  PriceLevel.nearbyShop => 'Nearest shop${area == null ? '' : ', $area'}',
   PriceLevel.district => 'District median${area == null ? '' : ', $area'}',
   PriceLevel.state => 'State median${area == null ? '' : ', $area'}',
   PriceLevel.national => 'National median',
@@ -62,6 +63,7 @@ String priceLevelName(PriceLevel level, {String? area}) => switch (level) {
 /// True for prices that come from DOSM PriceCatcher.
 bool isPriceCatcher(PriceLevel level) => switch (level) {
   PriceLevel.premise ||
+  PriceLevel.nearbyShop ||
   PriceLevel.district ||
   PriceLevel.state ||
   PriceLevel.national => true,

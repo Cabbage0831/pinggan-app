@@ -44,6 +44,35 @@ void main() {
     expect(bilis.sodiumMg100g, 2219);
   });
 
+  test('item 13: chicken fillet, English names and search names', () async {
+    await importBundledFoods(db, data);
+    final breast = (await db.foodById('usda:171077'))!;
+    expect(breast.name, 'Chicken breast fillet (boneless, skinless)');
+    expect(breast.searchNames, contains('chicken fillet'));
+    final foods = await db.select(db.foods).get();
+    // Every bundled food can be found by another name, and the names are
+    // English (Malay names are search names now).
+    expect(foods.where((f) => f.searchNames == null), isEmpty);
+    for (final malay in ['Kangkung', 'Bihun', 'Ikan', 'Mee kuning', 'Sawi']) {
+      expect(
+        foods.where((f) => f.name.startsWith(malay)),
+        isEmpty,
+        reason: malay,
+      );
+    }
+    // New SG FoodID foods, per 100 g of flesh, with the edible share.
+    final rambutan = (await db.foodById('sgfoodid:F04010036'))!;
+    expect(rambutan.kcal100g, 59);
+    expect(rambutan.ediblePortionPct, 48);
+    // Wings are priced bone-in: 57% of the weight bought is eaten.
+    final wings = (await db.foodById('usda:172390'))!;
+    expect(wings.ediblePortionPct, 57);
+    final map = await (db.select(
+      db.foodPriceMaps,
+    )..where((m) => m.foodId.equals('usda:172390'))).getSingle();
+    expect(map.itemCode, 1804);
+  });
+
   test('imports servings, e.g. a large egg is 50 g', () async {
     await importBundledFoods(db, data);
     final servings = await (db.select(
