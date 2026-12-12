@@ -9,6 +9,7 @@ import '../../app/reminders.dart';
 import '../../app/version.dart';
 import '../../data/backup.dart';
 import '../../data/database.dart';
+import '../../data/meal_scan_queries.dart';
 import '../../data/queries.dart';
 import '../../data/settings_queries.dart';
 import '../../domain/reminders.dart';
@@ -57,6 +58,7 @@ class SettingsScreen extends ConsumerWidget {
     final pricesUpdated = ref.watch(pricesUpdatedProvider).value;
     final ownShop = ref.watch(_ownShopProvider).value;
     final drive = ref.watch(driveStatusProvider).value;
+    final photoDays = ref.watch(photoAutoDeleteProvider).value;
     final shopCode = profile?.favouritePremiseCode;
     final shop = shopCode == null
         ? null
@@ -208,6 +210,42 @@ class SettingsScreen extends ConsumerWidget {
             'Export Data',
             value: 'JSON or CSV',
             onTap: () => _export(context, ref),
+          ),
+          _Row(
+            'Auto-Delete Meal Photos',
+            value: photoDays == null ? 'Never' : 'After $photoDays days',
+            onTap: () async {
+              final choice = await showDialog<(int?,)>(
+                context: context,
+                builder: (context) => SimpleDialog(
+                  title: const Text('Auto-Delete Meal Photos'),
+                  children: [
+                    for (final d in photoAutoDeleteChoices)
+                      ListTile(
+                        title: Text(d == null ? 'Never' : 'After $d days'),
+                        trailing: d == photoDays
+                            ? const Icon(Icons.check)
+                            : null,
+                        onTap: () => Navigator.of(context).pop((d,)),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Text(
+                        'Photos from Snap Meal are kept on this phone. While '
+                        'this is Never they\'re also backed up to Google Drive '
+                        '(if it\'s connected). Turned on, old photos are '
+                        'removed when you open the app; the meals stay.',
+                        style: text.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+              if (choice == null) return;
+              await db.savePhotoAutoDeleteDays(choice.$1);
+              // Apply it now rather than at the next start.
+              await db.tidyMealPhotos(ref.read(mealPhotoStoreProvider));
+            },
           ),
           _Row('Restore from a File', onTap: () => _restore(context, ref)),
           _Row(
@@ -370,6 +408,8 @@ class SettingsScreen extends ConsumerWidget {
     container.read(homeTabProvider.notifier).show(HomeTab.today);
     await scheduler.cancelAll();
     await db.deleteAllData();
+    // No meal is left, so every meal photo goes too.
+    await db.tidyMealPhotos(ref.read(mealPhotoStoreProvider));
     container.invalidate(startupProvider);
   }
 

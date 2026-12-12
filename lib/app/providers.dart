@@ -1,9 +1,15 @@
+import 'dart:io' show Directory;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 import '../data/database.dart';
 import '../data/label_photo_picker.dart';
 import '../data/label_scanner.dart';
+import '../data/meal_photos.dart';
+import '../data/meal_scan_queries.dart';
+import '../data/meal_scanner.dart';
 import '../data/drive_backup.dart';
 import '../data/google_drive_store.dart';
 import '../data/food_queries.dart';
@@ -136,15 +142,61 @@ final labelScannerProvider = Provider<LabelScanner>((ref) {
   if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
     return const UnavailableLabelScanner();
   }
-  final base = scanWorkerUrl.endsWith('/')
-      ? scanWorkerUrl.substring(0, scanWorkerUrl.length - 1)
-      : scanWorkerUrl;
   return WorkerLabelScanner(
     client: ref.watch(httpClientProvider),
-    url: Uri.parse('$base/scan'),
+    url: _scanRoute('scan'),
     token: scanAppToken,
   );
 });
+
+Uri _scanRoute(String path) {
+  final base = scanWorkerUrl.endsWith('/')
+      ? scanWorkerUrl.substring(0, scanWorkerUrl.length - 1)
+      : scanWorkerUrl;
+  return Uri.parse('$base/$path');
+}
+
+/// Snap Meal (roadmap item 11): estimates a meal from a photo through the
+/// same Worker's /meal route, or says it isn't set up. Tests override it.
+final mealScannerProvider = Provider<MealScanner>((ref) {
+  if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
+    return const UnavailableMealScanner();
+  }
+  return WorkerMealScanner(
+    client: ref.watch(httpClientProvider),
+    url: _scanRoute('meal'),
+    token: scanAppToken,
+  );
+});
+
+/// Camera or gallery for Snap Meal: smaller photos than labels, since
+/// they're kept. Tests override it.
+final mealPhotoPickerProvider = Provider<LabelPhotoPicker>(
+  (ref) => const ImagePickerLabelPhotoPicker(maxSide: 1280, quality: 80),
+);
+
+/// Where meal photos are kept: the app's own documents folder. Tests
+/// override it with a temporary folder.
+final mealPhotoStoreProvider = Provider<MealPhotoStore>(
+  (ref) => FolderMealPhotoStore(
+    () async => Directory(
+      '${(await getApplicationDocumentsDirectory()).path}/meal_photos',
+    ),
+  ),
+);
+
+/// "Auto-delete meal photos": days to keep them, or null for Off.
+final photoAutoDeleteProvider = StreamProvider<int?>(
+  (ref) => ref.watch(databaseProvider).watchPhotoAutoDeleteDays(),
+);
+
+/// Run once when the app opens: auto-delete and unused photo files (see
+/// [MealScanQueries.tidyMealPhotos]). Never throws.
+final mealPhotoTidyProvider = FutureProvider<void>(
+  (ref) => ref
+      .watch(databaseProvider)
+      .tidyMealPhotos(ref.watch(mealPhotoStoreProvider)),
+);
 
 /// Camera or gallery, for Scan. Tests override it.
 final labelPhotoPickerProvider = Provider<LabelPhotoPicker>(
@@ -184,7 +236,10 @@ final driveStatusProvider = StreamProvider<DriveStatus>(
 final driveAutoBackupProvider = FutureProvider<bool>(
   (ref) => ref
       .watch(databaseProvider)
-      .autoBackUpToDrive(ref.watch(driveStoreProvider)),
+      .autoBackUpToDrive(
+        ref.watch(driveStoreProvider),
+        photos: ref.watch(mealPhotoStoreProvider),
+      ),
 );
 
 /// Today's prices for the user's area. Refreshed after a download; screens

@@ -124,7 +124,10 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
                 onPressed: _busy
                     ? null
                     : () => _run(() async {
-                        await db.backUpToDrive(drive);
+                        await db.backUpToDrive(
+                          drive,
+                          photos: ref.read(mealPhotoStoreProvider),
+                        );
                         _backups = null;
                       }),
                 icon: const Icon(Icons.cloud_upload_outlined),
@@ -141,7 +144,7 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
                 onPressed: _busy
                     ? null
                     : () => _run(() async {
-                        final files = await drive.list();
+                        final files = await db.listDriveBackups(drive);
                         if (mounted) setState(() => _backups = files);
                       }),
                 icon: const Icon(Icons.restore),
@@ -186,6 +189,17 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
       ref,
       backup,
     );
-    if (restored && mounted) Navigator.of(context).pop();
+    if (!restored) return;
+    // Meals with photos get them back from Drive (best effort: the meals
+    // are restored either way).
+    try {
+      await ref
+          .read(databaseProvider)
+          .restorePhotosFromDrive(
+            ref.read(driveStoreProvider),
+            ref.read(mealPhotoStoreProvider),
+          );
+    } catch (_) {}
+    if (mounted) Navigator.of(context).pop();
   }
 }

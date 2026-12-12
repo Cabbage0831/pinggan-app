@@ -6060,6 +6060,15 @@ class $MealEntriesTable extends MealEntries
         requiredDuringInsert: false,
         defaultValue: Constant(InputMethod.manual.name),
       ).withConverter<InputMethod>($MealEntriesTable.$converterinputMethod);
+  static const VerificationMeta _photoMeta = const VerificationMeta('photo');
+  @override
+  late final GeneratedColumn<String> photo = GeneratedColumn<String>(
+    'photo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6094,6 +6103,7 @@ class $MealEntriesTable extends MealEntries
     costMethod,
     mealPaymentId,
     inputMethod,
+    photo,
     createdAt,
   ];
   @override
@@ -6218,6 +6228,12 @@ class $MealEntriesTable extends MealEntries
         ),
       );
     }
+    if (data.containsKey('photo')) {
+      context.handle(
+        _photoMeta,
+        photo.isAcceptableOrUnknown(data['photo']!, _photoMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -6321,6 +6337,10 @@ class $MealEntriesTable extends MealEntries
           data['${effectivePrefix}input_method'],
         )!,
       ),
+      photo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6370,6 +6390,11 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
   final CostMethod costMethod;
   final String? mealPaymentId;
   final InputMethod inputMethod;
+
+  /// File name of the meal's photo in the app's photo folder, for meals
+  /// logged with Snap Meal (roadmap item 11). Null when there's none or it
+  /// was auto-deleted. Added in schema 3.
+  final String? photo;
   final DateTime createdAt;
   const MealEntry({
     required this.updatedAt,
@@ -6392,6 +6417,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
     required this.costMethod,
     this.mealPaymentId,
     required this.inputMethod,
+    this.photo,
     required this.createdAt,
   });
   @override
@@ -6443,6 +6469,9 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
         $MealEntriesTable.$converterinputMethod.toSql(inputMethod),
       );
     }
+    if (!nullToAbsent || photo != null) {
+      map['photo'] = Variable<String>(photo);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -6481,6 +6510,9 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
           ? const Value.absent()
           : Value(mealPaymentId),
       inputMethod: Value(inputMethod),
+      photo: photo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photo),
       createdAt: Value(createdAt),
     );
   }
@@ -6519,6 +6551,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
       inputMethod: $MealEntriesTable.$converterinputMethod.fromJson(
         serializer.fromJson<String>(json['inputMethod']),
       ),
+      photo: serializer.fromJson<String?>(json['photo']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -6554,6 +6587,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
       'inputMethod': serializer.toJson<String>(
         $MealEntriesTable.$converterinputMethod.toJson(inputMethod),
       ),
+      'photo': serializer.toJson<String?>(photo),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -6579,6 +6613,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
     CostMethod? costMethod,
     Value<String?> mealPaymentId = const Value.absent(),
     InputMethod? inputMethod,
+    Value<String?> photo = const Value.absent(),
     DateTime? createdAt,
   }) => MealEntry(
     updatedAt: updatedAt ?? this.updatedAt,
@@ -6603,6 +6638,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
         ? mealPaymentId.value
         : this.mealPaymentId,
     inputMethod: inputMethod ?? this.inputMethod,
+    photo: photo.present ? photo.value : this.photo,
     createdAt: createdAt ?? this.createdAt,
   );
   MealEntry copyWithCompanion(MealEntriesCompanion data) {
@@ -6635,6 +6671,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
       inputMethod: data.inputMethod.present
           ? data.inputMethod.value
           : this.inputMethod,
+      photo: data.photo.present ? data.photo.value : this.photo,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -6662,6 +6699,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
           ..write('costMethod: $costMethod, ')
           ..write('mealPaymentId: $mealPaymentId, ')
           ..write('inputMethod: $inputMethod, ')
+          ..write('photo: $photo, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -6689,6 +6727,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
     costMethod,
     mealPaymentId,
     inputMethod,
+    photo,
     createdAt,
   ]);
   @override
@@ -6715,6 +6754,7 @@ class MealEntry extends DataClass implements Insertable<MealEntry> {
           other.costMethod == this.costMethod &&
           other.mealPaymentId == this.mealPaymentId &&
           other.inputMethod == this.inputMethod &&
+          other.photo == this.photo &&
           other.createdAt == this.createdAt);
 }
 
@@ -6739,6 +6779,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
   final Value<CostMethod> costMethod;
   final Value<String?> mealPaymentId;
   final Value<InputMethod> inputMethod;
+  final Value<String?> photo;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const MealEntriesCompanion({
@@ -6762,6 +6803,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
     this.costMethod = const Value.absent(),
     this.mealPaymentId = const Value.absent(),
     this.inputMethod = const Value.absent(),
+    this.photo = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6786,6 +6828,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
     this.costMethod = const Value.absent(),
     this.mealPaymentId = const Value.absent(),
     this.inputMethod = const Value.absent(),
+    this.photo = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : date = Value(date),
@@ -6817,6 +6860,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
     Expression<String>? costMethod,
     Expression<String>? mealPaymentId,
     Expression<String>? inputMethod,
+    Expression<String>? photo,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6841,6 +6885,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
       if (costMethod != null) 'cost_method': costMethod,
       if (mealPaymentId != null) 'meal_payment_id': mealPaymentId,
       if (inputMethod != null) 'input_method': inputMethod,
+      if (photo != null) 'photo': photo,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6867,6 +6912,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
     Value<CostMethod>? costMethod,
     Value<String?>? mealPaymentId,
     Value<InputMethod>? inputMethod,
+    Value<String?>? photo,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -6891,6 +6937,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
       costMethod: costMethod ?? this.costMethod,
       mealPaymentId: mealPaymentId ?? this.mealPaymentId,
       inputMethod: inputMethod ?? this.inputMethod,
+      photo: photo ?? this.photo,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6967,6 +7014,9 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
         $MealEntriesTable.$converterinputMethod.toSql(inputMethod.value),
       );
     }
+    if (photo.present) {
+      map['photo'] = Variable<String>(photo.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6999,6 +7049,7 @@ class MealEntriesCompanion extends UpdateCompanion<MealEntry> {
           ..write('costMethod: $costMethod, ')
           ..write('mealPaymentId: $mealPaymentId, ')
           ..write('inputMethod: $inputMethod, ')
+          ..write('photo: $photo, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -18464,6 +18515,7 @@ typedef $$MealEntriesTableCreateCompanionBuilder =
       Value<CostMethod> costMethod,
       Value<String?> mealPaymentId,
       Value<InputMethod> inputMethod,
+      Value<String?> photo,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -18489,6 +18541,7 @@ typedef $$MealEntriesTableUpdateCompanionBuilder =
       Value<CostMethod> costMethod,
       Value<String?> mealPaymentId,
       Value<InputMethod> inputMethod,
+      Value<String?> photo,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -18646,6 +18699,11 @@ class $$MealEntriesTableFilterComposer
   get inputMethod => $composableBuilder(
     column: $table.inputMethod,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get photo => $composableBuilder(
+    column: $table.photo,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
@@ -18817,6 +18875,11 @@ class $$MealEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get photo => $composableBuilder(
+    column: $table.photo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -18961,6 +19024,9 @@ class $$MealEntriesTableAnnotationComposer
         builder: (column) => column,
       );
 
+  GeneratedColumn<String> get photo =>
+      $composableBuilder(column: $table.photo, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -19086,6 +19152,7 @@ class $$MealEntriesTableTableManager
                 Value<CostMethod> costMethod = const Value.absent(),
                 Value<String?> mealPaymentId = const Value.absent(),
                 Value<InputMethod> inputMethod = const Value.absent(),
+                Value<String?> photo = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MealEntriesCompanion(
@@ -19109,6 +19176,7 @@ class $$MealEntriesTableTableManager
                 costMethod: costMethod,
                 mealPaymentId: mealPaymentId,
                 inputMethod: inputMethod,
+                photo: photo,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -19134,6 +19202,7 @@ class $$MealEntriesTableTableManager
                 Value<CostMethod> costMethod = const Value.absent(),
                 Value<String?> mealPaymentId = const Value.absent(),
                 Value<InputMethod> inputMethod = const Value.absent(),
+                Value<String?> photo = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MealEntriesCompanion.insert(
@@ -19157,6 +19226,7 @@ class $$MealEntriesTableTableManager
                 costMethod: costMethod,
                 mealPaymentId: mealPaymentId,
                 inputMethod: inputMethod,
+                photo: photo,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

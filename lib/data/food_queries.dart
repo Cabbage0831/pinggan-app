@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/nutrition.dart';
 import '../domain/pricing.dart';
 import 'database.dart';
+import 'meal_scan_queries.dart';
 import 'price_queries.dart';
 
 /// What the Log food filter chips show.
@@ -278,6 +279,13 @@ extension FoodQueries on AppDatabase {
     );
     for (final (day, slot) in {for (final e in gone) (e.date, e.slot)}) {
       await refreshSlotCosts(day, slot);
+    }
+    // A deleted scan no longer counts in its dish's average (Snap Meal).
+    for (final id in {
+      for (final e in gone)
+        if (e.inputMethod == InputMethod.photo && e.foodId != null) e.foodId!,
+    }) {
+      await refreshDishFromScans(id);
     }
   });
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io' show gzip;
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -7,10 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/data/backup.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/drive_backup.dart';
+import 'package:pinggan_app/data/food_queries.dart';
+import 'package:pinggan_app/data/meal_scan_queries.dart';
+import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/data/progress_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
 
 import '../support/fake_drive.dart';
+import '../support/fake_meal_scan.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -162,5 +167,79 @@ void main() {
       db.connectDrive(const UnavailableDriveStore()),
       throwsA(isA<DriveBackupException>()),
     );
+  });
+
+  group('meal photos', () {
+    late MemoryMealPhotoStore photos;
+    final bytes = Uint8List.fromList([0xFF, 0xD8, 1]);
+    const plate = Macros(kcal: 700, proteinG: 30, carbG: 80, fatG: 28);
+
+    setUp(() async {
+      photos = MemoryMealPhotoStore();
+      await db.connectDrive(drive);
+    });
+
+    Future<void> scan(String photo) async {
+      await photos.save(photo, bytes);
+      await db.logScannedMeal(
+        day: '2026-11-28',
+        slot: MealSlot.lunch,
+        name: 'Laksa',
+        plate: plate,
+        photo: photo,
+      );
+    }
+
+    List<String> names() => [for (final f in drive.files.values) f.$1];
+
+    test('go up once each, and aren\'t counted as backups', () async {
+      await scan('a.jpg');
+      for (var i = 0; i < keepDriveBackups + 2; i++) {
+        await db.backUpToDrive(
+          drive,
+          now: now.add(Duration(days: i)),
+          photos: photos,
+        );
+      }
+      expect(names().where((n) => n.startsWith(drivePhotoPrefix)), [
+        '${drivePhotoPrefix}a.jpg',
+      ]);
+      expect(await db.listDriveBackups(drive), hasLength(keepDriveBackups));
+    });
+
+    test('a deleted meal\'s photo leaves Drive at the next backup', () async {
+      await scan('a.jpg');
+      await db.backUpToDrive(drive, now: now, photos: photos);
+      await db.deleteEntries([
+        (await db.watchEntriesForDay('2026-11-28').first).single.id,
+      ]);
+      await db.backUpToDrive(drive, now: now, photos: photos);
+      expect(names().where((n) => n.startsWith(drivePhotoPrefix)), isEmpty);
+    });
+
+    test('with auto-delete on, photos aren\'t backed up', () async {
+      await db.savePhotoAutoDeleteDays(90);
+      await scan('a.jpg');
+      await db.backUpToDrive(drive, now: now, photos: photos);
+      expect(names().where((n) => n.startsWith(drivePhotoPrefix)), isEmpty);
+    });
+
+    test('come back after a restore on a new phone', () async {
+      await scan('a.jpg');
+      await db.backUpToDrive(drive, now: now, photos: photos);
+      final backup = await db.downloadDriveBackup(
+        drive,
+        (await db.listDriveBackups(drive)).single,
+      );
+
+      final newPhone = AppDatabase(NativeDatabase.memory());
+      addTearDown(newPhone.close);
+      final newPhotos = MemoryMealPhotoStore();
+      await newPhone.restoreBackup(backup);
+      expect(await newPhone.restorePhotosFromDrive(drive, newPhotos), 1);
+      expect(newPhotos.photos['a.jpg'], bytes);
+      // Already there: nothing to fetch.
+      expect(await newPhone.restorePhotosFromDrive(drive, newPhotos), 0);
+    });
   });
 }

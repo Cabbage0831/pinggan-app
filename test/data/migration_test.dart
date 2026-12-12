@@ -23,6 +23,7 @@ void main() {
       values: const Per100g(kcal: 450, proteinG: 10, carbG: 60, fatG: 18),
     );
     await old.customStatement('ALTER TABLE foods DROP COLUMN macros_estimated');
+    await old.customStatement('ALTER TABLE meal_entries DROP COLUMN photo');
     await old.customStatement('PRAGMA user_version = 1');
     await old.close();
 
@@ -37,5 +38,32 @@ void main() {
       estimated: true,
     );
     expect((await db.foodById(dish.id))!.macrosEstimated, isTrue);
+  });
+
+  test('a schema 2 database upgrades: meals can keep a photo', () async {
+    final dir = await Directory.systemTemp.createTemp('pinggan_migration');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/pinggan.sqlite');
+
+    final old = AppDatabase(NativeDatabase(file));
+    final dish = await old.addDish(
+      name: 'Chicken rice',
+      plate: const Macros(kcal: 600, proteinG: 30, carbG: 70, fatG: 22),
+    );
+    await old.logFood(
+      food: dish,
+      day: '2026-12-01',
+      slot: MealSlot.lunch,
+      grams: dishPlateGrams,
+    );
+    await old.customStatement('ALTER TABLE meal_entries DROP COLUMN photo');
+    await old.customStatement('PRAGMA user_version = 2');
+    await old.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final entries = await db.watchEntriesForDay('2026-12-01').first;
+    expect(entries.single.name, 'Chicken rice');
+    expect(entries.single.photo, isNull);
   });
 }
