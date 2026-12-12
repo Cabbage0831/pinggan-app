@@ -17,6 +17,10 @@ class GoogleDriveStore implements DriveStore {
   static const _folder = 'appDataFolder';
   Future<void>? _ready;
 
+  /// The signed-in account, kept for this run of the app so each Drive call
+  /// doesn't ask Android to sign in again (which can show a prompt).
+  GoogleSignInAccount? _account;
+
   Future<void> _init() =>
       _ready ??= _signIn.initialize(serverClientId: googleWebClientId);
 
@@ -25,7 +29,14 @@ class GoogleDriveStore implements DriveStore {
     await _init();
     try {
       final account = await _signIn.authenticate(scopeHint: _scopes);
-      await account.authorizationClient.authorizeScopes(_scopes);
+      // Only ask for Drive access if this account hasn't already given it.
+      final granted = await account.authorizationClient.authorizationForScopes(
+        _scopes,
+      );
+      if (granted == null) {
+        await account.authorizationClient.authorizeScopes(_scopes);
+      }
+      _account = account;
       return account.email;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
@@ -37,6 +48,7 @@ class GoogleDriveStore implements DriveStore {
   Future<void> disconnect() async {
     await _init();
     try {
+      _account = null;
       await _signIn.disconnect();
     } on GoogleSignInException {
       // Already signed out: nothing to undo.
@@ -49,7 +61,8 @@ class GoogleDriveStore implements DriveStore {
   Future<T> _withDrive<T>(Future<T> Function(drive.DriveApi api) job) async {
     await _init();
     for (var attempt = 0; ; attempt++) {
-      final account = await _signIn.attemptLightweightAuthentication();
+      final account = _account ??= await _signIn
+          .attemptLightweightAuthentication();
       final authz =
           await (account?.authorizationClient ?? _signIn.authorizationClient)
               .authorizationForScopes(_scopes);
