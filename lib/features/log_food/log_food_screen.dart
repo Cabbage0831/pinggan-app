@@ -7,6 +7,7 @@ import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/price_queries.dart';
 import '../../data/queries.dart';
+import '../../domain/food_search.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
@@ -62,11 +63,19 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     _book = await _db.loadPriceBook();
     return switch (_show) {
       _Show.savedMeals => await _db.savedMealsWithItems(query: q),
-      _Show.all => await _db.searchFoods(q),
-      _Show.myFoods => await _db.searchFoods(q, filter: FoodFilter.myFoods),
+      _Show.all => _withHeader(await _db.searchFoodsRanked(q)),
+      _Show.myFoods => _withHeader(
+        await _db.searchFoodsRanked(q, filter: FoodFilter.myFoods),
+      ),
       _Show.recent => await _db.searchFoods(q, filter: FoodFilter.recent),
     };
   }
+
+  /// Foods found, under a note when none matched every word (item 15).
+  List<Object> _withHeader(FoodSearchResult<Food> r) => [
+    if (r.closest && r.matches.isNotEmpty) const _ClosestHeader(),
+    ...r.items,
+  ];
 
   Future<void> _deleteMyFood(Food food) async {
     final ok = await confirmDanger(
@@ -372,6 +381,13 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                             meal: m,
                             onTap: () => _pickSavedMeal(m),
                           ),
+                          _ClosestHeader() => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              closestHint,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
                           _ => const SizedBox.shrink(),
                         },
                   );
@@ -535,6 +551,13 @@ class _SavedMealRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shown above the results when no food matched every word (item 15).
+const closestHint = 'No food matches every word. Closest matches:';
+
+class _ClosestHeader {
+  const _ClosestHeader();
 }
 
 /// Prepared dishes aren't on the food list (item 13): they're logged with
