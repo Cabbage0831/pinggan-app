@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/food_search.dart';
 import '../domain/nutrition.dart';
 import '../domain/pricing.dart';
 import 'database.dart';
@@ -18,41 +19,57 @@ class SavedMealWithItems {
 
 extension FoodQueries on AppDatabase {
   /// Foods matching [query] by name, brand or other names (e.g. "isi
-  /// ayam"); the user's own foods first
-  /// (FR-LOG-1, FR-LOG-11). An empty query lists everything in the filter.
+  /// ayam"), best match first and the user's own foods before bundled ones
+  /// (FR-LOG-1, FR-LOG-11). Words can come in any order, in English or
+  /// Malay, plural or with a small typo (item 15). An empty query lists
+  /// everything in the filter.
   Future<List<Food>> searchFoods(
+    String query, {
+    FoodFilter filter = FoodFilter.all,
+    int limit = 50,
+  }) async =>
+      (await searchFoodsRanked(query, filter: filter, limit: limit)).items;
+
+  /// [searchFoods] with how it matched: `closest` is true when no food
+  /// matched every word, so the list holds the nearest foods instead.
+  Future<FoodSearchResult<Food>> searchFoodsRanked(
     String query, {
     FoodFilter filter = FoodFilter.all,
     int limit = 50,
   }) async {
     if (filter == FoodFilter.recent) {
-      return recentFoods(query: query, limit: limit);
+      return FoodSearchResult([
+        for (final f in await recentFoods(query: query, limit: limit))
+          FoodMatch(f, 1),
+      ]);
     }
 
-    final q = query.trim().toLowerCase();
+    final q = query.trim();
     final own = foods.source.equalsValue(FoodSource.custom);
-    // instr() matches plain text, so % and _ in a search aren't wildcards.
-    Expression<bool> has(Expression<String> column) =>
-        FunctionCallExpression<int>('instr', [
-          column.lower(),
-          Variable(q),
-        ]).isBiggerThanValue(0);
-
     final select = this.select(foods)
       ..where((f) {
         var w = f.deleted.equals(false);
-        if (q.isNotEmpty) {
-          w &= has(f.name) | has(f.brand) | has(f.searchNames);
-        }
         if (filter == FoodFilter.myFoods) w &= own;
         return w;
       })
       ..orderBy([
         (f) => OrderingTerm.desc(own),
         (f) => OrderingTerm.asc(f.name),
-      ])
-      ..limit(limit);
-    return select.get();
+      ]);
+    if (q.isEmpty) {
+      select.limit(limit);
+      return FoodSearchResult([
+        for (final f in await select.get()) FoodMatch(f, 1),
+      ]);
+    }
+    // A few hundred foods at most, so they are ranked in Dart.
+    return rankFoods(
+      await select.get(),
+      q,
+      text: searchableFood,
+      own: (f) => f.source == FoodSource.custom,
+      limit: limit,
+    );
   }
 
   /// Foods logged most recently, newest first.
@@ -74,7 +91,7 @@ extension FoodQueries on AppDatabase {
       )..where((f) => f.id.isIn(ids) & f.deleted.equals(false))).get())
         f.id: f,
     };
-    final q = query.trim().toLowerCase();
+    final q = query.trim();
     return [
       for (final id in ids)
         if (byId[id] case final f? when q.isEmpty || matchesFood(f, q)) f,
@@ -478,9 +495,16 @@ extension FoodQueries on AppDatabase {
   });
 }
 
-/// Whether [food] matches the lower-case search [q] by name, brand or other
-/// names, as [FoodQueries.searchFoods] does.
-bool matchesFood(Food food, String q) =>
-    food.name.toLowerCase().contains(q) ||
-    (food.brand?.toLowerCase().contains(q) ?? false) ||
-    (food.searchNames?.toLowerCase().contains(q) ?? false);
+/// Whether [food] matches every word of the search [q], as
+/// [FoodQueries.searchFoods] does.
+bool matchesFood(Food food, String q) {
+  final r = rankFoods([food], q, text: searchableFood);
+  return r.matches.isNotEmpty && !r.closest;
+}
+
+/// The text of [food] that search looks at.
+SearchableFood searchableFood(Food food) => SearchableFood(
+  name: food.name,
+  brand: food.brand,
+  searchNames: food.searchNames,
+);

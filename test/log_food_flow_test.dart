@@ -85,9 +85,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'isi ayam');
     await waitFor(find.text('Chicken breast fillet (boneless, skinless)'));
     expect(find.text(ateOutHint), findsOneWidget);
+    // No food is both, so the closest (rice) show under a note (item 15).
     await tester.enterText(find.byType(TextField), 'nasi lemak');
-    await waitFor(find.text('No match'));
+    await waitFor(find.text(closestHint));
+    expect(find.text('Rice, white'), findsWidgets);
     expect(find.textContaining(ateOutHint), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'zzzz');
+    await waitFor(find.text('No match'));
 
     await tester.enterText(find.byType(TextField), 'egg');
     await waitFor(find.text('Eggs'));
