@@ -62,6 +62,28 @@ void main() {
     await closeDb(tester);
   });
 
+  testWidgets('onboarding turns away ages under 18', (tester) async {
+    await pumpApp(tester, find.text('About You'));
+
+    final age = find.descendant(
+      of: find
+          .ancestor(of: find.text('Age'), matching: find.byType(Column))
+          .first,
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(age.first, '17');
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(find.text('Pinggan is for ages 18 and up'), findsOneWidget);
+
+    await tester.enterText(age.first, '18');
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(find.text('Pinggan is for ages 18 and up'), findsNothing);
+
+    await closeDb(tester);
+  });
+
   testWidgets('after onboarding, Today shows the saved targets', (
     tester,
   ) async {

@@ -11,6 +11,10 @@ import 'step_header.dart';
 
 /// Onboarding step 1 (FR-ACC-3, FR-ACC-7). From Settings, with
 /// [editing], it opens filled in and goes on to the goal to recompute it.
+/// The youngest age Pinggan accepts. Its label and meal scans use the
+/// Gemini API, whose terms require users to be 18 or over.
+const minAge = 18;
+
 class AboutYouScreen extends ConsumerStatefulWidget {
   const AboutYouScreen({super.key, this.editing = false});
   final bool editing;
@@ -133,9 +137,10 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                         child: _NumberField(
                           'Age',
                           _age,
-                          min: 13,
+                          min: minAge.toDouble(),
                           max: 100,
                           wholeNumber: true,
+                          tooLow: 'Pinggan is for ages $minAge and up',
                         ),
                       ),
                       Expanded(
@@ -308,6 +313,7 @@ class _NumberField extends StatelessWidget {
     required this.max,
     this.unit,
     this.wholeNumber = false,
+    this.tooLow,
   });
   final String label;
   final TextEditingController controller;
@@ -315,6 +321,9 @@ class _NumberField extends StatelessWidget {
   final double max;
   final String? unit;
   final bool wholeNumber;
+
+  /// Shown instead of the range when the number is below [min].
+  final String? tooLow;
 
   @override
   Widget build(BuildContext context) {
@@ -329,6 +338,7 @@ class _NumberField extends StatelessWidget {
               ? int.tryParse(v ?? '')
               : double.tryParse(v ?? '');
           if (n == null) return 'Enter a number';
+          if (n < min && tooLow != null) return tooLow;
           if (n < min || n > max) return '${min.round()}–${max.round()}';
           return null;
         },
