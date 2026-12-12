@@ -174,6 +174,11 @@ class MealEntries extends Table with SyncColumns {
   TextColumn get inputMethod =>
       textEnum<InputMethod>().withDefault(Constant(InputMethod.manual.name))();
 
+  /// File name of the meal's photo in the app's photo folder, for meals
+  /// logged with Snap Meal (roadmap item 11). Null when there's none or it
+  /// was auto-deleted. Added in schema 3.
+  TextColumn get photo => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override

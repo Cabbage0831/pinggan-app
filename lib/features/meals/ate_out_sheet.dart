@@ -11,6 +11,7 @@ import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import 'meal_price_sheet.dart';
+import 'meal_scan_flow.dart';
 
 /// "Ate out": pick one of your dishes (or estimate a new one), its portion
 /// and what you paid, in one sheet (FR-COST-13). Returns what was added,
@@ -18,7 +19,8 @@ import 'meal_price_sheet.dart';
 ///
 /// "One price for the whole meal" opens the meal price sheet instead.
 Future<String?> showAteOutSheet(
-  BuildContext context, {
+  BuildContext context,
+  WidgetRef ref, {
   required String day,
   required MealSlot slot,
 }) async {
@@ -32,6 +34,14 @@ Future<String?> showAteOutSheet(
   if (result case _WholeMeal() when context.mounted) {
     await showMealPriceSheet(context, day: day, slot: slot);
   }
+  // A new dish from a photo (Snap Meal, item 11).
+  if (result case _Snap() when context.mounted) {
+    // Let this sheet finish sliding away before the next one slides up:
+    // two sheets animating at once dropped frames.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!context.mounted) return null;
+    return snapMeal(context, ref, day: day, slot: slot);
+  }
   return result is _Added ? result.what : null;
 }
 
@@ -43,6 +53,8 @@ class _Added extends _Result {
 }
 
 class _WholeMeal extends _Result {}
+
+class _Snap extends _Result {}
 
 enum _Mode { list, picked, estimate }
 
@@ -213,6 +225,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
           ),
           onChanged: (v) => setState(() => _query = v),
         ),
+      ?_snapButton(),
       for (final d in shown)
         _DishRow(dish: d, lastPrice: _book.quoteFor(d), onTap: () => _pick(d)),
       OutlinedButton.icon(
@@ -223,6 +236,16 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
       _wholeMealLink(),
     ];
   }
+
+  /// "Snap a New One": photo → Gemini's estimate (Snap Meal). Not shown
+  /// when the build has no scan Worker.
+  Widget? _snapButton() => ref.watch(mealScannerProvider).isAvailable
+      ? FilledButton.icon(
+          onPressed: () => Navigator.of(context).pop(_Snap()),
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: const Text('Snap a New One'),
+        )
+      : null;
 
   Widget _wholeMealLink() => TextButton(
     onPressed: () => Navigator.of(context).pop(_WholeMeal()),
@@ -297,6 +320,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
     );
 
     return [
+      if (!hasDishes) ?_snapButton(),
       Text(
         'A rough guess is fine. Next time it\'s one tap.',
         style: text.bodySmall,

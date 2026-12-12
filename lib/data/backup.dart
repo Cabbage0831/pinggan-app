@@ -18,7 +18,11 @@ const _downloadedTables = {'pc_items', 'pc_premises', 'price_snapshots'};
 const _bookkeeping = 'app_meta';
 
 /// AppMeta keys that are the user's settings and go in a backup.
-const _settingKeys = {'sets_per_week', 'own_shop_name'};
+const _settingKeys = {
+  'sets_per_week',
+  'own_shop_name',
+  'meal_photo_auto_delete',
+};
 
 /// AppMeta keys that say the bundled lists are loaded. Cleared after a
 /// restore so the next start loads them again over the restored foods.

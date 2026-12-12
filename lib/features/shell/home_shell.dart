@@ -54,6 +54,7 @@ class HomeShell extends ConsumerWidget {
     ref.listen(priceSyncProvider, (_, _) {});
     // The daily Google Drive backup, if it's on and due.
     ref.listen(driveAutoBackupProvider, (_, _) {});
+    ref.listen(mealPhotoTidyProvider, (_, _) {});
     // Keep reminders and budget alerts in step with Settings (build item 8).
     ref.listen(reminderSyncProvider, (_, _) {});
     ref.listen(budgetAlertProvider, (_, _) {});

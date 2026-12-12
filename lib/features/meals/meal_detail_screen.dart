@@ -14,6 +14,7 @@ import '../log_food/amount_sheet.dart';
 import '../log_food/log_food_screen.dart';
 import '../prices/price_dialogs.dart';
 import 'ate_out_sheet.dart';
+import 'meal_scan_flow.dart';
 import 'meal_price_sheet.dart';
 import 'move_sheet.dart';
 
@@ -275,6 +276,7 @@ class MealDetailScreen extends ConsumerWidget {
             onPressed: () async {
               final added = await showAteOutSheet(
                 context,
+                ref,
                 day: day,
                 slot: slot,
               );
@@ -400,6 +402,7 @@ class _EntryRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
         child: Row(
           children: [
+            if (e.photo case final photo?) MealPhotoThumb(photo),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

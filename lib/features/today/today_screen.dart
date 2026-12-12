@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
 import '../meals/meal_detail_screen.dart';
+import '../meals/meal_scan_flow.dart';
 import '../shell/home_shell.dart';
 
 /// The day Today shows: 0 = today, -1 = yesterday, …
@@ -236,9 +237,32 @@ class TodayScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // The card's title, inside it like every other card.
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: CardTitle(Icons.restaurant, 'Meals'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: CardTitle(
+                  Icons.restaurant,
+                  'Meals',
+                  // Snap Meal: the meal is picked from the time of day and
+                  // can be changed before saving.
+                  trailing: ref.watch(mealScannerProvider).isAvailable
+                      ? TextButton.icon(
+                          onPressed: () async {
+                            final added = await snapMeal(
+                              context,
+                              ref,
+                              day: day,
+                              slot: slotForTime(DateTime.now()),
+                            );
+                            if (added == null || !context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Added $added')),
+                            );
+                          },
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: const Text('Snap Meal'),
+                        )
+                      : null,
+                ),
               ),
               for (final (i, slot) in slots.indexed) ...[
                 if (i > 0) const Divider(),

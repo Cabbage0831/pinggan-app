@@ -59,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pinggan'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +67,8 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       // 2: dishes eaten out can have estimated carbs and fat.
       if (from < 2) await m.addColumn(foods, foods.macrosEstimated);
+      // 3: a meal logged from a photo keeps the photo (Snap Meal).
+      if (from < 3) await m.addColumn(mealEntries, mealEntries.photo);
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, per connection.

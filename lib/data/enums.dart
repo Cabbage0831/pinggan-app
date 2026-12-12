@@ -53,7 +53,8 @@ enum SnapshotLevel { premise, district, state, national }
 
 enum CostMethod { ingredients, mealPrice }
 
-enum InputMethod { manual, savedMeal }
+/// photo: estimated from a meal photo by Gemini (Snap Meal, item 11).
+enum InputMethod { manual, savedMeal, photo }
 
 enum ReceiptStatus { draft, saved }
 

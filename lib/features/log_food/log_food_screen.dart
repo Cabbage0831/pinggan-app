@@ -175,7 +175,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   }
 
   Future<void> _ateOut() async {
-    final added = await showAteOutSheet(context, day: _day, slot: _slot);
+    final added = await showAteOutSheet(context, ref, day: _day, slot: _slot);
     if (added == null || !mounted) return;
     _reload();
     _toast('Added $added to ${slotName(_slot).toLowerCase()}');
@@ -366,13 +366,17 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
               ),
             ),
             DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
+              // Tinted in the tab's colour so it stands out from the list
+              // (new users missed it on the plain background).
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                border: const Border(top: BorderSide(color: AppColors.border)),
               ),
+              // Your dishes, a quick estimate, or Snap a New One (item 11).
               child: TextButton.icon(
                 onPressed: _ateOut,
                 icon: const Icon(Icons.storefront_outlined),
-                label: const Text('Ate Out? Pick the Dish and Price'),
+                label: const Text('Ate Out?'),
               ),
             ),
           ],

@@ -1,0 +1,204 @@
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pinggan_app/app/providers.dart';
+import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/food_queries.dart';
+import 'package:pinggan_app/data/meal_scan_queries.dart';
+import 'package:pinggan_app/data/meal_scanner.dart';
+import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/features/log_food/log_food_screen.dart';
+import 'package:pinggan_app/features/meals/meal_scan_flow.dart';
+import 'package:pinggan_app/theme/app_theme.dart';
+
+import 'support/fake_label_scan.dart';
+import 'support/fake_meal_scan.dart';
+import 'support/fake_prices.dart';
+
+/// The review screen's list.
+final _reviewList = find.descendant(
+  of: find.byType(MealScanReviewScreen),
+  matching: find.byType(ListView),
+);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late AppDatabase db;
+  late MemoryMealPhotoStore photos;
+  final today = isoDay(DateTime.now());
+
+  Future<void> open(WidgetTester tester, FakeMealScanner scanner) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    photos = MemoryMealPhotoStore();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          httpClientProvider.overrideWithValue(FakePriceServer().client),
+          mealScannerProvider.overrideWithValue(scanner),
+          mealPhotoPickerProvider.overrideWithValue(FakeLabelPhotoPicker()),
+          mealPhotoStoreProvider.overrideWithValue(photos),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(accent: TabAccent.logFood),
+          home: const LogFoodScreen(slot: MealSlot.lunch, pushed: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Pumps real time until [finder] shows, up to 10 s.
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(finder, findsWidgets);
+  }
+
+  /// Scrolls the review screen until [finder] is on screen, then taps it.
+  Future<void> tapIn(WidgetTester tester, Finder finder) async {
+    await tester.dragUntilVisible(finder, _reviewList, const Offset(0, -150));
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pump();
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  }
+
+  testWidgets('hidden when the build has no scan Worker', (tester) async {
+    await open(tester, FakeMealScanner(isAvailable: false));
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Snap a New One'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('snap, check, change, save as a dish eaten out', (tester) async {
+    final scanner = FakeMealScanner(result: nasiLemakScan());
+    await open(tester, scanner);
+
+    // Ate Out offers Snap a New One next to your dishes.
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('sent to Google Gemini'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'extra sambal');
+    await tester.tap(find.text('Take Photo'));
+    await waitFor(tester, find.text('Check Your Meal'));
+    await tester.pumpAndSettle();
+    expect(scanner.lastNote, 'extra sambal');
+
+    expect(find.text('Estimate · Somewhat sure'), findsOneWidget);
+    expect(find.text('785'), findsOneWidget);
+    // Take the sambal off: 785 - 105.
+    await tapIn(tester, find.byTooltip('Remove Sambal'));
+    expect(find.text('680'), findsOneWidget);
+    expect(find.text('785'), findsNothing);
+
+    // Ate out or home-cooked has to be picked.
+    await tester.tap(find.text('Save Meal'));
+    await tester.pump();
+    await tester.dragUntilVisible(
+      find.text('Pick Ate Out or Home-Cooked.'),
+      _reviewList,
+      const Offset(0, -150),
+    );
+    expect(find.text('Pick Ate Out or Home-Cooked.'), findsOneWidget);
+
+    // Saved to My Dishes unless switched off.
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    await tapIn(tester, find.text('Ate Out'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Price You Paid (optional)'),
+      '8.50',
+    );
+    await tester.tap(find.text('Save Meal'));
+    await waitFor(tester, find.textContaining('Added Nasi lemak'));
+
+    final entries = await tester.runAsync(
+      () => db.watchEntriesForDay(today).first,
+    );
+    final e = entries!.single;
+    expect(e.name, 'Nasi lemak with fried chicken');
+    expect(e.slot, MealSlot.lunch);
+    expect(e.kcal, 680);
+    expect(e.costRm, 8.5);
+    expect(e.inputMethod, InputMethod.photo);
+    expect(photos.photos.keys, [e.photo]);
+    await close(tester);
+  });
+
+  testWidgets('a scan of one of your dishes is saved as that dish', (
+    tester,
+  ) async {
+    final scanner = FakeMealScanner(result: nasiLemakScan());
+    await open(tester, scanner);
+    await tester.runAsync(
+      () => db.logScannedMeal(
+        day: '2026-12-01',
+        slot: MealSlot.lunch,
+        name: 'Nasi lemak with fried chicken',
+        plate: nasiLemakScan().total,
+      ),
+    );
+
+    // Ate Out offers Snap a New One next to your dishes.
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose From Gallery'));
+    await waitFor(tester, find.text('Check Your Meal'));
+    await tester.pumpAndSettle();
+    expect(scanner.lastDishes, ['Nasi lemak with fried chicken']);
+    expect(find.textContaining('becomes the average'), findsOneWidget);
+
+    await tapIn(tester, find.text('Home-Cooked'));
+    await tester.tap(find.text('Save Meal'));
+    await waitFor(tester, find.textContaining('Added Nasi lemak'));
+
+    final dishes = await tester.runAsync(db.myDishes);
+    expect(dishes, hasLength(1));
+    final e = (await tester.runAsync(() => db.watchEntriesForDay(today).first))!
+        .single;
+    expect(e.foodId, dishes!.single.id);
+    expect(e.costRm, isNull);
+    await close(tester);
+  });
+
+  testWidgets('a failed scan says why and saves nothing', (tester) async {
+    await open(
+      tester,
+      FakeMealScanner(error: const MealScanException(MealScanFailure.busy)),
+    );
+    // Ate Out offers Snap a New One next to your dishes.
+    await tester.tap(find.text('Ate Out?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take Photo'));
+    await waitFor(tester, find.textContaining('used up for today'));
+    expect(find.text('Check Your Meal'), findsNothing);
+    await close(tester);
+  });
+}
