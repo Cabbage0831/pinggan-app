@@ -126,6 +126,30 @@ void main() {
           .onPressed,
       isNotNull,
     );
+
+    // Leave Out: the sheet opens, a food can be ticked, and Done saves it.
+    final choose = find.text('Choose');
+    await tester.scrollUntilVisible(
+      choose,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle();
+    await tester.tap(choose);
+    await waitFor(find.text('Done'));
+    await settle();
+    expect(tester.takeException(), isNull);
+    final firstFood = find.byType(CheckboxListTile).first;
+    final foodName =
+        ((tester.widget<CheckboxListTile>(firstFood).title! as Text).data!)
+            .split(',')
+            .first;
+    await tester.tap(firstFood);
+    await tester.pump();
+    await tester.tap(find.text('Done'));
+    await waitFor(find.widgetWithText(InputChip, foodName));
+    await settle();
+
     await tester.tap(find.text('Make My Plan'));
     await waitFor(find.textContaining('for 7 days'));
     await settle();

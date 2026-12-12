@@ -309,6 +309,9 @@ class _LeaveOutSheetState extends State<_LeaveOutSheet> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             trailing: FilledButton(
+              // The theme makes filled buttons full width, which a
+              // ListTile's trailing slot can't lay out.
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
               onPressed: () => Navigator.of(context).pop(_picked),
               child: const Text('Done'),
             ),
