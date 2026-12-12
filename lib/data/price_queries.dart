@@ -1,19 +1,33 @@
 import 'package:drift/drift.dart';
 
 import '../domain/nutrition.dart';
+import '../domain/places.dart';
 import '../domain/pricing.dart';
 import 'database.dart';
 import 'food_queries.dart';
 import 'queries.dart';
+import 'seed/shop_locations.dart';
 
 extension PriceQueries on AppDatabase {
   /// Everything needed to price foods for the user's area (FR-COST-3).
-  Future<PriceBook> loadPriceBook({DateTime? today}) async {
+  /// [shops] are the shops' places, for finding the shops nearest the
+  /// favourite one; by default they're read from the app's assets.
+  Future<PriceBook> loadPriceBook({
+    DateTime? today,
+    Map<int, ShopLocation>? shops,
+  }) async {
     final now = today ?? DateTime.now();
     final profile = await (select(
       profiles,
     )..where((p) => p.id.equals(1))).getSingleOrNull();
     final premise = profile?.favouritePremiseCode;
+    final nearby = premise == null
+        ? const <({int code, String name})>[]
+        : await _shopsNear(premise, shops ?? await cachedShopLocations());
+    final premiseKeys = [
+      if (premise != null) '$premise',
+      for (final s in nearby) '${s.code}',
+    ];
 
     final snaps =
         await (select(priceSnapshots)..where(
@@ -24,7 +38,7 @@ extension PriceQueries on AppDatabase {
                   (s.level.equalsValue(SnapshotLevel.district) &
                       s.areaKey.equals(profile?.district ?? '')) |
                   (s.level.equalsValue(SnapshotLevel.premise) &
-                      s.areaKey.equals(premise?.toString() ?? '')),
+                      s.areaKey.isIn(premiseKeys)),
             ))
             .get();
     final shop = premise == null
@@ -39,6 +53,7 @@ extension PriceQueries on AppDatabase {
       district: profile?.district,
       premiseCode: premise,
       premiseName: shop?.premise,
+      nearbyShops: nearby,
       overrides: {
         for (final o in await (select(
           priceOverrides,
@@ -49,6 +64,34 @@ extension PriceQueries on AppDatabase {
       snapshots: {for (final s in snaps) (s.itemCode, s.level, s.areaKey): s},
       units: {for (final i in await select(pcItems).get()) i.itemCode: i.unit},
     );
+  }
+
+  /// PriceCatcher shops with prices on the phone, nearest [premise] first,
+  /// without it: the [nearbyShopCount] nearest (item 13). Distance is from
+  /// the favourite shop, so the phone's location is never needed. None when
+  /// the favourite shop's place isn't known.
+  Future<List<({int code, String name})>> _shopsNear(
+    int premise,
+    Map<int, ShopLocation> places,
+  ) async {
+    final here = places[premise];
+    if (here == null) return const [];
+    final origin = (lat: here.lat, lng: here.lng);
+    final known = await select(pcPremises).get();
+    final ranked = [
+      for (final p in known)
+        if (p.premiseCode != premise)
+          if (places[p.premiseCode] case final at?)
+            (
+              code: p.premiseCode,
+              name: p.premise,
+              km: distanceKm(origin, (lat: at.lat, lng: at.lng)),
+            ),
+    ]..sort((a, b) => a.km.compareTo(b.km));
+    return [
+      for (final r in ranked.take(nearbyShopCount))
+        (code: r.code, name: r.name),
+    ];
   }
 
   /// Saves the user's standing price for a food: [priceRm] for [unitGrams]

@@ -39,3 +39,27 @@ cooking_oil,918,1000,100,,0.9,MINYAK MASAK PAKET (PELBAGAI JENAMA) 1 kg (subsidi
 butter,1615,227,100,,0.9,MENTEGA ANCHOR (SALTED) 227 g
 peanut_butter,1144,340,100,,0.9,MENTEGA KACANG HALUS LADY'S CHOICE 340 g
 sugar,1589,1000,100,,0.9,GULA PUTIH BERTAPIS KASAR 1 kg
+chicken_wings,1804,1000,57,"SG FoodID F11010033 'Chicken wing, raw, with skin' edible 57%",0.9,KEPAK AYAM (CHICKEN WING) sold bone-in
+chicken_wings_as_bought,1804,1000,100,weighed as bought; nutrition scaled to 57% edible,0.9,KEPAK AYAM (CHICKEN WING) sold bone-in
+chicken_drumsticks,1550,1000,66,"SG FoodID F11010024 'Chicken drumstick, raw, with skin' edible 66%",0.9,PAHA AYAM (CHICKEN DRUMSTICK) sold bone-in
+chicken_drumsticks_as_bought,1550,1000,100,weighed as bought; nutrition scaled to 66% edible,0.9,PAHA AYAM (CHICKEN DRUMSTICK) sold bone-in
+quail_eggs,124,159,85,"SG FoodID F01060014 'Quail egg, whole, raw' edible 85% (shell)",0.8,TELUR PUYUH 15 biji; 15 x 9 g eaten / 0.85 = 159 g in shell
+red_snapper,60,1000,45,"SG FoodID F03010013 'Crimson snapper, raw' edible 45%",0.7,IKAN MERAH sold whole (~1 kg each)
+catfish,88,1000,45,"SG FoodID F03010011 'Catfish, raw' edible 45%",0.8,"IKAN KELI 2-5 per kg, sold whole"
+crab,847,1000,35,"SG FoodID F03050006 'Blue crab, raw' edible 35%",0.8,"KETAM RENJONG/BUNGA, sold whole"
+mung_beans,152,1000,100,"SG FoodID F09020021 'Mung bean, raw' edible 100%",0.9,KACANG HIJAU (IMPORT)
+red_beans,1943,1000,100,"SG FoodID F09020019 'Kidney bean, red, raw' edible 100%",0.8,KACANG MERAH (IMPORT)
+glutinous_rice,1492,1000,100,"SG FoodID F05090004 'White glutinous rice, uncooked' edible 100%",0.9,BERAS PULUT THAILAND (BIASA)
+instant_noodles,1977,375,100,"dry noodle block, no refuse",0.7,CINTAN MI SEGERA PERISA AYAM 5 x 75 g; weight includes the seasoning packet
+kailan,1560,1000,100,,0.8,KAILAN; no refuse figure in USDA or SG FoodID
+bean_sprouts,1561,1000,100,"SG FoodID F14040017 'Beansprouts, raw' edible 100%",0.9,TAUGE KACANG HIJAU
+okra,96,1000,100,"SG FoodID F14040050 'Lady's finger, raw' edible 100%",0.9,KACANG BENDI
+eggplant,112,1000,90,"SG FoodID F14040046 'Eggplant, raw' edible 90%",0.9,TERUNG PANJANG
+french_beans,97,1000,100,"SG FoodID F09020016 'French beans, raw' edible 100%",0.9,KACANG BUNCIS
+cauliflower,1481,1000,40,"SG FoodID F14040038 'Cauliflower, raw' edible 40%",0.9,KUBIS BUNGA (CAULIFLOWER)
+red_chilli,93,1000,95,"SG FoodID F14040043 'Chilli, red, raw' edible 95%",0.9,CILI MERAH - KULAI
+ginger,95,1000,94,"SG FoodID F14040048 'Ginger, raw' edible 94%",0.9,HALIA BASAH (TUA)
+guava,38,1000,98,SG FoodID F04010014 'Guava' edible 98%,0.9,JAMBU BATU BERBIJI
+dragon_fruit,22,1000,72,SG FoodID F04010010 'Dragonfruit' edible 72%,0.9,DRAGON FRUIT MERAH; SG FoodID values are for white or pink flesh
+coconut_milk,103,1000,100,"liquid, no refuse",0.7,SANTAN KELAPA SEGAR (BIASA); USDA coconut milk is grated meat pressed with water
+evaporated_milk,320,390,100,"canned, no refuse",0.8,SUSU SEJAT PENUH KRIM CAP IDEAL 390 g

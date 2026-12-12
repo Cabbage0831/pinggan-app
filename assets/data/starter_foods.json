@@ -1,11 +1,11 @@
 {
- "version": 4,
- "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. Ikan kembung and ikan bilis: Singapore Food Insights Database (SG FoodID), Health Promotion Board, accessed 22 Nov 2026, used under https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf. Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
+ "version": 5,
+ "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. Indian mackerel, dried anchovies, pomfret, fish balls, durian, rambutan and dragon fruit: Singapore Food Insights Database (SG FoodID), Health Promotion Board, accessed 22 Nov and 12 Dec 2026, used under https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf. Edible shares of new foods priced from PriceCatcher: SG FoodID. Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
  "foods": [
   {
    "id": "usda:171077",
    "source": "usda",
-   "name": "Chicken breast, boneless skinless",
+   "name": "Chicken breast fillet (boneless, skinless)",
    "group": "poultryEggs",
    "kind": "ingredient",
    "kcal100g": 120.0,
@@ -18,6 +18,7 @@
    "ediblePortionPct": 80.0,
    "cookedYieldFactor": 0.725,
    "servings": [],
+   "searchNames": "chicken fillet, breast fillet, isi ayam, dada ayam, ayam",
    "usdaDescription": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
   },
   {
@@ -36,6 +37,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "dada ayam, ayam",
    "usdaDescription": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
   },
   {
@@ -59,6 +61,7 @@
      "grams": 149.0
     }
    ],
+   "searchNames": "thigh fillet, peha ayam, ayam",
    "usdaDescription": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw"
   },
   {
@@ -77,6 +80,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "peha ayam, ayam",
    "usdaDescription": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw"
   },
   {
@@ -95,6 +99,7 @@
    "ediblePortionPct": 68.0,
    "cookedYieldFactor": 0.681,
    "servings": [],
+   "searchNames": "ayam",
    "usdaDescription": "Chicken, broilers or fryers, meat and skin, raw"
   },
   {
@@ -113,6 +118,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "ayam, ayam bersih",
    "usdaDescription": "Chicken, broilers or fryers, meat and skin, raw"
   },
   {
@@ -140,6 +146,7 @@
      "grams": 44.0
     }
    ],
+   "searchNames": "telur, telur ayam",
    "usdaDescription": "Egg, whole, raw, fresh"
   },
   {
@@ -158,6 +165,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 0.741,
    "servings": [],
+   "searchNames": "daging, daging lembu, daging kerbau",
    "usdaDescription": "Beef, composite of trimmed retail cuts, separable lean only, trimmed to 0\" fat, all grades, raw"
   },
   {
@@ -176,6 +184,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 0.67,
    "servings": [],
+   "searchNames": "daging cincang, ground beef",
    "usdaDescription": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -193,6 +202,7 @@
    "ediblePortionPct": 77.0,
    "cookedYieldFactor": 0.688,
    "servings": [],
+   "searchNames": "kambing, lamb",
    "usdaDescription": "Lamb, composite of trimmed retail cuts, separable lean and fat, trimmed to 1/4\" fat, choice, raw"
   },
   {
@@ -210,6 +220,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "kambing, lamb",
    "usdaDescription": "Lamb, composite of trimmed retail cuts, separable lean and fat, trimmed to 1/4\" fat, choice, raw"
   },
   {
@@ -233,6 +244,7 @@
      "grams": 116.0
     }
    ],
+   "searchNames": "ikan tilapia, ikan",
    "usdaDescription": "Fish, tilapia, raw"
   },
   {
@@ -251,6 +263,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "ikan tilapia, ikan",
    "usdaDescription": "Fish, tilapia, raw"
   },
   {
@@ -267,6 +280,7 @@
    "ediblePortionPct": 57.0,
    "cookedYieldFactor": 0.838,
    "servings": [],
+   "searchNames": "udang, shrimp",
    "usdaDescription": "Crustaceans, shrimp, raw"
   },
   {
@@ -283,6 +297,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "udang, shrimp",
    "usdaDescription": "Crustaceans, shrimp, raw"
   },
   {
@@ -301,6 +316,7 @@
    "ediblePortionPct": 67.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "sotong, calamari",
    "usdaDescription": "Mollusks, squid, mixed species, raw"
   },
   {
@@ -319,6 +335,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "sotong, calamari",
    "usdaDescription": "Mollusks, squid, mixed species, raw"
   },
   {
@@ -342,6 +359,7 @@
      "grams": 165.0
     }
    ],
+   "searchNames": "ikan tuna",
    "usdaDescription": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -365,6 +383,7 @@
      "grams": 38.0
     }
    ],
+   "searchNames": "sardin, ikan sardin",
    "usdaDescription": "Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone"
   },
   {
@@ -383,6 +402,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 0.924,
    "servings": [],
+   "searchNames": "ikan salmon",
    "usdaDescription": "Fish, salmon, Atlantic, farmed, raw"
   },
   {
@@ -406,6 +426,7 @@
      "grams": 170.0
     }
    ],
+   "searchNames": "yoghurt",
    "usdaDescription": "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -429,6 +450,7 @@
      "grams": 21.0
     }
    ],
+   "searchNames": "keju",
    "usdaDescription": "Cheese, pasteurized process, American, without added vitamin D"
   },
   {
@@ -451,6 +473,7 @@
      "grams": 81.0
     }
    ],
+   "searchNames": "tauhu, tau kwa, beancurd",
    "usdaDescription": "Tofu, raw, firm, prepared with calcium sulfate"
   },
   {
@@ -467,12 +490,13 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "tempe",
    "usdaDescription": "Tempeh"
   },
   {
    "id": "usda:172420",
    "source": "usda",
-   "name": "Dhal (lentils)",
+   "name": "Lentils (dhal)",
    "group": "plantProtein",
    "kind": "ingredient",
    "kcal100g": 352.0,
@@ -485,6 +509,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 3.147,
    "servings": [],
+   "searchNames": "dal, dhal, kacang dal",
    "usdaDescription": "Lentils, raw"
   },
   {
@@ -503,6 +528,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.296,
    "servings": [],
+   "searchNames": "kacang kuda, chana",
    "usdaDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw"
   },
   {
@@ -521,6 +547,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "kacang tanah, groundnuts",
    "usdaDescription": "Peanuts, all types, raw"
   },
   {
@@ -544,6 +571,7 @@
      "grams": 244.0
     }
    ],
+   "searchNames": "susu",
    "usdaDescription": "Milk, whole, 3.25% milkfat, with added vitamin D"
   },
   {
@@ -567,6 +595,7 @@
      "grams": 244.0
     }
    ],
+   "searchNames": "susu, skim",
    "usdaDescription": "Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D"
   },
   {
@@ -585,6 +614,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.838,
    "servings": [],
+   "searchNames": "nasi, beras, nasi putih",
    "usdaDescription": "Rice, white, long-grain, regular, raw, enriched"
   },
   {
@@ -603,6 +633,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.981,
    "servings": [],
+   "searchNames": "nasi, beras perang",
    "usdaDescription": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -621,6 +652,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 5.642,
    "servings": [],
+   "searchNames": "oatmeal",
    "usdaDescription": "Cereals, oats, regular and quick, not fortified, dry"
   },
   {
@@ -644,6 +676,7 @@
      "grams": 32.0
     }
    ],
+   "searchNames": "roti, roti gandum",
    "usdaDescription": "Bread, whole-wheat, commercially prepared"
   },
   {
@@ -667,12 +700,13 @@
      "grams": 29.0
     }
    ],
+   "searchNames": "roti, roti putih",
    "usdaDescription": "Bread, white, commercially prepared (includes soft bread crumbs)"
   },
   {
    "id": "usda:169742",
    "source": "usda",
-   "name": "Bihun (rice vermicelli)",
+   "name": "Rice vermicelli",
    "group": "carbs",
    "kind": "ingredient",
    "kcal100g": 364.0,
@@ -685,6 +719,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 3.339,
    "servings": [],
+   "searchNames": "bihun, mee hoon, rice noodles",
    "usdaDescription": "Rice noodles, dry"
   },
   {
@@ -703,6 +738,7 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": 2.42,
    "servings": [],
+   "searchNames": "spaghetti, macaroni",
    "usdaDescription": "Pasta, dry, enriched"
   },
   {
@@ -726,6 +762,7 @@
      "grams": 130.0
     }
    ],
+   "searchNames": "ubi keledek",
    "usdaDescription": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -749,6 +786,7 @@
      "grams": 213.0
     }
    ],
+   "searchNames": "ubi kentang",
    "usdaDescription": "Potatoes, white, flesh and skin, raw"
   },
   {
@@ -772,6 +810,7 @@
      "grams": 102.0
     }
    ],
+   "searchNames": "jagung",
    "usdaDescription": "Corn, sweet, yellow, raw"
   },
   {
@@ -790,12 +829,13 @@
    "ediblePortionPct": 61.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "brokoli",
    "usdaDescription": "Broccoli, raw"
   },
   {
    "id": "usda:169301",
    "source": "usda",
-   "name": "Kangkung (water spinach)",
+   "name": "Water spinach",
    "group": "vegetables",
    "kind": "ingredient",
    "kcal100g": 19.0,
@@ -807,12 +847,13 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "kangkung",
    "usdaDescription": "Water convolvulus,raw"
   },
   {
    "id": "usda:170390",
    "source": "usda",
-   "name": "Sawi (Chinese cabbage)",
+   "name": "Pak choy (Chinese cabbage)",
    "group": "vegetables",
    "kind": "ingredient",
    "kcal100g": 13.0,
@@ -825,12 +866,13 @@
    "ediblePortionPct": 88.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "sawi, bok choy",
    "usdaDescription": "Cabbage, chinese (pak-choi), raw"
   },
   {
    "id": "usda:168385",
    "source": "usda",
-   "name": "Bayam (amaranth leaves)",
+   "name": "Amaranth leaves",
    "group": "vegetables",
    "kind": "ingredient",
    "kcal100g": 23.0,
@@ -841,6 +883,7 @@
    "ediblePortionPct": 94.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "bayam, chinese spinach",
    "usdaDescription": "Amaranth leaves, raw"
   },
   {
@@ -859,6 +902,7 @@
    "ediblePortionPct": 80.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "kubis",
    "usdaDescription": "Cabbage, raw"
   },
   {
@@ -882,6 +926,7 @@
      "grams": 61.0
     }
    ],
+   "searchNames": "lobak merah",
    "usdaDescription": "Carrots, raw"
   },
   {
@@ -900,6 +945,7 @@
    "ediblePortionPct": 97.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "timun",
    "usdaDescription": "Cucumber, with peel, raw"
   },
   {
@@ -916,6 +962,7 @@
    "ediblePortionPct": 95.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "kacang panjang",
    "usdaDescription": "Yardlong bean, raw"
   },
   {
@@ -939,6 +986,7 @@
      "grams": 123.0
     }
    ],
+   "searchNames": "tomato",
    "usdaDescription": "Tomatoes, red, ripe, raw, year round average"
   },
   {
@@ -962,6 +1010,7 @@
      "grams": 110.0
     }
    ],
+   "searchNames": "bawang, bawang besar",
    "usdaDescription": "Onions, raw"
   },
   {
@@ -985,6 +1034,7 @@
      "grams": 3.0
     }
    ],
+   "searchNames": "bawang putih",
    "usdaDescription": "Garlic, raw"
   },
   {
@@ -1008,6 +1058,7 @@
      "grams": 118.0
     }
    ],
+   "searchNames": "pisang",
    "usdaDescription": "Bananas, raw"
   },
   {
@@ -1031,6 +1082,7 @@
      "grams": 182.0
     }
    ],
+   "searchNames": "epal",
    "usdaDescription": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -1049,6 +1101,7 @@
    "ediblePortionPct": 62.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "betik",
    "usdaDescription": "Papayas, raw"
   },
   {
@@ -1067,6 +1120,7 @@
    "ediblePortionPct": 52.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "tembikai",
    "usdaDescription": "Watermelon, raw"
   },
   {
@@ -1090,6 +1144,7 @@
      "grams": 131.0
     }
    ],
+   "searchNames": "oren, limau",
    "usdaDescription": "Oranges, raw, all commercial varieties"
   },
   {
@@ -1113,6 +1168,7 @@
      "grams": 13.6
     }
    ],
+   "searchNames": "minyak masak, palm oil",
    "usdaDescription": "Oil, palm"
   },
   {
@@ -1136,6 +1192,7 @@
      "grams": 13.5
     }
    ],
+   "searchNames": "minyak zaitun",
    "usdaDescription": "Oil, olive, salad or cooking"
   },
   {
@@ -1159,6 +1216,7 @@
      "grams": 14.2
     }
    ],
+   "searchNames": "mentega",
    "usdaDescription": "Butter, salted"
   },
   {
@@ -1182,6 +1240,7 @@
      "grams": 32.0
     }
    ],
+   "searchNames": "mentega kacang",
    "usdaDescription": "Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)"
   },
   {
@@ -1205,6 +1264,7 @@
      "grams": 28.4
     }
    ],
+   "searchNames": "badam",
    "usdaDescription": "Nuts, almonds"
   },
   {
@@ -1228,6 +1288,7 @@
      "grams": 201.0
     }
    ],
+   "searchNames": "alpukat",
    "usdaDescription": "Avocados, raw, all commercial varieties"
   },
   {
@@ -1251,6 +1312,7 @@
      "grams": 4.2
     }
    ],
+   "searchNames": "gula",
    "usdaDescription": "Sugars, granulated"
   },
   {
@@ -1274,6 +1336,7 @@
      "grams": 21.0
     }
    ],
+   "searchNames": "madu",
    "usdaDescription": "Honey"
   },
   {
@@ -1284,43 +1347,45 @@
    "kind": "ingredient",
    "kcal100g": 365.0,
    "protein100g": 7.13,
-   "carb100g": 80.0,
+   "carb100g": 79.95,
    "fat100g": 0.66,
    "sugar100g": 0.12,
    "fibre100g": 1.3,
    "sodiumMg100g": 5.0,
    "ediblePortionPct": 100.0,
-   "cookedYieldFactor": 2.837,
+   "cookedYieldFactor": 2.838,
    "servings": [],
+   "searchNames": "nasi, beras basmati",
    "usdaDescription": "Rice, white, long-grain, regular, raw, unenriched"
   },
   {
    "id": "usda:173672",
    "source": "usda",
-   "name": "Ikan selar (scad)",
+   "name": "Scad",
    "group": "fishSeafood",
    "kind": "ingredient",
    "kcal100g": 158.0,
-   "protein100g": 20.1,
+   "protein100g": 20.07,
    "carb100g": 0.0,
    "fat100g": 7.89,
    "sugar100g": 0.0,
    "fibre100g": 0.0,
    "sodiumMg100g": 86.0,
    "ediblePortionPct": 100.0,
-   "cookedYieldFactor": 0.782,
+   "cookedYieldFactor": 0.78,
    "servings": [],
+   "searchNames": "ikan selar, selar, jack mackerel, ikan",
    "usdaDescription": "Fish, mackerel, Pacific and jack, mixed species, raw"
   },
   {
    "id": "usda:168919",
    "source": "usda",
-   "name": "Mee kuning (yellow noodles, wet)",
+   "name": "Yellow noodles (wet)",
    "group": "carbs",
    "kind": "ingredient",
    "kcal100g": 138.0,
    "protein100g": 4.54,
-   "carb100g": 25.2,
+   "carb100g": 25.16,
    "fat100g": 2.07,
    "sugar100g": 0.4,
    "fibre100g": 1.2,
@@ -1328,12 +1393,1120 @@
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
    "servings": [],
+   "searchNames": "mee kuning, mee, egg noodles",
    "usdaDescription": "Noodles, egg, cooked, enriched, with added salt"
+  },
+  {
+   "id": "usda:172390",
+   "source": "usda",
+   "name": "Chicken wings (meat and skin)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 191.0,
+   "protein100g": 17.52,
+   "carb100g": 0.0,
+   "fat100g": 12.85,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 84.0,
+   "ediblePortionPct": 57.0,
+   "cookedYieldFactor": 0.736,
+   "servings": [],
+   "searchNames": "kepak ayam, ayam",
+   "usdaDescription": "Chicken, broilers or fryers, wing, meat and skin, raw"
+  },
+  {
+   "id": "usda:172390:as-bought",
+   "source": "usda",
+   "name": "Chicken wings (as bought)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 108.87,
+   "protein100g": 9.986,
+   "carb100g": 0.0,
+   "fat100g": 7.324,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 47.88,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "kepak ayam, ayam",
+   "usdaDescription": "Chicken, broilers or fryers, wing, meat and skin, raw"
+  },
+  {
+   "id": "usda:172373",
+   "source": "usda",
+   "name": "Chicken drumsticks (meat and skin)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 161.0,
+   "protein100g": 18.08,
+   "carb100g": 0.11,
+   "fat100g": 9.2,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 106.0,
+   "ediblePortionPct": 66.0,
+   "cookedYieldFactor": 0.774,
+   "servings": [],
+   "searchNames": "paha ayam, drumstick, ayam",
+   "usdaDescription": "Chicken, broilers or fryers, drumstick, meat and skin, raw"
+  },
+  {
+   "id": "usda:172373:as-bought",
+   "source": "usda",
+   "name": "Chicken drumsticks (as bought)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 106.26,
+   "protein100g": 11.933,
+   "carb100g": 0.073,
+   "fat100g": 6.072,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 69.96,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "paha ayam, drumstick, ayam",
+   "usdaDescription": "Chicken, broilers or fryers, drumstick, meat and skin, raw"
+  },
+  {
+   "id": "usda:171116",
+   "source": "usda",
+   "name": "Minced chicken",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 143.0,
+   "protein100g": 17.44,
+   "carb100g": 0.04,
+   "fat100g": 8.1,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 60.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 0.749,
+   "servings": [],
+   "searchNames": "ayam cincang, ground chicken, ayam",
+   "usdaDescription": "Chicken, ground, raw"
+  },
+  {
+   "id": "usda:171060",
+   "source": "usda",
+   "name": "Chicken liver",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 119.0,
+   "protein100g": 16.92,
+   "carb100g": 0.73,
+   "fat100g": 4.83,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 71.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 liver",
+     "grams": 44.0
+    }
+   ],
+   "searchNames": "hati ayam, ayam",
+   "usdaDescription": "Chicken, liver, all classes, raw"
+  },
+  {
+   "id": "usda:172191",
+   "source": "usda",
+   "name": "Quail eggs",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 158.0,
+   "protein100g": 13.05,
+   "carb100g": 0.41,
+   "fat100g": 11.09,
+   "sugar100g": 0.4,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 141.0,
+   "ediblePortionPct": 85.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 quail egg",
+     "grams": 9.0
+    }
+   ],
+   "searchNames": "telur puyuh, telur",
+   "usdaDescription": "Egg, quail, whole, fresh, raw"
+  },
+  {
+   "id": "usda:172410",
+   "source": "usda",
+   "name": "Duck meat (skinless)",
+   "group": "poultryEggs",
+   "kind": "ingredient",
+   "kcal100g": 135.0,
+   "protein100g": 18.28,
+   "carb100g": 0.94,
+   "fat100g": 5.95,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 74.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 0.779,
+   "servings": [],
+   "searchNames": "itik, daging itik",
+   "usdaDescription": "Duck, domesticated, meat only, raw"
+  },
+  {
+   "id": "usda:173673",
+   "source": "usda",
+   "name": "Spanish mackerel",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 139.0,
+   "protein100g": 19.29,
+   "carb100g": 0.0,
+   "fat100g": 6.3,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 59.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 0.818,
+   "servings": [],
+   "searchNames": "ikan tenggiri, tenggiri, batang, ikan",
+   "usdaDescription": "Fish, mackerel, spanish, raw"
+  },
+  {
+   "id": "usda:173698",
+   "source": "usda",
+   "name": "Red snapper",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 100.0,
+   "protein100g": 20.51,
+   "carb100g": 0.0,
+   "fat100g": 1.34,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 64.0,
+   "ediblePortionPct": 45.0,
+   "cookedYieldFactor": 0.78,
+   "servings": [
+    {
+     "name": "1 fillet",
+     "grams": 218.0
+    }
+   ],
+   "searchNames": "ikan merah, ikan",
+   "usdaDescription": "Fish, snapper, mixed species, raw"
+  },
+  {
+   "id": "usda:175165",
+   "source": "usda",
+   "name": "Catfish",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 119.0,
+   "protein100g": 15.23,
+   "carb100g": 0.0,
+   "fat100g": 5.94,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 98.0,
+   "ediblePortionPct": 45.0,
+   "cookedYieldFactor": 0.826,
+   "servings": [],
+   "searchNames": "ikan keli, keli, ikan",
+   "usdaDescription": "Fish, catfish, channel, farmed, raw"
+  },
+  {
+   "id": "usda:174204",
+   "source": "usda",
+   "name": "Crab meat",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 87.0,
+   "protein100g": 18.06,
+   "carb100g": 0.04,
+   "fat100g": 1.08,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 293.0,
+   "ediblePortionPct": 35.0,
+   "cookedYieldFactor": 1.01,
+   "servings": [
+    {
+     "name": "1 crab (meat)",
+     "grams": 21.0
+    }
+   ],
+   "searchNames": "ketam",
+   "usdaDescription": "Crustaceans, crab, blue, raw"
+  },
+  {
+   "id": "usda:174214",
+   "source": "usda",
+   "name": "Clams (shelled)",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 86.0,
+   "protein100g": 14.67,
+   "carb100g": 3.57,
+   "fat100g": 0.96,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 601.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 0.574,
+   "servings": [],
+   "searchNames": "lala, kepah, siput",
+   "usdaDescription": "Mollusks, clam, mixed species, raw"
+  },
+  {
+   "id": "usda:174216",
+   "source": "usda",
+   "name": "Mussels (shelled)",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 86.0,
+   "protein100g": 11.9,
+   "carb100g": 3.69,
+   "fat100g": 2.24,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 286.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 0.5,
+   "servings": [],
+   "searchNames": "kupang, siput",
+   "usdaDescription": "Mollusks, mussel, blue, raw"
+  },
+  {
+   "id": "usda:172449",
+   "source": "usda",
+   "name": "Tofu, soft (silken)",
+   "group": "plantProtein",
+   "kind": "ingredient",
+   "kcal100g": 61.0,
+   "protein100g": 7.17,
+   "carb100g": 1.18,
+   "fat100g": 3.69,
+   "sugar100g": 0.7,
+   "fibre100g": 0.2,
+   "sodiumMg100g": 8.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1/4 block",
+     "grams": 116.0
+    }
+   ],
+   "searchNames": "tauhu lembut, tauhu, beancurd",
+   "usdaDescription": "Tofu, soft, prepared with calcium sulfate and magnesium chloride (nigari)"
+  },
+  {
+   "id": "usda:172451",
+   "source": "usda",
+   "name": "Tofu puffs (fried tofu)",
+   "group": "plantProtein",
+   "kind": "ingredient",
+   "kcal100g": 270.0,
+   "protein100g": 18.82,
+   "carb100g": 8.86,
+   "fat100g": 20.18,
+   "sugar100g": 2.72,
+   "fibre100g": 3.9,
+   "sodiumMg100g": 16.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 piece",
+     "grams": 13.0
+    }
+   ],
+   "searchNames": "tau pok, taupok, tauhu goreng, tauhu, beancurd",
+   "usdaDescription": "Tofu, fried"
+  },
+  {
+   "id": "usda:172446",
+   "source": "usda",
+   "name": "Soy milk (original)",
+   "group": "plantProtein",
+   "kind": "packaged",
+   "kcal100g": 54.0,
+   "protein100g": 3.27,
+   "carb100g": 6.28,
+   "fat100g": 1.75,
+   "sugar100g": 3.99,
+   "fibre100g": 0.6,
+   "sodiumMg100g": 51.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 cup",
+     "grams": 243.0
+    }
+   ],
+   "searchNames": "susu soya, soya",
+   "usdaDescription": "Soymilk, original and vanilla, unfortified"
+  },
+  {
+   "id": "usda:174256",
+   "source": "usda",
+   "name": "Mung beans",
+   "group": "plantProtein",
+   "kind": "ingredient",
+   "kcal100g": 347.0,
+   "protein100g": 23.86,
+   "carb100g": 62.62,
+   "fat100g": 1.15,
+   "sugar100g": 6.6,
+   "fibre100g": 16.3,
+   "sodiumMg100g": 15.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 3.27,
+   "servings": [],
+   "searchNames": "kacang hijau, green beans",
+   "usdaDescription": "Mung beans, mature seeds, raw"
+  },
+  {
+   "id": "usda:173744",
+   "source": "usda",
+   "name": "Red kidney beans",
+   "group": "plantProtein",
+   "kind": "ingredient",
+   "kcal100g": 337.0,
+   "protein100g": 22.53,
+   "carb100g": 61.29,
+   "fat100g": 1.06,
+   "sugar100g": 2.1,
+   "fibre100g": 15.2,
+   "sodiumMg100g": 12.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 2.688,
+   "servings": [],
+   "searchNames": "kacang merah",
+   "usdaDescription": "Beans, kidney, red, mature seeds, raw"
+  },
+  {
+   "id": "usda:168410",
+   "source": "usda",
+   "name": "Edamame",
+   "group": "plantProtein",
+   "kind": "ingredient",
+   "kcal100g": 109.0,
+   "protein100g": 11.22,
+   "carb100g": 7.61,
+   "fat100g": 4.73,
+   "sugar100g": 2.48,
+   "fibre100g": 4.8,
+   "sodiumMg100g": 6.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "kacang soya muda, soybeans",
+   "usdaDescription": "Edamame, frozen, unprepared"
+  },
+  {
+   "id": "usda:168883",
+   "source": "usda",
+   "name": "Glutinous rice",
+   "group": "carbs",
+   "kind": "ingredient",
+   "kcal100g": 370.0,
+   "protein100g": 6.81,
+   "carb100g": 81.68,
+   "fat100g": 0.55,
+   "fibre100g": 2.8,
+   "sodiumMg100g": 7.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 3.873,
+   "servings": [],
+   "searchNames": "beras pulut, pulut, sticky rice, nasi",
+   "usdaDescription": "Rice, white, glutinous, unenriched, uncooked"
+  },
+  {
+   "id": "usda:171177",
+   "source": "usda",
+   "name": "Instant noodles (dry block)",
+   "group": "carbs",
+   "kind": "packaged",
+   "kcal100g": 440.0,
+   "protein100g": 10.17,
+   "carb100g": 60.26,
+   "fat100g": 17.59,
+   "sugar100g": 1.98,
+   "fibre100g": 2.9,
+   "sodiumMg100g": 1855.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "mee segera, maggi, ramen, mee",
+   "usdaDescription": "Soup, ramen noodle, any flavor, dry"
+  },
+  {
+   "id": "usda:173242",
+   "source": "usda",
+   "name": "Flour tortilla (wrap)",
+   "group": "carbs",
+   "kind": "packaged",
+   "kcal100g": 325.0,
+   "protein100g": 8.7,
+   "carb100g": 55.6,
+   "fat100g": 7.1,
+   "fibre100g": 3.3,
+   "sodiumMg100g": 478.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 large wrap",
+     "grams": 72.0
+    }
+   ],
+   "searchNames": "wrap, roti",
+   "usdaDescription": "Tortillas, ready-to-bake or -fry, flour, without added calcium"
+  },
+  {
+   "id": "usda:169985",
+   "source": "usda",
+   "name": "Cassava (tapioca)",
+   "group": "carbs",
+   "kind": "ingredient",
+   "kcal100g": 160.0,
+   "protein100g": 1.36,
+   "carb100g": 38.06,
+   "fat100g": 0.28,
+   "sugar100g": 1.7,
+   "fibre100g": 1.8,
+   "sodiumMg100g": 14.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "ubi kayu, tapioca",
+   "usdaDescription": "Cassava, raw"
+  },
+  {
+   "id": "usda:169308",
+   "source": "usda",
+   "name": "Taro (yam)",
+   "group": "carbs",
+   "kind": "ingredient",
+   "kcal100g": 112.0,
+   "protein100g": 1.5,
+   "carb100g": 26.46,
+   "fat100g": 0.2,
+   "sugar100g": 0.4,
+   "fibre100g": 4.1,
+   "sodiumMg100g": 11.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": 0.765,
+   "servings": [],
+   "searchNames": "keladi, yam",
+   "usdaDescription": "Taro, raw"
+  },
+  {
+   "id": "usda:168462",
+   "source": "usda",
+   "name": "Spinach",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 23.0,
+   "protein100g": 2.86,
+   "carb100g": 3.63,
+   "fat100g": 0.39,
+   "sugar100g": 0.42,
+   "fibre100g": 2.2,
+   "sodiumMg100g": 79.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "bayam, spinach",
+   "usdaDescription": "Spinach, raw"
+  },
+  {
+   "id": "usda:169404",
+   "source": "usda",
+   "name": "Chinese broccoli",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 26.0,
+   "protein100g": 1.2,
+   "carb100g": 4.67,
+   "fat100g": 0.76,
+   "sugar100g": 0.88,
+   "fibre100g": 2.6,
+   "sodiumMg100g": 7.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "kailan, kai lan, gai lan",
+   "usdaDescription": "Broccoli, chinese, raw"
+  },
+  {
+   "id": "usda:169957",
+   "source": "usda",
+   "name": "Bean sprouts",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 30.0,
+   "protein100g": 3.04,
+   "carb100g": 5.94,
+   "fat100g": 0.18,
+   "sugar100g": 4.13,
+   "fibre100g": 1.8,
+   "sodiumMg100g": 6.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "taugeh, tauge, taugey",
+   "usdaDescription": "Mung beans, mature seeds, sprouted, raw"
+  },
+  {
+   "id": "usda:169260",
+   "source": "usda",
+   "name": "Okra (lady's fingers)",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 33.0,
+   "protein100g": 1.93,
+   "carb100g": 7.45,
+   "fat100g": 0.19,
+   "sugar100g": 1.48,
+   "fibre100g": 3.2,
+   "sodiumMg100g": 7.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "bendi, kacang bendi",
+   "usdaDescription": "Okra, raw"
+  },
+  {
+   "id": "usda:169228",
+   "source": "usda",
+   "name": "Eggplant (brinjal)",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 25.0,
+   "protein100g": 0.98,
+   "carb100g": 5.88,
+   "fat100g": 0.18,
+   "sugar100g": 3.53,
+   "fibre100g": 3.0,
+   "sodiumMg100g": 2.0,
+   "ediblePortionPct": 90.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "terung, brinjal",
+   "usdaDescription": "Eggplant, raw"
+  },
+  {
+   "id": "usda:168393",
+   "source": "usda",
+   "name": "Bitter gourd",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 17.0,
+   "protein100g": 1.0,
+   "carb100g": 3.7,
+   "fat100g": 0.17,
+   "fibre100g": 2.8,
+   "sodiumMg100g": 5.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "peria, bitter melon",
+   "usdaDescription": "Balsam-pear (bitter gourd), pods, raw"
+  },
+  {
+   "id": "usda:169251",
+   "source": "usda",
+   "name": "Button mushrooms",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 22.0,
+   "protein100g": 3.09,
+   "carb100g": 3.26,
+   "fat100g": 0.34,
+   "sugar100g": 1.98,
+   "fibre100g": 1.0,
+   "sodiumMg100g": 5.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "cendawan, mushroom",
+   "usdaDescription": "Mushrooms, white, raw"
+  },
+  {
+   "id": "usda:169242",
+   "source": "usda",
+   "name": "Shiitake mushrooms",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 34.0,
+   "protein100g": 2.24,
+   "carb100g": 6.79,
+   "fat100g": 0.49,
+   "sugar100g": 2.38,
+   "fibre100g": 2.5,
+   "sodiumMg100g": 9.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 mushroom",
+     "grams": 19.0
+    }
+   ],
+   "searchNames": "cendawan shiitake, cendawan, mushroom",
+   "usdaDescription": "Mushrooms, shiitake, raw"
+  },
+  {
+   "id": "usda:169249",
+   "source": "usda",
+   "name": "Lettuce",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 15.0,
+   "protein100g": 1.36,
+   "carb100g": 2.87,
+   "fat100g": 0.15,
+   "sugar100g": 0.78,
+   "fibre100g": 1.3,
+   "sodiumMg100g": 28.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "salad, daun salad",
+   "usdaDescription": "Lettuce, green leaf, raw"
+  },
+  {
+   "id": "usda:169986",
+   "source": "usda",
+   "name": "Cauliflower",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 25.0,
+   "protein100g": 1.92,
+   "carb100g": 4.97,
+   "fat100g": 0.28,
+   "sugar100g": 1.91,
+   "fibre100g": 2.0,
+   "sodiumMg100g": 30.0,
+   "ediblePortionPct": 40.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "kubis bunga",
+   "usdaDescription": "Cauliflower, raw"
+  },
+  {
+   "id": "usda:168448",
+   "source": "usda",
+   "name": "Pumpkin",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 26.0,
+   "protein100g": 1.0,
+   "carb100g": 6.5,
+   "fat100g": 0.1,
+   "sugar100g": 2.76,
+   "fibre100g": 0.5,
+   "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "labu",
+   "usdaDescription": "Pumpkin, raw"
+  },
+  {
+   "id": "usda:169961",
+   "source": "usda",
+   "name": "French beans",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 31.0,
+   "protein100g": 1.83,
+   "carb100g": 6.97,
+   "fat100g": 0.22,
+   "sugar100g": 3.26,
+   "fibre100g": 2.7,
+   "sodiumMg100g": 6.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "kacang buncis, buncis, green beans",
+   "usdaDescription": "Beans, snap, green, raw"
+  },
+  {
+   "id": "usda:170419",
+   "source": "usda",
+   "name": "Green peas",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 81.0,
+   "protein100g": 5.42,
+   "carb100g": 14.45,
+   "fat100g": 0.4,
+   "sugar100g": 5.67,
+   "fibre100g": 5.7,
+   "sodiumMg100g": 5.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "kacang pea, peas",
+   "usdaDescription": "Peas, green, raw"
+  },
+  {
+   "id": "usda:170106",
+   "source": "usda",
+   "name": "Red chilli",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 40.0,
+   "protein100g": 1.87,
+   "carb100g": 8.81,
+   "fat100g": 0.44,
+   "sugar100g": 5.3,
+   "fibre100g": 1.5,
+   "sodiumMg100g": 9.0,
+   "ediblePortionPct": 95.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 chilli",
+     "grams": 45.0
+    }
+   ],
+   "searchNames": "cili, cili merah, chili",
+   "usdaDescription": "Peppers, hot chili, red, raw"
+  },
+  {
+   "id": "usda:169231",
+   "source": "usda",
+   "name": "Ginger",
+   "group": "vegetables",
+   "kind": "ingredient",
+   "kcal100g": 80.0,
+   "protein100g": 1.82,
+   "carb100g": 17.77,
+   "fat100g": 0.75,
+   "sugar100g": 1.7,
+   "fibre100g": 2.0,
+   "sodiumMg100g": 13.0,
+   "ediblePortionPct": 94.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "halia",
+   "usdaDescription": "Ginger root, raw"
+  },
+  {
+   "id": "usda:169910",
+   "source": "usda",
+   "name": "Mango",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 60.0,
+   "protein100g": 0.82,
+   "carb100g": 14.98,
+   "fat100g": 0.38,
+   "sugar100g": 13.66,
+   "fibre100g": 1.6,
+   "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "mangga",
+   "usdaDescription": "Mangos, raw"
+  },
+  {
+   "id": "usda:169124",
+   "source": "usda",
+   "name": "Pineapple",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 50.0,
+   "protein100g": 0.54,
+   "carb100g": 13.12,
+   "fat100g": 0.12,
+   "sugar100g": 9.85,
+   "fibre100g": 1.4,
+   "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "nanas, nenas",
+   "usdaDescription": "Pineapple, raw, all varieties"
+  },
+  {
+   "id": "usda:173044",
+   "source": "usda",
+   "name": "Guava",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 68.0,
+   "protein100g": 2.55,
+   "carb100g": 14.32,
+   "fat100g": 0.95,
+   "sugar100g": 8.92,
+   "fibre100g": 5.4,
+   "sodiumMg100g": 2.0,
+   "ediblePortionPct": 98.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "jambu batu, jambu",
+   "usdaDescription": "Guavas, common, raw"
+  },
+  {
+   "id": "usda:174683",
+   "source": "usda",
+   "name": "Grapes",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 69.0,
+   "protein100g": 0.72,
+   "carb100g": 18.1,
+   "fat100g": 0.16,
+   "sugar100g": 15.48,
+   "fibre100g": 0.9,
+   "sodiumMg100g": 2.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "10 grapes",
+     "grams": 49.0
+    }
+   ],
+   "searchNames": "anggur",
+   "usdaDescription": "Grapes, red or green (European type, such as Thompson seedless), raw"
+  },
+  {
+   "id": "usda:169118",
+   "source": "usda",
+   "name": "Pear",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 57.0,
+   "protein100g": 0.36,
+   "carb100g": 15.23,
+   "fat100g": 0.14,
+   "sugar100g": 9.75,
+   "fibre100g": 3.1,
+   "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 medium pear",
+     "grams": 178.0
+    }
+   ],
+   "searchNames": "pir",
+   "usdaDescription": "Pears, raw"
+  },
+  {
+   "id": "usda:168191",
+   "source": "usda",
+   "name": "Dates",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 277.0,
+   "protein100g": 1.81,
+   "carb100g": 74.97,
+   "fat100g": 0.15,
+   "sugar100g": 66.47,
+   "fibre100g": 6.7,
+   "sodiumMg100g": 1.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 date",
+     "grams": 24.0
+    }
+   ],
+   "searchNames": "kurma",
+   "usdaDescription": "Dates, medjool"
+  },
+  {
+   "id": "usda:174687",
+   "source": "usda",
+   "name": "Jackfruit",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 95.0,
+   "protein100g": 1.72,
+   "carb100g": 23.25,
+   "fat100g": 0.64,
+   "sugar100g": 19.08,
+   "fibre100g": 1.5,
+   "sodiumMg100g": 2.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "nangka",
+   "usdaDescription": "Jackfruit, raw"
+  },
+  {
+   "id": "usda:170172",
+   "source": "usda",
+   "name": "Coconut milk",
+   "group": "fatsExtras",
+   "kind": "ingredient",
+   "kcal100g": 230.0,
+   "protein100g": 2.29,
+   "carb100g": 5.54,
+   "fat100g": 23.84,
+   "sugar100g": 3.34,
+   "fibre100g": 2.2,
+   "sodiumMg100g": 15.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 tbsp",
+     "grams": 15.0
+    }
+   ],
+   "searchNames": "santan",
+   "usdaDescription": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)"
+  },
+  {
+   "id": "usda:171412",
+   "source": "usda",
+   "name": "Coconut oil",
+   "group": "fatsExtras",
+   "kind": "ingredient",
+   "kcal100g": 892.0,
+   "protein100g": 0.0,
+   "carb100g": 0.0,
+   "fat100g": 99.06,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 0.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 tbsp",
+     "grams": 13.6
+    }
+   ],
+   "searchNames": "minyak kelapa",
+   "usdaDescription": "Oil, coconut"
+  },
+  {
+   "id": "usda:171275",
+   "source": "usda",
+   "name": "Sweetened condensed milk",
+   "group": "dairy",
+   "kind": "packaged",
+   "kcal100g": 321.0,
+   "protein100g": 7.91,
+   "carb100g": 54.4,
+   "fat100g": 8.7,
+   "sugar100g": 54.4,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 127.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "susu pekat manis, susu pekat",
+   "usdaDescription": "Milk, canned, condensed, sweetened"
+  },
+  {
+   "id": "usda:171276",
+   "source": "usda",
+   "name": "Evaporated milk",
+   "group": "dairy",
+   "kind": "packaged",
+   "kcal100g": 134.0,
+   "protein100g": 6.81,
+   "carb100g": 10.04,
+   "fat100g": 7.56,
+   "sugar100g": 10.04,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 106.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "susu sejat, susu cair",
+   "usdaDescription": "Milk, canned, evaporated, with added vitamin D and without added vitamin A"
+  },
+  {
+   "id": "usda:171284",
+   "source": "usda",
+   "name": "Yogurt, plain (full fat)",
+   "group": "dairy",
+   "kind": "packaged",
+   "kcal100g": 61.0,
+   "protein100g": 3.47,
+   "carb100g": 4.66,
+   "fat100g": 3.25,
+   "sugar100g": 4.66,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 46.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 cup",
+     "grams": 245.0
+    }
+   ],
+   "searchNames": "yoghurt, dadih",
+   "usdaDescription": "Yogurt, plain, whole milk"
+  },
+  {
+   "id": "usda:173414",
+   "source": "usda",
+   "name": "Cheddar cheese",
+   "group": "dairy",
+   "kind": "packaged",
+   "kcal100g": 403.0,
+   "protein100g": 22.87,
+   "carb100g": 3.37,
+   "fat100g": 33.31,
+   "sugar100g": 0.48,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 653.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [
+    {
+     "name": "1 slice",
+     "grams": 28.0
+    }
+   ],
+   "searchNames": "keju",
+   "usdaDescription": "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"
+  },
+  {
+   "id": "usda:170845",
+   "source": "usda",
+   "name": "Mozzarella cheese",
+   "group": "dairy",
+   "kind": "packaged",
+   "kcal100g": 299.0,
+   "protein100g": 22.17,
+   "carb100g": 2.4,
+   "fat100g": 22.14,
+   "sugar100g": 0.0,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 486.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "keju",
+   "usdaDescription": "Cheese, mozzarella, whole milk"
   },
   {
    "id": "sgfoodid:F03010023",
    "source": "sgFoodId",
-   "name": "Ikan kembung (Indian mackerel)",
+   "name": "Indian mackerel",
    "group": "fishSeafood",
    "kind": "ingredient",
    "kcal100g": 120.0,
@@ -1343,12 +2516,13 @@
    "fibre100g": 0.0,
    "ediblePortionPct": 50.0,
    "cookedYieldFactor": null,
-   "servings": []
+   "servings": [],
+   "searchNames": "ikan kembung, kembung, ikan"
   },
   {
    "id": "sgfoodid:F03010001",
    "source": "sgFoodId",
-   "name": "Ikan bilis, dried",
+   "name": "Anchovies, dried",
    "group": "fishSeafood",
    "kind": "ingredient",
    "kcal100g": 303.0,
@@ -1360,7 +2534,114 @@
    "sodiumMg100g": 2219.0,
    "ediblePortionPct": 100.0,
    "cookedYieldFactor": null,
-   "servings": []
+   "servings": [],
+   "searchNames": "ikan bilis, bilis, ikan"
+  },
+  {
+   "id": "sgfoodid:F03010030",
+   "source": "sgFoodId",
+   "name": "Silver pomfret",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 139.0,
+   "protein100g": 19.38,
+   "carb100g": 0.0,
+   "fat100g": 6.8,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 166.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "ikan bawal putih, bawal putih, bawal, ikan"
+  },
+  {
+   "id": "sgfoodid:F03010009",
+   "source": "sgFoodId",
+   "name": "Black pomfret",
+   "group": "fishSeafood",
+   "kind": "ingredient",
+   "kcal100g": 116.0,
+   "protein100g": 20.63,
+   "carb100g": 0.27,
+   "fat100g": 3.6,
+   "fibre100g": 0.0,
+   "sodiumMg100g": 131.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "ikan bawal hitam, bawal hitam, bawal, ikan"
+  },
+  {
+   "id": "sgfoodid:F03040010",
+   "source": "sgFoodId",
+   "name": "Fish balls",
+   "group": "fishSeafood",
+   "kind": "packaged",
+   "kcal100g": 75.0,
+   "protein100g": 10.3,
+   "carb100g": 5.38,
+   "fat100g": 1.4,
+   "sugar100g": 1.7,
+   "fibre100g": 0.2,
+   "sodiumMg100g": 644.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "bebola ikan, fishball, fish ball, ikan"
+  },
+  {
+   "id": "sgfoodid:F04010011",
+   "source": "sgFoodId",
+   "name": "Durian",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 165.0,
+   "protein100g": 2.5,
+   "carb100g": 29.6,
+   "fat100g": 4.1,
+   "sugar100g": 21.1,
+   "fibre100g": 3.2,
+   "sodiumMg100g": 3.0,
+   "ediblePortionPct": 100.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "durian"
+  },
+  {
+   "id": "sgfoodid:F04010036",
+   "source": "sgFoodId",
+   "name": "Rambutan",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 59.0,
+   "protein100g": 0.7,
+   "carb100g": 13.9,
+   "fat100g": 0.1,
+   "sugar100g": 13.9,
+   "fibre100g": 0.5,
+   "sodiumMg100g": 5.0,
+   "ediblePortionPct": 48.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "rambutan"
+  },
+  {
+   "id": "sgfoodid:F04010010",
+   "source": "sgFoodId",
+   "name": "Dragon fruit",
+   "group": "fruit",
+   "kind": "ingredient",
+   "kcal100g": 49.0,
+   "protein100g": 1.3,
+   "carb100g": 10.6,
+   "fat100g": 0.1,
+   "sugar100g": 6.6,
+   "fibre100g": 2.7,
+   "sodiumMg100g": 12.0,
+   "ediblePortionPct": 72.0,
+   "cookedYieldFactor": null,
+   "servings": [],
+   "searchNames": "buah naga, pitaya"
   }
  ],
  "priceMap": [
@@ -1603,6 +2884,150 @@
    "itemCode": 1589,
    "gramsPerUnit": 1000.0,
    "confidence": 0.9
+  },
+  {
+   "foodId": "usda:172390",
+   "itemCode": 1804,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:172390:as-bought",
+   "itemCode": 1804,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:172373",
+   "itemCode": 1550,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:172373:as-bought",
+   "itemCode": 1550,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:172191",
+   "itemCode": 124,
+   "gramsPerUnit": 159.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:173698",
+   "itemCode": 60,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.7
+  },
+  {
+   "foodId": "usda:175165",
+   "itemCode": 88,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:174204",
+   "itemCode": 847,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:174256",
+   "itemCode": 152,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:173744",
+   "itemCode": 1943,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:168883",
+   "itemCode": 1492,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:171177",
+   "itemCode": 1977,
+   "gramsPerUnit": 375.0,
+   "confidence": 0.7
+  },
+  {
+   "foodId": "usda:169404",
+   "itemCode": 1560,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.8
+  },
+  {
+   "foodId": "usda:169957",
+   "itemCode": 1561,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169260",
+   "itemCode": 96,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169228",
+   "itemCode": 112,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169961",
+   "itemCode": 97,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169986",
+   "itemCode": 1481,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170106",
+   "itemCode": 93,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:169231",
+   "itemCode": 95,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:173044",
+   "itemCode": 38,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "sgfoodid:F04010010",
+   "itemCode": 22,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.9
+  },
+  {
+   "foodId": "usda:170172",
+   "itemCode": 103,
+   "gramsPerUnit": 1000.0,
+   "confidence": 0.7
+  },
+  {
+   "foodId": "usda:171276",
+   "itemCode": 320,
+   "gramsPerUnit": 390.0,
+   "confidence": 0.8
   }
  ],
  "pcItems": [
@@ -1649,11 +3074,74 @@
    "itemCategory": "BUAH-BUAHAN"
   },
   {
+   "itemCode": 22,
+   "item": "DRAGON FRUIT MERAH",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BUAH-BUAHAN"
+  },
+  {
+   "itemCode": 38,
+   "item": "JAMBU BATU BERBIJI",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BUAH-BUAHAN"
+  },
+  {
+   "itemCode": 60,
+   "item": "IKAN MERAH (b\t% 1 KILOGRAM SEEKOR)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BAHAN LAUT"
+  },
+  {
+   "itemCode": 88,
+   "item": "IKAN KELI (ANTARA 2 HINGGA 5 EKOR SEKILOGRAM)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "IKAN DARAT"
+  },
+  {
+   "itemCode": 93,
+   "item": "CILI MERAH - KULAI",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 95,
+   "item": "HALIA BASAH (TUA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 96,
+   "item": "KACANG BENDI",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 97,
+   "item": "KACANG BUNCIS",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
    "itemCode": 98,
    "item": "KACANG PANJANG",
    "unit": "1kg",
    "itemGroup": "BARANGAN SEGAR",
    "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 103,
+   "item": "SANTAN KELAPA SEGAR (BIASA)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "KELAPA"
   },
   {
    "itemCode": 104,
@@ -1665,6 +3153,13 @@
   {
    "itemCode": 109,
    "item": "LOBAK MERAH",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 112,
+   "item": "TERUNG PANJANG",
    "unit": "1kg",
    "itemGroup": "BARANGAN SEGAR",
    "itemCategory": "SAYUR-SAYURAN"
@@ -1684,6 +3179,13 @@
    "itemCategory": "SAYUR-SAYURAN"
   },
   {
+   "itemCode": 124,
+   "item": "TELUR PUYUH",
+   "unit": "15 Biji",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "TELUR"
+  },
+  {
    "itemCode": 129,
    "item": "BAWANG BESAR KUNING/HOLLAND",
    "unit": "1kg",
@@ -1691,11 +3193,25 @@
    "itemCategory": "BAWANG"
   },
   {
+   "itemCode": 152,
+   "item": "KACANG HIJAU (IMPORT)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN KERING",
+   "itemCategory": "KACANG"
+  },
+  {
    "itemCode": 191,
    "item": "SARDIN CAP AYAM (SOS TOMATO)",
    "unit": "425 g",
    "itemGroup": "BARANGAN BERBUNGKUS",
    "itemCategory": "IKAN DALAM TIN"
+  },
+  {
+   "itemCode": 320,
+   "item": "SUSU SEJAT PENUH KRIM CAP IDEAL",
+   "unit": "390g",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "KRIMER DAN SUSU TEPUNG"
   },
   {
    "itemCode": 368,
@@ -1707,6 +3223,13 @@
   {
    "itemCode": 845,
    "item": "SOTONG (ANTARA 11 HINGGA17 EKOR SEKILOGRAM)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "BAHAN LAUT"
+  },
+  {
+   "itemCode": 847,
+   "item": "KETAM RENJONG/BUNGA (ANTARA 5 HINGGA 8 EKOR SEKILOGRAM)",
    "unit": "1kg",
    "itemGroup": "BARANGAN SEGAR",
    "itemCategory": "BAHAN LAUT"
@@ -1754,6 +3277,27 @@
    "itemCategory": "SAYUR-SAYURAN"
   },
   {
+   "itemCode": 1481,
+   "item": "KUBIS BUNGA (CAULIFLOWER)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 1492,
+   "item": "BERAS PULUT THAILAND (BIASA) PELBAGAI JENAMA",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "BERAS"
+  },
+  {
+   "itemCode": 1550,
+   "item": "PAHA AYAM (CHICKEN DRUMSTICK)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "AYAM"
+  },
+  {
    "itemCode": 1551,
    "item": "DADA AYAM (CHICKEN KEEL)",
    "unit": "1kg",
@@ -1789,6 +3333,20 @@
    "itemCategory": "SAYUR-SAYURAN"
   },
   {
+   "itemCode": 1560,
+   "item": "KAILAN",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
+   "itemCode": 1561,
+   "item": "TAUGE KACANG HIJAU",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "SAYUR-SAYURAN"
+  },
+  {
    "itemCode": 1564,
    "item": "BAWANG PUTIH IMPORT (CHINA)",
    "unit": "1kg",
@@ -1817,6 +3375,13 @@
    "itemCategory": "MENTEGA"
   },
   {
+   "itemCode": 1804,
+   "item": "KEPAK AYAM (CHICKEN WING) (1KG)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN SEGAR",
+   "itemCategory": "AYAM"
+  },
+  {
    "itemCode": 1921,
    "item": "IKAN TILAPIA MERAH (ANTARA 2 HINGGA 5 EKOR SEKILOGRAM)",
    "unit": "1kg",
@@ -1824,11 +3389,25 @@
    "itemCategory": "IKAN DARAT"
   },
   {
+   "itemCode": 1943,
+   "item": "KACANG MERAH (IMPORT)",
+   "unit": "1kg",
+   "itemGroup": "BARANGAN KERING",
+   "itemCategory": "KACANG"
+  },
+  {
    "itemCode": 1964,
    "item": "QUAKER OATS INSTANT OATMEALS",
    "unit": "1kg",
    "itemGroup": "MINUMAN",
    "itemCategory": "BAHAN-BAHAN MINUMAN"
+  },
+  {
+   "itemCode": 1977,
+   "item": "CINTAN MI SEGERA PERISA AYAM",
+   "unit": "5 X 75g",
+   "itemGroup": "BARANGAN BERBUNGKUS",
+   "itemCategory": "MI SEGERA"
   },
   {
    "itemCode": 2086,

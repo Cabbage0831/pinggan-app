@@ -59,6 +59,10 @@ class Foods extends Table with SyncColumns {
   BoolColumn get macrosEstimated =>
       boolean().withDefault(const Constant(false))();
 
+  /// Other names search also matches, comma-separated, e.g. "chicken fillet,
+  /// isi ayam" for chicken breast. Set for bundled foods. Added in schema 4.
+  TextColumn get searchNames => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

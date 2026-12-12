@@ -40,3 +40,10 @@ Future<Map<int, ShopLocation>> loadShopLocations({AssetBundle? bundle}) async =>
         ),
       ) as Map<String, dynamic>,
     );
+
+Future<Map<int, ShopLocation>>? _cached;
+
+/// [loadShopLocations], read once per run. Empty when the asset can't be
+/// read (e.g. in tests without Flutter's asset bundle).
+Future<Map<int, ShopLocation>> cachedShopLocations() => _cached ??=
+    loadShopLocations().catchError((Object _) => <int, ShopLocation>{});

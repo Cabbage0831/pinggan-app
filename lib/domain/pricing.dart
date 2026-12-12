@@ -4,6 +4,10 @@ import '../data/queries.dart';
 /// A favourite shop's price is used only while it is this fresh (FR-COST-3).
 const premiseMaxAgeDays = 7;
 
+/// How many shops near the favourite one are tried, nearest first, for an
+/// item the favourite shop doesn't sell (item 13).
+const nearbyShopCount = 25;
+
 /// National medians are stored under this area key.
 const nationalAreaKey = 'MY';
 
@@ -59,6 +63,7 @@ class PriceBook {
     this.district,
     this.premiseCode,
     this.premiseName,
+    this.nearbyShops = const [],
     this.overrides = const {},
     this.maps = const {},
     this.snapshots = const {},
@@ -73,6 +78,10 @@ class PriceBook {
   final String? district;
   final int? premiseCode;
   final String? premiseName;
+
+  /// PriceCatcher shops near the favourite shop, nearest first, not counting
+  /// it (item 13).
+  final List<({int code, String name})> nearbyShops;
 
   /// The user's standing prices, by food ID (FR-COST-8).
   final Map<String, PriceOverride> overrides;
@@ -89,7 +98,9 @@ class PriceBook {
   bool get hasMedians => snapshots.isNotEmpty;
 
   /// The first price that exists, in FR-COST-3 order, or null when the user
-  /// must be asked (FR-COST-7).
+  /// must be asked (FR-COST-7): the user's own price, their shop's, the
+  /// nearest shop's that has it (item 13), then district, state and
+  /// national medians.
   PriceQuote? quoteFor(Food food) {
     final own = overrides[food.id];
     if (own != null) {
@@ -104,12 +115,18 @@ class PriceBook {
     final map = maps[food.id];
     if (map == null) return null;
 
-    PriceQuote? from(SnapshotLevel level, String? key, String? area) {
+    PriceQuote? from(
+      SnapshotLevel level,
+      String? key,
+      String? area, {
+      bool nearby = false,
+    }) {
       if (key == null) return null;
       final s = snapshots[(map.itemCode, level, key)];
       if (s == null) return null;
       return PriceQuote(
         level: switch (level) {
+          SnapshotLevel.premise when nearby => PriceLevel.nearbyShop,
           SnapshotLevel.premise => PriceLevel.premise,
           SnapshotLevel.district => PriceLevel.district,
           SnapshotLevel.state => PriceLevel.state,
@@ -130,6 +147,16 @@ class PriceBook {
       premiseName,
     );
     if (shop != null && _ageDays(shop.date) < premiseMaxAgeDays) return shop;
+    // Not sold there (or not lately): the nearest shop that sells it.
+    for (final near in nearbyShops) {
+      final q = from(
+        SnapshotLevel.premise,
+        '${near.code}',
+        near.name,
+        nearby: true,
+      );
+      if (q != null && _ageDays(q.date) < premiseMaxAgeDays) return q;
+    }
     return from(SnapshotLevel.district, district, district) ??
         from(SnapshotLevel.state, state, state) ??
         from(SnapshotLevel.national, nationalAreaKey, null);

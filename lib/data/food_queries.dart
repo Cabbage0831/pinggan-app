@@ -17,7 +17,8 @@ class SavedMealWithItems {
 }
 
 extension FoodQueries on AppDatabase {
-  /// Foods matching [query] by name or brand; the user's own foods first
+  /// Foods matching [query] by name, brand or other names (e.g. "isi
+  /// ayam"); the user's own foods first
   /// (FR-LOG-1, FR-LOG-11). An empty query lists everything in the filter.
   Future<List<Food>> searchFoods(
     String query, {
@@ -40,7 +41,9 @@ extension FoodQueries on AppDatabase {
     final select = this.select(foods)
       ..where((f) {
         var w = f.deleted.equals(false);
-        if (q.isNotEmpty) w &= has(f.name) | has(f.brand);
+        if (q.isNotEmpty) {
+          w &= has(f.name) | has(f.brand) | has(f.searchNames);
+        }
         if (filter == FoodFilter.myFoods) w &= own;
         return w;
       })
@@ -74,9 +77,7 @@ extension FoodQueries on AppDatabase {
     final q = query.trim().toLowerCase();
     return [
       for (final id in ids)
-        if (byId[id] case final f?
-            when q.isEmpty || f.name.toLowerCase().contains(q))
-          f,
+        if (byId[id] case final f? when q.isEmpty || matchesFood(f, q)) f,
     ].take(limit).toList();
   }
 
@@ -476,3 +477,10 @@ extension FoodQueries on AppDatabase {
     if (paid != null) await setMealPrice(day, slot, paid.priceRm + priceRm);
   });
 }
+
+/// Whether [food] matches the lower-case search [q] by name, brand or other
+/// names, as [FoodQueries.searchFoods] does.
+bool matchesFood(Food food, String q) =>
+    food.name.toLowerCase().contains(q) ||
+    (food.brand?.toLowerCase().contains(q) ?? false) ||
+    (food.searchNames?.toLowerCase().contains(q) ?? false);
