@@ -184,24 +184,41 @@ class _ScanningDialogState extends State<_ScanningDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    content: const Row(
-      spacing: 16,
-      children: [
-        CircularProgressIndicator(),
-        Expanded(child: Text('Looking at your meal…')),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () {
-          _done = true;
-          Navigator.of(context).pop();
-        },
-        child: const Text('Cancel'),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AlertDialog(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          const SizedBox.square(
+            dimension: 44,
+            child: CircularProgressIndicator(strokeWidth: 4),
+          ),
+          Text(
+            'Looking at your meal…',
+            textAlign: TextAlign.center,
+            style: text.titleMedium,
+          ),
+          Text(
+            'This can take up to a minute.',
+            textAlign: TextAlign.center,
+            style: text.bodySmall,
+          ),
+        ],
       ),
-    ],
-  );
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        TextButton(
+          onPressed: () {
+            _done = true;
+            Navigator.of(context).pop();
+          },
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
 }
 
 enum _Where { ateOut, home }

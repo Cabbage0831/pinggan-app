@@ -75,7 +75,8 @@ class WorkerMealScanner implements MealScanner {
     required this.client,
     required this.url,
     required this.token,
-    this.timeout = const Duration(seconds: 30),
+    // A photo can take a while: up to two models in turn at the Worker.
+    this.timeout = const Duration(seconds: 60),
   });
 
   final http.Client client;
@@ -201,7 +202,11 @@ Map<String, Object> geminiMealRequest(
       },
     ],
     'generationConfig': {
-      'temperature': 0.2,
+      // Little thinking: much faster on a photo, and a portion guess gains
+      // little from long reasoning. Gemini 3.x defaults to medium, which
+      // made scans run past the time limit. Temperature is left at
+      // Google's default, as their Gemini 3 guide asks.
+      'thinkingConfig': {'thinkingLevel': 'low'},
       'responseMimeType': 'application/json',
       'responseSchema': {
         'type': 'OBJECT',

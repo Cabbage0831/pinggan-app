@@ -63,6 +63,10 @@ void main() {
       expect(prompt, contains('"half rice"'));
       expect(prompt, contains('"Chicken rice"'));
       expect(body['generationConfig']['responseMimeType'], 'application/json');
+      expect(
+        body['generationConfig']['thinkingConfig']['thinkingLevel'],
+        'low',
+      );
 
       expect(scan.dishName, 'Chicken rice');
       expect(scan.total.kcal, 600);

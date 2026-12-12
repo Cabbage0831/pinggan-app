@@ -383,15 +383,17 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                     child: TextButton.icon(
                       onPressed: _ateOut,
                       icon: const Icon(Icons.storefront_outlined),
-                      label: const Text('Ate Out? Pick the Dish and Price'),
+                      label: const Text('Ate Out?'),
                     ),
                   ),
                   // Hidden when the build has no scan Worker.
                   if (ref.watch(mealScannerProvider).isAvailable)
-                    TextButton.icon(
-                      onPressed: _snapMeal,
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: const Text('Snap Meal'),
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: _snapMeal,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: const Text('Snap Meal'),
+                      ),
                     ),
                 ],
               ),
