@@ -230,6 +230,24 @@ final priceSyncProvider = FutureProvider<PriceSyncResult>((ref) async {
   ).refresh(state: state, shopState: shopState);
 });
 
+/// Looks for new price files now, even if the app checked recently
+/// (Settings, "Check for New Prices"). Never throws.
+Future<PriceSyncResult> checkForNewPrices(WidgetRef ref) async {
+  final profile = ref.read(profileProvider).value;
+  final state = profile?.state;
+  if (profile == null || state == null) return PriceSyncResult.notDue;
+  final shop = profile.favouritePremiseCode;
+  final shopState = shop == null
+      ? null
+      : (await ref.read(shopLocationsProvider.future))[shop]?.state;
+  final result = await PriceSync(
+    ref.read(databaseProvider),
+    ref.read(httpClientProvider),
+  ).refresh(state: state, shopState: shopState, force: true);
+  if (result == PriceSyncResult.updated) ref.invalidate(priceBookProvider);
+  return result;
+}
+
 /// The user's Google Drive, for backups. Tests override it with a fake.
 final driveStoreProvider = Provider<DriveStore>((ref) => GoogleDriveStore());
 

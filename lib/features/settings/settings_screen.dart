@@ -10,6 +10,7 @@ import '../../app/version.dart';
 import '../../data/backup.dart';
 import '../../data/database.dart';
 import '../../data/meal_scan_queries.dart';
+import '../../data/prices/price_sync.dart';
 import '../../data/queries.dart';
 import '../../data/settings_queries.dart';
 import '../../domain/reminders.dart';
@@ -171,6 +172,21 @@ class SettingsScreen extends ConsumerWidget {
                 );
                 if (v == null) return;
                 await db.saveBudget(v > 0 ? v : null);
+              },
+            ),
+            _Row(
+              'Check for New Prices',
+              onTap: () async {
+                _say(context, 'Checking for new prices…');
+                final result = await checkForNewPrices(ref);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                _say(context, switch (result) {
+                  PriceSyncResult.updated => 'New prices downloaded.',
+                  PriceSyncResult.failed =>
+                    'Couldn\'t reach the price data. Try again when online.',
+                  _ => 'You already have the newest prices.',
+                });
               },
             ),
           ],
