@@ -92,6 +92,7 @@ void main() {
     test('% and _ in a search are plain characters, not wildcards', () async {
       expect((await db.searchFoods('%')).map((f) => f.name), [
         'Minced beef (85% lean)',
+        'Minced beef (95% lean)',
       ]);
       expect(await db.searchFoods('_'), isEmpty);
     });

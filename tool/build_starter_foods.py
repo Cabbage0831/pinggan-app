@@ -43,7 +43,7 @@ NUTRIENTS = {
 REQUIRED = ("kcal100g", "protein100g", "carb100g", "fat100g")
 
 # Bump when the food list or values change, so phones re-import it.
-DATA_VERSION = 5
+DATA_VERSION = 6
 
 SG_FOODID_TERMS = "https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf"
 
@@ -118,6 +118,9 @@ def main(sr_dir: str) -> None:
         servings = []
         for item in filter(None, m["servings"].split(";")):
             label, prefix = item.split("=", 1)
+            if prefix.replace(".", "", 1).isdigit():  # grams typed in, e.g. a 330 ml can
+                servings.append({"name": label, "grams": float(prefix)})
+                continue
             match = next(
                 (p for p in portions.get(m["fdc_raw"], []) if p["modifier"].startswith(prefix)),
                 None,
@@ -160,7 +163,12 @@ def main(sr_dir: str) -> None:
                 **{k: float(r[k]) for k in NUTRIENTS.values() if r[k]},
                 "ediblePortionPct": float(r["edible_pct"] or 100),
                 "cookedYieldFactor": None,
-                "servings": [],
+                "servings": [
+                    {"name": label, "grams": float(grams)}
+                    for label, grams in (
+                        item.split("=", 1) for item in filter(None, r.get("servings", "").split(";"))
+                    )
+                ],
                 "searchNames": r["search_names"],
             }
         )
@@ -172,9 +180,9 @@ def main(sr_dir: str) -> None:
     payload = {
         "version": DATA_VERSION,
         "source": "USDA FoodData Central, SR Legacy (April 2018). Public domain. "
-        "Indian mackerel, dried anchovies, pomfret, fish balls, durian, rambutan and "
-        "dragon fruit: Singapore Food Insights Database (SG FoodID), Health Promotion "
-        f"Board, accessed 22 Nov and 12 Dec 2026, used under {SG_FOODID_TERMS}. "
+        "Local foods and drinks (such as Indian mackerel, durian, teh tarik and kaya): "
+        "Singapore Food Insights Database (SG FoodID), Health Promotion "
+        f"Board, accessed 22 Nov, 12 and 13 Dec 2026, used under {SG_FOODID_TERMS}. "
         "Edible shares of new foods priced from PriceCatcher: SG FoodID. "
         "Edible shares: USDA SR28 refuse and FAO Fisheries Technical Paper 309.",
         "foods": foods,
