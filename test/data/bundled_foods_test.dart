@@ -73,6 +73,48 @@ void main() {
     expect(map.itemCode, 1804);
   });
 
+  test(
+    'item 15: 150+ more foods, incl. pork, local drinks and servings',
+    () async {
+      await importBundledFoods(db, data);
+      final foods = await db.select(db.foods).get();
+      expect(foods.length, greaterThanOrEqualTo(278));
+      final names = foods.map((f) => f.name).toSet();
+      for (final name in [
+        'Pork belly',
+        'Teh tarik',
+        'Kopi O (coffee with sugar)',
+        'Milo (iced)',
+        '100 Plus (isotonic drink)',
+        'Chocolate malt drink powder',
+        'Kaya',
+      ]) {
+        expect(names, contains(name));
+      }
+      // Drinks are per 100 ml (taken as 100 g) and come with cup sizes.
+      final tehTarik = (await db.foodById('sgfoodid:D09020075'))!;
+      expect(tehTarik.kcal100g, 48);
+      expect(tehTarik.searchNames, contains('teh'));
+      final cups = await (db.select(
+        db.foodServings,
+      )..where((s) => s.foodId.equals('sgfoodid:D09020075'))).get();
+      expect(
+        cups.map((s) => (s.name, s.grams)),
+        contains(('1 small cup (150 ml)', 150.0)),
+      );
+      // A can of cola is typed in grams, not scaled from a 1 fl oz portion.
+      final cola = await (db.select(
+        db.foodServings,
+      )..where((s) => s.foodId.equals('usda:174852'))).get();
+      expect(cola.single.grams, 340);
+      // Packaged sauces and spreads are priced from PriceCatcher.
+      final kaya = await (db.select(
+        db.foodPriceMaps,
+      )..where((m) => m.foodId.equals('sgfoodid:F10010007'))).getSingle();
+      expect(kaya.itemCode, 202);
+    },
+  );
+
   test('imports servings, e.g. a large egg is 50 g', () async {
     await importBundledFoods(db, data);
     final servings = await (db.select(

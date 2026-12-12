@@ -63,3 +63,12 @@ guava,38,1000,98,SG FoodID F04010014 'Guava' edible 98%,0.9,JAMBU BATU BERBIJI
 dragon_fruit,22,1000,72,SG FoodID F04010010 'Dragonfruit' edible 72%,0.9,DRAGON FRUIT MERAH; SG FoodID values are for white or pink flesh
 coconut_milk,103,1000,100,"liquid, no refuse",0.7,SANTAN KELAPA SEGAR (BIASA); USDA coconut milk is grated meat pressed with water
 evaporated_milk,320,390,100,"canned, no refuse",0.8,SUSU SEJAT PENUH KRIM CAP IDEAL 390 g
+margarine,206,480,100,packaged,0.9,MARJERIN PLANTA 480 g
+kaya,202,480,100,packaged,0.9,SERI KAYA YEO'S 480 g
+jam,201,400,100,packaged,0.8,JEM STRAWBERI LADY'S CHOICE 400 g
+ketchup,217,325,100,packaged,0.9,SOS TOMATO MAGGI 325 g
+chilli_sauce,1070,340,100,packaged,0.6,SOS CILI MAGGI 340 g; nutrition is USDA sriracha
+oyster_sauce,1138,340,100,packaged,0.9,SOS TIRAM MAGGI 340 g
+instant_coffee,929,200,100,packaged,0.9,NESCAFE CLASSIC (PAKET) 200 g
+ghee,271,400,100,packaged,0.9,MINYAK SAPI CAP QBB 400 g
+milk_powder,919,600,100,packaged,0.9,SUSU TEPUNG PENUH KRIM DUTCHLADY 600 g
