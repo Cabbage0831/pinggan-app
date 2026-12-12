@@ -144,6 +144,14 @@ void main() {
     await waitFor(find.text('RM 150.00'));
     await settle();
 
+    // Check for new prices on demand; offline, it says so.
+    await scrollTo(find.text('Check for New Prices'));
+    await tester.tap(find.text('Check for New Prices'));
+    await waitFor(find.textContaining('Couldn\'t reach the price data'));
+    ScaffoldMessenger.of(tester.element(find.text('Check for New Prices')))
+        .hideCurrentSnackBar();
+    await settle();
+
     // Sets per muscle range.
     await scrollTo(find.text('Sets per Muscle a Week'));
     await tester.tap(find.text('Sets per Muscle a Week'));
