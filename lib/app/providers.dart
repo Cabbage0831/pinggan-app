@@ -17,6 +17,7 @@ import '../data/price_queries.dart';
 import '../data/progress_queries.dart';
 import '../data/prices/price_sync.dart';
 import '../data/queries.dart';
+import '../data/scan_quota.dart';
 import '../data/seed/areas.dart';
 import '../data/seed/bundled_exercises.dart';
 import '../data/seed/bundled_foods.dart';
@@ -142,10 +143,13 @@ final labelScannerProvider = Provider<LabelScanner>((ref) {
   if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
     return const UnavailableLabelScanner();
   }
-  return WorkerLabelScanner(
-    client: ref.watch(httpClientProvider),
-    url: _scanRoute('scan'),
-    token: scanAppToken,
+  return QuotaLabelScanner(
+    WorkerLabelScanner(
+      client: ref.watch(httpClientProvider),
+      url: _scanRoute('scan'),
+      token: scanAppToken,
+    ),
+    ScanQuota(ref.watch(databaseProvider)),
   );
 });
 
@@ -162,10 +166,13 @@ final mealScannerProvider = Provider<MealScanner>((ref) {
   if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
     return const UnavailableMealScanner();
   }
-  return WorkerMealScanner(
-    client: ref.watch(httpClientProvider),
-    url: _scanRoute('meal'),
-    token: scanAppToken,
+  return QuotaMealScanner(
+    WorkerMealScanner(
+      client: ref.watch(httpClientProvider),
+      url: _scanRoute('meal'),
+      token: scanAppToken,
+    ),
+    ScanQuota(ref.watch(databaseProvider)),
   );
 });
 

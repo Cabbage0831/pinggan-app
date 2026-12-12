@@ -17,15 +17,26 @@ abstract interface class MealScanner {
 
   /// [note] is what the user typed, e.g. "half rice, extra egg".
   /// [myDishes] are the names of their dishes, so Gemini can reuse one.
+  /// [liteOnly] asks the Worker for Flash-Lite only (the phone's daily
+  /// Flash scans are used up, see scan_quota.dart).
   /// Throws [MealScanException].
   Future<MealScan> scan(
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
+    bool liteOnly = false,
   });
 }
 
-enum MealScanFailure { offline, timeout, busy, notSetUp, notFood, unreadable }
+enum MealScanFailure {
+  offline,
+  timeout,
+  busy,
+  notSetUp,
+  notFood,
+  unreadable,
+  limitReached,
+}
 
 class MealScanException implements Exception {
   const MealScanException(this.kind, [this.detail]);
@@ -46,6 +57,9 @@ class MealScanException implements Exception {
     MealScanFailure.notFood =>
       'That doesn\'t look like a meal. Try a photo of the whole plate.',
     MealScanFailure.unreadable => 'Couldn\'t read the photo. Try again.',
+    MealScanFailure.limitReached =>
+      'You\'ve used today\'s scans. Try again tomorrow, or use Ate Out\'s '
+          'quick estimate for now.',
   };
 
   @override
@@ -64,6 +78,7 @@ class UnavailableMealScanner implements MealScanner {
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
+    bool liteOnly = false,
   }) async => throw const MealScanException(MealScanFailure.notSetUp);
 }
 
@@ -92,12 +107,13 @@ class WorkerMealScanner implements MealScanner {
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
+    bool liteOnly = false,
   }) async {
     final body = jsonEncode(
       geminiMealRequest(jpeg, note: note, myDishes: myDishes),
     );
     // No retry here: the Worker already falls back to the second model.
-    final res = await _post(body);
+    final res = await _post(body, liteOnly: liteOnly);
     switch (res.statusCode) {
       case 200:
         final scan = parseGeminiMealResponse(
@@ -123,7 +139,7 @@ class WorkerMealScanner implements MealScanner {
     }
   }
 
-  Future<http.Response> _post(String body) async {
+  Future<http.Response> _post(String body, {required bool liteOnly}) async {
     try {
       return await client
           .post(
@@ -131,6 +147,7 @@ class WorkerMealScanner implements MealScanner {
             headers: {
               'Content-Type': 'application/json',
               'X-Pinggan-Token': token,
+              if (liteOnly) 'X-Pinggan-Lite': '1',
             },
             body: body,
           )

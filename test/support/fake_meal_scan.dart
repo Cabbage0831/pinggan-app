@@ -13,6 +13,7 @@ class FakeMealScanner implements MealScanner {
   final MealScanException? error;
   String? lastNote;
   List<String> lastDishes = const [];
+  bool? lastLiteOnly;
 
   @override
   final bool isAvailable;
@@ -22,9 +23,11 @@ class FakeMealScanner implements MealScanner {
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
+    bool liteOnly = false,
   }) async {
     lastNote = note;
     lastDishes = myDishes;
+    lastLiteOnly = liteOnly;
     if (error case final e?) throw e;
     return result!;
   }
