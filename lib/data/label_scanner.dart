@@ -17,7 +17,15 @@ abstract interface class LabelScanner {
   Future<LabelScan> scan(Uint8List jpeg);
 }
 
-enum LabelScanFailure { offline, timeout, busy, notSetUp, notALabel, unreadable }
+enum LabelScanFailure {
+  offline,
+  timeout,
+  busy,
+  notSetUp,
+  notALabel,
+  unreadable,
+  limitReached,
+}
 
 class LabelScanException implements Exception {
   const LabelScanException(this.kind, [this.detail]);
@@ -39,6 +47,9 @@ class LabelScanException implements Exception {
           'panel.',
     LabelScanFailure.unreadable =>
       'Couldn\'t read the label. Try a sharper photo with less glare.',
+    LabelScanFailure.limitReached =>
+      'You\'ve used today\'s scans. Type the label in, or try again '
+          'tomorrow.',
   };
 
   @override
@@ -240,7 +251,9 @@ LabelScan parseGeminiResponse(String body) {
       for (final p in parts)
         if ((p as Map<String, dynamic>)['text'] case final String t) t,
     ].join();
-    return LabelScan.fromJson(jsonDecode(_stripFence(text)) as Map<String, dynamic>);
+    return LabelScan.fromJson(
+      jsonDecode(_stripFence(text)) as Map<String, dynamic>,
+    );
   } on LabelScanException {
     rethrow;
   } catch (e) {
