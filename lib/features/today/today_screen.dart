@@ -140,7 +140,8 @@ class TodayScreen extends ConsumerWidget {
               ),
             ],
           ),
-          // Wraps under the goal when large text leaves too little room.
+          // Wraps under the goal when large text leaves too little room
+          // (with Back to Today when looking at another day).
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -170,17 +171,6 @@ class TodayScreen extends ConsumerWidget {
                   onPressed: ref.read(_dayOffsetProvider.notifier).today,
                   child: const Text('Back to Today'),
                 ),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Logged')),
-                  ButtonSegment(value: true, label: Text('Plan')),
-                ],
-                selected: {showPlan},
-                onSelectionChanged: (v) =>
-                    ref.read(_showPlanProvider.notifier).set(v.single),
-              ),
             ],
           ),
         ],
@@ -267,6 +257,23 @@ class TodayScreen extends ConsumerWidget {
           today: spendOf(entries, todayPayments),
           week: spendOf(weekEntries, weekPayments),
           budgetRm: profile?.weeklyBudgetRm,
+        ),
+        const SizedBox(height: 12),
+        // Switches only the card below (logged meals or the plan's), so it
+        // sits right above it.
+        Align(
+          alignment: Alignment.centerRight,
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: const [
+              ButtonSegment(value: false, label: Text('Logged')),
+              ButtonSegment(value: true, label: Text('Plan')),
+            ],
+            selected: {showPlan},
+            onSelectionChanged: (v) =>
+                ref.read(_showPlanProvider.notifier).set(v.single),
+          ),
         ),
         const SizedBox(height: 12),
         if (showPlan)

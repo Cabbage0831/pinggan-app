@@ -99,6 +99,19 @@ void main() {
     );
     await waitFor(find.text('Breakfast'));
 
+    // The Logged/Plan toggle sits right above the card it switches (under
+    // Food Spend), at the right edge inside the 16 dp page margin.
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(
+      tester.getTopRight(find.byType(SegmentedButton<bool>)).dx,
+      closeTo(screenWidth - 16, 1),
+    );
+    expect(
+      tester.getTopLeft(find.byType(SegmentedButton<bool>)).dy,
+      greaterThan(tester.getBottomLeft(find.text('Food Spend')).dy),
+    );
+
     // Not following a plan yet: the Plan view says so.
     await tester.tap(find.text('Plan'));
     await settle();
