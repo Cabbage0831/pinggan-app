@@ -99,6 +99,19 @@ void main() {
     );
     await waitFor(find.text('Breakfast'));
 
+    // The Logged/Plan toggle sits right above the card it switches (under
+    // Food Spend), at the right edge inside the 16 dp page margin.
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(
+      tester.getTopRight(find.byType(SegmentedButton<bool>)).dx,
+      closeTo(screenWidth - 16, 1),
+    );
+    expect(
+      tester.getTopLeft(find.byType(SegmentedButton<bool>)).dy,
+      greaterThan(tester.getBottomLeft(find.text('Food Spend')).dy),
+    );
+
     // Not following a plan yet: the Plan view says so.
     await tester.tap(find.text('Plan'));
     await settle();
@@ -139,6 +152,23 @@ void main() {
     await waitFor(find.text('Done'));
     await settle();
     expect(tester.takeException(), isNull);
+    // The search narrows the list (Malay names too), and clearing it
+    // brings every food back.
+    final sheetSearch = find.widgetWithText(TextField, 'Search Foods');
+    await tester.enterText(sheetSearch, 'telur');
+    await settle();
+    final eggTitles = [
+      for (final t in tester.widgetList<CheckboxListTile>(
+        find.byType(CheckboxListTile),
+      ))
+        (t.title! as Text).data!,
+    ];
+    expect(eggTitles, contains('Eggs'));
+    // Fewer foods than the whole list (eggs, egg noodles…).
+    expect(eggTitles.length, lessThan(20));
+    await tester.tap(find.byTooltip('Clear Search'));
+    await settle();
+    expect(find.byType(CheckboxListTile), findsWidgets);
     final firstFood = find.byType(CheckboxListTile).first;
     final foodName =
         ((tester.widget<CheckboxListTile>(firstFood).title! as Text).data!)
@@ -154,6 +184,12 @@ void main() {
     await waitFor(find.textContaining('for 7 days'));
     await settle();
     expect(find.textContaining('under your RM 150.00 budget'), findsOneWidget);
+    // The day tiles are all the same width, however long the day's name.
+    Size tile(String day) => tester.getSize(
+      find.ancestor(of: find.text(day), matching: find.byType(InkWell)).first,
+    );
+    expect(tile('Fri'), tile('Wed'));
+    expect(tile('Fri').height, greaterThanOrEqualTo(48));
 
     // The shopping list has the week's foods.
     await tester.tap(find.text('Shopping List'));

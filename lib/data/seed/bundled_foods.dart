@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -60,7 +62,7 @@ Future<bool> importBundledFoods(
               cookedYieldFactor: Value(_num(f['cookedYieldFactor'])),
               ediblePortionPct: Value(_num(f['ediblePortionPct']) ?? 100),
               searchNames: Value(_names(f['searchNames'])),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(clock.now()),
             ),
           );
       await (db.delete(

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,18 +46,18 @@ class LogFoodScreen extends ConsumerStatefulWidget {
 }
 
 class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
-  late MealSlot _slot = widget.slot ?? slotForTime(DateTime.now());
+  late MealSlot _slot = widget.slot ?? slotForTime(clock.now());
   final _search = TextEditingController();
   late _Show _show = widget.myFoods ? _Show.myFoods : _Show.all;
   late Future<List<Object>> _results = _load();
 
   /// Prices for the rows, loaded with each search.
-  PriceBook _book = PriceBook.empty(DateTime.now());
+  PriceBook _book = PriceBook.empty(clock.now());
 
   AppDatabase get _db => ref.read(databaseProvider);
 
   /// Where food goes: the day passed in, or today.
-  String get _day => widget.day ?? isoDay(DateTime.now());
+  String get _day => widget.day ?? isoDay(clock.now());
 
   Future<List<Object>> _load() async {
     final q = _search.text;
@@ -283,7 +284,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                         OutlinedButton(
                           // White, to stand out on the tinted band.
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: AppColors.surface,
+                            backgroundColor: context.colors.surface,
                           ),
                           onPressed: _addFromLabel,
                           child: const Text('From Label'),
@@ -293,7 +294,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                   ),
                   // Adding to an earlier day: say which, so it's not
                   // mistaken for today.
-                  if (widget.day case final d? when d != isoDay(DateTime.now()))
+                  if (widget.day case final d? when d != isoDay(clock.now()))
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       child: Text(
@@ -399,7 +400,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
               // (new users missed it on the plain background).
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.primaryContainer,
-                border: const Border(top: BorderSide(color: AppColors.border)),
+                border: Border(top: BorderSide(color: context.colors.border)),
               ),
               // Your dishes, a quick estimate, or Snap a New One (item 11).
               child: TextButton.icon(

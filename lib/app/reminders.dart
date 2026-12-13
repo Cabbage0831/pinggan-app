@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,7 +72,7 @@ class NotificationReminderScheduler implements ReminderScheduler {
         await _plugin.cancel(id: p.id);
       }
     }
-    final now = DateTime.now();
+    final now = clock.now();
     for (final p in plans) {
       final at = nextOccurrence(now, p.minuteOfDay, weekday: p.weekday);
       try {
@@ -142,7 +143,7 @@ final budgetAlertProvider = FutureProvider<void>((ref) async {
   final on = settings.any((s) => s.kind == ReminderKind.budget && s.enabled);
   if (!on) return;
   final budget = ref.watch(profileProvider).value?.weeklyBudgetRm;
-  final monday = mondayOf(DateTime.now());
+  final monday = mondayOf(clock.now());
   final week = (
     isoDay(monday),
     isoDay(DateTime(monday.year, monday.month, monday.day + 6)),

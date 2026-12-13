@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,7 +42,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
     final p = widget.editing ? ref.read(profileProvider).value : null;
     if (p != null) {
       _sex = p.sex;
-      _age.text = '${DateTime.now().year - p.birthYear}';
+      _age.text = '${clock.now().year - p.birthYear}';
       _height.text = _trim(p.heightCm);
       _activity = p.activityLevel;
       _trainingDays = p.trainingDaysPerWeek;
@@ -216,7 +217,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                               child: Text(
                                 field.errorText!,
                                 style: text.bodySmall?.copyWith(
-                                  color: AppColors.danger,
+                                  color: context.colors.danger,
                                 ),
                               ),
                             ),

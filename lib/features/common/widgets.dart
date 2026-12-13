@@ -99,10 +99,12 @@ class SectionCard extends StatelessWidget {
         color: accent
             ? null
             : dark
-            ? AppColors.dark
-            : AppColors.surface,
+            ? context.colors.highlight
+            : context.colors.surface,
         gradient: accent ? accentCardGradient(scheme) : null,
-        border: dark || accent ? null : Border.all(color: AppColors.border),
+        border: dark || accent
+            ? null
+            : Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -375,7 +377,7 @@ class TabHeaderBand extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [
             Theme.of(context).colorScheme.primaryContainer,
-            AppColors.background,
+            context.colors.background,
           ],
         ),
       ),
@@ -406,7 +408,9 @@ Future<bool> confirmDanger(
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.colors.danger,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(action),
           ),
@@ -424,9 +428,9 @@ class BottomAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.colors.border)),
       ),
       child: SafeArea(
         top: false,
@@ -489,8 +493,8 @@ class MacroBar extends StatelessWidget {
 }
 
 /// How long every bar and ring takes to fill.
-const fillDuration = Duration(milliseconds: 800);
-const fillCurve = Curves.easeOutCubic;
+const fillDuration = AppMotion.fill;
+const fillCurve = AppMotion.standard;
 
 /// Animates a 0–1 fill: up from empty when first shown, then gliding to
 /// each new value. Every bar and ring in the app uses it.
@@ -502,7 +506,8 @@ class AnimatedFill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-    duration: fillDuration,
+    // No glide when the phone asks for less motion.
+    duration: AppMotion.of(context, fillDuration),
     curve: fillCurve,
     builder: (context, v, _) => builder(context, v),
   );
@@ -529,7 +534,7 @@ class FillBar extends StatelessWidget {
         value: v,
         minHeight: height,
         color: color,
-        backgroundColor: AppColors.barTrack,
+        backgroundColor: context.colors.barTrack,
       ),
     ),
   );

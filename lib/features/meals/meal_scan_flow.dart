@@ -387,7 +387,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
                 // Decode at about screen size, not the photo's full size.
                 cacheWidth: 1080,
                 errorBuilder: (_, _, _) =>
-                    const ColoredBox(color: AppColors.background),
+                    ColoredBox(color: context.colors.background),
               ),
             ),
           ),
@@ -528,7 +528,10 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
           ),
           if (_problem case final p?) ...[
             const SizedBox(height: 12),
-            Text(p, style: text.bodySmall?.copyWith(color: AppColors.danger)),
+            Text(
+              p,
+              style: text.bodySmall?.copyWith(color: context.colors.danger),
+            ),
           ],
           if (_saving) ...[
             const SizedBox(height: 12),
@@ -557,7 +560,7 @@ class _Note extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: low ? const Color(0xFFFFF4D6) : AppColors.background,
+        color: low ? context.colors.cautionBg : context.colors.background,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -656,7 +659,7 @@ class _Totals extends StatelessWidget {
     return Row(
       children: [
         stat('${total.kcal.round()}', 'kcal'),
-        stat(grams(total.proteinG), 'protein', color: AppColors.protein),
+        stat(grams(total.proteinG), 'protein', color: context.colors.protein),
         stat(grams(total.carbG), 'carbs'),
         stat(grams(total.fatG), 'fat'),
       ],

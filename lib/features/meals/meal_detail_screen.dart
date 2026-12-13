@@ -109,7 +109,9 @@ class MealDetailScreen extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () => Navigator.pop(c, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.danger,
+              ),
               child: const Text('Delete'),
             ),
           ],
@@ -160,7 +162,7 @@ class MealDetailScreen extends ConsumerWidget {
                   stat(
                     grams(total.proteinG),
                     'protein',
-                    color: AppColors.protein,
+                    color: context.colors.protein,
                   ),
                   stat(grams(total.carbG), 'carbs'),
                   stat(priced ? rm(spend.rm) : '–', 'cost'),
@@ -173,7 +175,7 @@ class MealDetailScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
               decoration: BoxDecoration(
-                color: AppColors.userPriceBg,
+                color: context.colors.userPriceBg,
                 borderRadius: BorderRadius.circular(AppRadii.card),
               ),
               child: Row(
@@ -206,14 +208,14 @@ class MealDetailScreen extends ConsumerWidget {
                     else
                       '${spend.unpriced} without a price',
                   ].join(' · '),
-            style: text.labelMedium?.copyWith(color: AppColors.textMuted),
+            style: text.labelMedium?.copyWith(color: context.colors.textMuted),
           ),
           const SizedBox(height: 8),
           if (entries.isNotEmpty)
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border),
+                color: context.colors.surface,
+                border: Border.all(color: context.colors.border),
                 borderRadius: BorderRadius.circular(AppRadii.card),
               ),
               child: Column(
@@ -293,7 +295,9 @@ class MealDetailScreen extends ConsumerWidget {
             ),
             TextButton(
               onPressed: deleteAll,
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.danger,
+              ),
               child: Text('Delete ${slotName(slot)}'),
             ),
           ],
@@ -416,7 +420,7 @@ class _EntryRow extends StatelessWidget {
                   Text(
                     _costSource(e),
                     style: text.labelSmall?.copyWith(
-                      color: e.costRm == null ? AppColors.fat : null,
+                      color: e.costRm == null ? context.colors.warning : null,
                     ),
                   ),
                 ],

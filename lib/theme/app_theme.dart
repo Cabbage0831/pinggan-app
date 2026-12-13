@@ -1,48 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colours from the Pinggan design canvas ("Pinggan — app screens").
-abstract final class AppColors {
-  // Surfaces
-  static const background = Color(0xFFF6F6F3);
-  static const surface = Color(0xFFFFFFFF);
-  static const border = Color(0xFFE4E4DF);
-  static const divider = Color(0xFFECECE7);
-  static const inputBorder = Color(0xFFDADAD4);
-  static const segmentTrack = Color(0xFFF0F0EC);
+import 'tokens.dart';
 
-  // Text
-  static const text = Color(0xFF17191C);
-  static const textMuted = Color(0xFF5B5F66);
-
-  // Brand green. Also Today's accent; see [TabAccent].
-  static const primary = Color(0xFF0E7466);
-  static const primaryPressed = Color(0xFF0A5A4F);
-  static const primarySoft = Color(0xFFE3F1EE);
-  static const primarySoftText = Color(0xFF2E5E57);
-
-  /// Today's bar on the calorie chart: still filling up.
-  static const primaryLight = Color(0xFF9FD3C9);
-
-  // Food data: the same on every tab, whatever the accent.
-  static const protein = primary;
-  static const carbs = Color(0xFF2F64C4);
-  static const fat = Color(0xFFB4530A);
-  static const barTrack = Color(0xFFECECE7);
-
-  // Dark cards (today's workout, daily target)
-  static const dark = Color(0xFF17191C);
-  static const darkRaised = Color(0xFF25282D);
-  static const onDarkMuted = Color(0xFFC9CCD1);
-  static const accentOnDark = Color(0xFF3FBFA9);
-  static const onAccentOnDark = Color(0xFF0B1F1C);
-  static const linkOnDark = Color(0xFF7FD6C6);
-
-  // Price source badges: PriceCatcher uses primarySoft / primarySoftText
-  static const userPriceBg = Color(0xFFFBEBDD);
-  static const userPriceText = Color(0xFF7A3A06);
-
-  static const danger = Color(0xFFB42318);
-}
+export 'tokens.dart';
 
 /// Each tab's own colour (the header band, buttons, chips, nav bar). Every
 /// [color] reads at 4.5:1 or better as white text on it and as text on
@@ -75,8 +35,12 @@ abstract final class AppRadii {
   static const input = 10.0;
 }
 
-/// The app theme in [accent]'s colours (the selected tab's).
-ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
+/// The app theme in [accent]'s colours (the selected tab's), with [c] as
+/// its tokens (`context.colors`).
+ThemeData buildAppTheme({
+  TabAccent accent = TabAccent.today,
+  PingganColors c = PingganColors.light,
+}) {
   final scheme = ColorScheme(
     brightness: Brightness.light,
     primary: accent.color,
@@ -85,19 +49,24 @@ ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
     onPrimaryContainer: accent.color,
     // The outlined-button edge, for widgets that draw their own.
     primaryFixedDim: accent.light,
-    secondary: AppColors.carbs,
+    // Material widgets (segmented buttons, chips) fill with the secondary
+    // colour, so it is the tab's accent too. The macro colours come from
+    // [PingganColors], never from the scheme, so they can't leak.
+    secondary: accent.color,
     onSecondary: Colors.white,
-    tertiary: AppColors.fat,
+    secondaryContainer: accent.soft,
+    onSecondaryContainer: accent.color,
+    tertiary: accent.color,
     onTertiary: Colors.white,
-    error: AppColors.danger,
+    error: c.danger,
     onError: Colors.white,
-    surface: AppColors.surface,
-    onSurface: AppColors.text,
-    onSurfaceVariant: AppColors.textMuted,
-    surfaceContainerHighest: AppColors.segmentTrack,
-    outline: AppColors.inputBorder,
-    outlineVariant: AppColors.border,
-    inverseSurface: AppColors.dark,
+    surface: c.surface,
+    onSurface: c.text,
+    onSurfaceVariant: c.textMuted,
+    surfaceContainerHighest: c.segmentTrack,
+    outline: c.inputBorder,
+    outlineVariant: c.border,
+    inverseSurface: c.highlight,
     onInverseSurface: Colors.white,
   );
 
@@ -106,18 +75,20 @@ ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
     fontSize: size,
     fontWeight: FontWeight.w600,
     letterSpacing: letterSpacing,
-    color: AppColors.text,
+    color: c.text,
+    fontFeatures: _tabular,
   );
 
   TextStyle body(
     double size, {
     FontWeight weight = FontWeight.w400,
-    Color color = AppColors.text,
+    Color? color,
   }) => TextStyle(
     fontFamily: AppFonts.body,
     fontSize: size,
     fontWeight: weight,
-    color: color,
+    color: color ?? c.text,
+    fontFeatures: _tabular,
   );
 
   final textTheme = TextTheme(
@@ -138,40 +109,37 @@ ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
     bodyLarge: body(15),
     bodyMedium: body(14),
     // Secondary lines: "3 eggs, oats, milk"
-    bodySmall: body(13, color: AppColors.textMuted),
+    bodySmall: body(13, color: c.textMuted),
     labelLarge: body(16, weight: FontWeight.w600),
     labelMedium: body(13, weight: FontWeight.w600),
     // Source notes, nav labels
-    labelSmall: body(11, color: AppColors.textMuted),
+    labelSmall: body(11, color: c.textMuted),
   );
 
   final buttonText = body(16, weight: FontWeight.w600);
 
   return ThemeData(
     useMaterial3: true,
+    extensions: [c],
     colorScheme: scheme,
     fontFamily: AppFonts.body,
     textTheme: textTheme,
-    scaffoldBackgroundColor: AppColors.background,
-    dividerTheme: const DividerThemeData(
-      color: AppColors.divider,
-      thickness: 1,
-      space: 1,
-    ),
+    scaffoldBackgroundColor: c.background,
+    dividerTheme: DividerThemeData(color: c.divider, thickness: 1, space: 1),
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background,
-      foregroundColor: AppColors.text,
+      backgroundColor: c.background,
+      foregroundColor: c.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       titleTextStyle: textTheme.titleLarge,
     ),
     cardTheme: CardThemeData(
-      color: AppColors.surface,
+      color: c.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.card),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: c.border),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -214,12 +182,12 @@ ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
+      fillColor: c.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       labelStyle: body(13, weight: FontWeight.w600),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.input),
-        borderSide: const BorderSide(color: AppColors.inputBorder),
+        borderSide: BorderSide(color: c.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.input),
@@ -227,35 +195,39 @@ ThemeData buildAppTheme({TabAccent accent = TabAccent.today}) {
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: c.surface,
       selectedColor: accent.soft,
-      side: const BorderSide(color: AppColors.border),
+      side: BorderSide(color: c.border),
       labelStyle: body(13),
       shape: const StadiumBorder(),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
       height: 72,
       // The design marks the current tab by colour only, no pill.
       indicatorColor: Colors.transparent,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: 22,
+          size: AppIconSizes.nav,
           color: states.contains(WidgetState.selected)
               ? accent.color
-              : AppColors.textMuted,
+              : c.textMuted,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? body(11, weight: FontWeight.w600, color: accent.color)
-            : body(11, color: AppColors.textMuted),
+            : body(11, color: c.textMuted),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: accent.color,
-      linearTrackColor: AppColors.barTrack,
+      linearTrackColor: c.barTrack,
     ),
   );
 }
+
+/// Digits all the same width, so numbers don't shift as they change
+/// (kcal left, RM spent).
+const _tabular = [FontFeature.tabularFigures()];

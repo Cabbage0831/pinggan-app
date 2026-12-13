@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/meal_scan.dart';
@@ -71,7 +72,7 @@ extension MealScanQueries on AppDatabase {
         fatG: plate.fatG,
         inputMethod: const Value(InputMethod.photo),
         photo: Value(photo),
-        createdAt: Value(DateTime.now()),
+        createdAt: Value(clock.now()),
       ),
     );
     food = await refreshDishFromScans(food.id);
@@ -134,7 +135,7 @@ extension MealScanQueries on AppDatabase {
           carb100g: Value(v.carbG),
           fat100g: Value(v.fatG),
           macrosEstimated: const Value(true),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
     }
@@ -161,7 +162,7 @@ extension MealScanQueries on AppDatabase {
     try {
       final days = await readPhotoAutoDeleteDays();
       if (days != null) {
-        final today = now ?? DateTime.now();
+        final today = now ?? clock.now();
         final cutoff = isoDay(
           DateTime(today.year, today.month, today.day - days),
         );

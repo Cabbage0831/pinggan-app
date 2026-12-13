@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/food_search.dart';
@@ -161,7 +162,7 @@ extension FoodQueries on AppDatabase {
         priceDate: cost.priceDate,
         inputMethod: Value(inputMethod),
         // Set here, not by SQLite's clock, which only keeps whole seconds.
-        createdAt: Value(DateTime.now()),
+        createdAt: Value(clock.now()),
       ),
     );
     // A meal eaten out shares its price with the new item (FR-COST-14).
@@ -199,7 +200,7 @@ extension FoodQueries on AppDatabase {
         proteinG: Value(m.proteinG),
         carbG: Value(m.carbG),
         fatG: Value(m.fatG),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(clock.now()),
       ),
     );
     await refreshSlotCosts(entry.date, entry.slot);
@@ -217,8 +218,8 @@ extension FoodQueries on AppDatabase {
                 id: const Value.absent(),
                 date: Value(toDay),
                 slot: Value(toSlot),
-                createdAt: Value(DateTime.now()),
-                updatedAt: Value(DateTime.now()),
+                createdAt: Value(clock.now()),
+                updatedAt: Value(clock.now()),
               ),
         );
         await refreshSlotCosts(toDay, toSlot);
@@ -238,7 +239,7 @@ extension FoodQueries on AppDatabase {
       MealEntriesCompanion(
         date: Value(day),
         slot: Value(slot),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(clock.now()),
       ),
     );
     // A food that shared its old meal's price paid is costed from its own
@@ -269,7 +270,7 @@ extension FoodQueries on AppDatabase {
   /// Meals already logged with it keep their numbers: entries store their
   /// own kcal, macros and cost. Saved meals skip deleted foods.
   Future<void> deleteMyFood(String id) => transaction(() async {
-    final now = DateTime.now();
+    final now = clock.now();
     await (update(foods)..where(
           (f) => f.id.equals(id) & f.source.equalsValue(FoodSource.custom),
         ))
@@ -292,7 +293,7 @@ extension FoodQueries on AppDatabase {
     await (update(mealEntries)..where((e) => e.id.isIn(ids))).write(
       MealEntriesCompanion(
         deleted: const Value(true),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(clock.now()),
       ),
     );
     for (final (day, slot) in {for (final e in gone) (e.date, e.slot)}) {
@@ -409,7 +410,7 @@ extension FoodQueries on AppDatabase {
           priceRm: priceRm,
           unitGrams: packGrams,
           deleted: const Value(false),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
     }

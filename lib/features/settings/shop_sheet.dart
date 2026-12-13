@@ -310,7 +310,7 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
                   _problem!,
-                  style: text.bodySmall?.copyWith(color: AppColors.danger),
+                  style: text.bodySmall?.copyWith(color: context.colors.danger),
                 ),
               ),
             if (here != null)

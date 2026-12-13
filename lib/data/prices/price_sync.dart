@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -50,7 +52,7 @@ class PriceSync {
     DateTime? now,
     bool force = false,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     final meta = await _meta();
     final extra = shopState == state ? null : shopState;
     final sameState =

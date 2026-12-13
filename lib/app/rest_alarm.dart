@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,7 +105,7 @@ class RestTimer extends Notifier<Rest?> {
 
   void start(Duration length, {required String next}) {
     final rest = Rest(
-      endsAt: DateTime.now().add(length),
+      endsAt: clock.now().add(length),
       total: length,
       next: next,
     );
@@ -115,7 +116,7 @@ class RestTimer extends Notifier<Rest?> {
   void add(Duration more) {
     final r = state;
     if (r == null) return;
-    final now = DateTime.now();
+    final now = clock.now();
     final base = r.endsAt.isAfter(now) ? r.endsAt : now;
     state = Rest(endsAt: base.add(more), total: r.total + more, next: r.next);
     _alarm.schedule(state!.endsAt, body: 'Next: ${r.next}');

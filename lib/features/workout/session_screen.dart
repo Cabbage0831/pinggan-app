@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -124,7 +126,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     }
     if (_current >= plan.length) _current = 0;
     final target = plan.isEmpty ? null : plan[_current];
-    final elapsed = DateTime.now().difference(session.startedAt);
+    final elapsed = clock.now().difference(session.startedAt);
 
     return Scaffold(
       appBar: AppBar(
@@ -169,13 +171,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           const SizedBox(height: 18),
           Text(
             'Exercises',
-            style: text.titleSmall?.copyWith(color: AppColors.textMuted),
+            style: text.titleSmall?.copyWith(color: context.colors.textMuted),
           ),
           const SizedBox(height: 8),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.border),
+              color: context.colors.surface,
+              border: Border.all(color: context.colors.border),
               borderRadius: BorderRadius.circular(AppRadii.card),
             ),
             child: Column(
@@ -298,8 +300,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -373,7 +375,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                           _ => '–',
                         },
                         style: text.bodySmall?.copyWith(
-                          color: AppColors.text,
+                          color: context.colors.text,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -476,7 +478,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (_) => _EditSetSheet(set: s, name: name),
     );
     switch (result) {
@@ -547,7 +549,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ];
     final minutes = session == null
         ? 0
-        : DateTime.now().difference(session.startedAt).inMinutes;
+        : clock.now().difference(session.startedAt).inMinutes;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -600,7 +602,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: danger
-              ? TextButton.styleFrom(foregroundColor: AppColors.danger)
+              ? TextButton.styleFrom(foregroundColor: context.colors.danger)
               : null,
           child: Text(action),
         ),
@@ -636,7 +638,7 @@ class _RestCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final timer = ref.read(restTimerProvider.notifier);
-    final left = rest.left(DateTime.now());
+    final left = rest.left(clock.now());
     final over = left == Duration.zero;
     final share = rest.total.inMilliseconds == 0
         ? 1.0
@@ -644,7 +646,7 @@ class _RestCard extends ConsumerWidget {
     Widget button(String label, VoidCallback onTap) => TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         minimumSize: const Size(44, 44),
       ),
       child: Text(label),
@@ -688,7 +690,7 @@ class _RestCard extends ConsumerWidget {
                               clockLabel(left),
                               style: text.headlineSmall?.copyWith(
                                 fontFamily: AppFonts.display,
-                                color: const Color(0xFF0A3F38),
+                                color: context.colors.brandDeep,
                               ),
                             ),
                             Text(
@@ -718,7 +720,7 @@ class _RestCard extends ConsumerWidget {
                 value: share.clamp(0, 1),
                 minHeight: 6,
                 color: Theme.of(context).colorScheme.primary,
-                backgroundColor: const Color(0xFFC8E3DD),
+                backgroundColor: context.colors.brandTrack,
               ),
             ),
         ],
@@ -781,7 +783,7 @@ class _SetTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final muted = text.bodyMedium?.copyWith(color: AppColors.textMuted);
+    final muted = text.bodyMedium?.copyWith(color: context.colors.textMuted);
     final bold = text.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
     String prev(int n) => switch (previous[n]) {
       final p? => '${kgLabel(p.loadKg)} × ${p.reps}',
@@ -840,7 +842,7 @@ class _SetTable extends StatelessWidget {
                         child: Icon(
                           Icons.emoji_events,
                           size: 14,
-                          color: AppColors.fat,
+                          color: context.colors.warning,
                           semanticLabel: 'PR',
                         ),
                       ),
@@ -878,7 +880,7 @@ class _SetTable extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.check),
               ),
-            ], background: AppColors.background)
+            ], background: context.colors.background)
           else
             _row([
               Text('$n', style: muted),
@@ -1079,7 +1081,7 @@ class _EditSetSheetState extends State<_EditSetSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, _SetDeleted()),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: context.colors.danger),
             child: const Text('Delete Set'),
           ),
         ],

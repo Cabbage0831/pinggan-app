@@ -18,9 +18,15 @@ void main() {
         // White text on filled buttons and the bold card.
         expect(contrast(Colors.white, a.color), greaterThanOrEqualTo(4.5));
         // Accent text on white cards (links, outlined buttons).
-        expect(contrast(a.color, AppColors.surface), greaterThanOrEqualTo(4.5));
+        expect(
+          contrast(a.color, PingganColors.light.surface),
+          greaterThanOrEqualTo(4.5),
+        );
         // Body text on the tinted header band.
-        expect(contrast(AppColors.text, a.soft), greaterThanOrEqualTo(4.5));
+        expect(
+          contrast(PingganColors.light.text, a.soft),
+          greaterThanOrEqualTo(4.5),
+        );
         // The bold card darkens towards its end, so white stays readable.
         final end = accentCardGradient(buildAppTheme(accent: a).colorScheme)
             .colors
@@ -41,12 +47,17 @@ void main() {
   });
 
   test('food data colours stay the same on every tab', () {
-    expect(AppColors.protein, TabAccent.today.color);
+    const c = PingganColors.light;
+    expect(c.protein, TabAccent.today.color);
+    expect(c.kcal, c.protein);
     for (final a in TabAccent.values) {
       final theme = buildAppTheme(accent: a);
-      // Macro colours are constants, not taken from the theme.
-      expect(theme.colorScheme.secondary, AppColors.carbs);
-      expect(theme.colorScheme.tertiary, AppColors.fat);
+      // Macro colours come from the tokens, never the scheme, so Material
+      // widgets (segmented buttons) can't pick up carbs blue.
+      expect(theme.extension<PingganColors>(), c);
+      expect(theme.colorScheme.secondary, a.color);
+      expect(theme.colorScheme.secondaryContainer, a.soft);
+      expect(theme.colorScheme.secondary, isNot(c.carbs));
     }
   });
 }

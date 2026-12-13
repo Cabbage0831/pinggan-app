@@ -19,7 +19,7 @@ Future<void> showMealPriceSheet(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  backgroundColor: AppColors.surface,
+  backgroundColor: context.colors.surface,
   builder: (_) => _MealPriceSheet(day: day, slot: slot),
 );
 

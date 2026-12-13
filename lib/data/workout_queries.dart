@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/splits.dart';
@@ -47,7 +48,7 @@ extension WorkoutQueries on AppDatabase {
               secondary.where((m) => m != primary).toList(),
             ),
             equipment: Value(equipment),
-            updatedAt: Value(DateTime.now()),
+            updatedAt: Value(clock.now()),
           ),
         );
     if (n == 0) throw StateError('Not a custom exercise: $id');
@@ -86,7 +87,7 @@ extension WorkoutQueries on AppDatabase {
         )..where((e) => e.id.equals(id) & e.isCustom.equals(true))).write(
           ExercisesCompanion(
             deleted: const Value(true),
-            updatedAt: Value(DateTime.now()),
+            updatedAt: Value(clock.now()),
           ),
         );
     if (n == 0) throw StateError('Not a custom exercise: $id');
@@ -172,7 +173,7 @@ extension WorkoutQueries on AppDatabase {
   Future<String> saveSplit(SplitDraft draft) => transaction(() async {
     final problem = draft.problem;
     if (problem != null) throw StateError(problem);
-    final now = DateTime.now();
+    final now = clock.now();
 
     final splitId =
         draft.id ??
@@ -272,7 +273,7 @@ extension WorkoutQueries on AppDatabase {
       (update(splits)..where((s) => s.id.equals(splitId))).write(
         SplitsCompanion(
           startDate: Value(monday),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 }

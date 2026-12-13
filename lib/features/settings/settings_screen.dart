@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,7 +89,7 @@ class SettingsScreen extends ConsumerWidget {
                     GoalScreen(
                       body: BodyInput(
                         sex: profile.sex,
-                        age: DateTime.now().year - profile.birthYear,
+                        age: clock.now().year - profile.birthYear,
                         heightCm: profile.heightCm,
                         weightKg: weight.weightKg,
                         activity: profile.activityLevel,
@@ -277,7 +279,7 @@ class SettingsScreen extends ConsumerWidget {
           _Row('Restore from a File', onTap: () => _restore(context, ref)),
           _Row(
             'Delete All Data',
-            color: AppColors.danger,
+            color: context.colors.danger,
             onTap: () => _deleteAll(context, ref),
           ),
         ]),
@@ -325,7 +327,7 @@ class SettingsScreen extends ConsumerWidget {
     if (kind == null || !context.mounted) return;
     final db = ref.read(databaseProvider);
     final share = ref.read(shareFilesProvider);
-    final stamp = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final stamp = DateFormat('yyyy-MM-dd').format(clock.now());
     try {
       if (kind == 'json') {
         await share([
@@ -337,7 +339,7 @@ class SettingsScreen extends ConsumerWidget {
         ], subject: 'Pinggan backup $stamp');
         return;
       }
-      final now = DateTime.now();
+      final now = clock.now();
       final range = await showDateRangePicker(
         context: context,
         firstDate: DateTime(2020),
@@ -457,7 +459,9 @@ class SettingsScreen extends ConsumerWidget {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.colors.danger,
+              ),
               onPressed: () => Navigator.of(context).pop(true),
               child: Text(action),
             ),
@@ -488,13 +492,13 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: text.labelMedium?.copyWith(color: AppColors.textMuted),
+            style: text.labelMedium?.copyWith(color: context.colors.textMuted),
           ),
           Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.border),
+              color: context.colors.surface,
+              border: Border.all(color: context.colors.border),
               borderRadius: BorderRadius.circular(AppRadii.card),
             ),
             child: Column(
@@ -558,17 +562,17 @@ class _Row extends StatelessWidget {
                       textAlign: TextAlign.right,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodyMedium?.copyWith(
-                        color: AppColors.textMuted,
+                        color: context.colors.textMuted,
                       ),
                     ),
                   ),
                 ],
                 if (color == null && onTap != null)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
                     child: Icon(
                       Icons.chevron_right,
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                     ),
                   ),
               ],
@@ -662,9 +666,7 @@ class _ReminderRow extends ConsumerWidget {
                           if (timed)
                             TextSpan(
                               text: ' · ${minuteLabel(r.minuteOfDay)}',
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                              ),
+                              style: TextStyle(color: context.colors.textMuted),
                             ),
                         ],
                       ),

@@ -25,7 +25,7 @@ class StepHeader extends StatelessWidget {
       children: [
         Text(
           'Step $step of $steps',
-          style: text.labelMedium?.copyWith(color: AppColors.primary),
+          style: text.labelMedium?.copyWith(color: context.colors.brand),
         ),
         Row(
           spacing: 6,
@@ -36,8 +36,8 @@ class StepHeader extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: i <= step
-                        ? AppColors.primary
-                        : AppColors.inputBorder,
+                        ? context.colors.brand
+                        : context.colors.inputBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -49,7 +49,7 @@ class StepHeader extends StatelessWidget {
         if (subtitle != null)
           Text(
             subtitle!,
-            style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
+            style: text.bodyMedium?.copyWith(color: context.colors.textMuted),
           ),
       ],
     );

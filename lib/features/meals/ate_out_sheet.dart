@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +29,7 @@ Future<String?> showAteOutSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.colors.surface,
     builder: (_) => _AteOutSheet(day: day, slot: slot),
   );
   if (result case _WholeMeal() when context.mounted) {
@@ -69,7 +70,7 @@ class _AteOutSheet extends ConsumerStatefulWidget {
 
 class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
   List<Food>? _dishes;
-  PriceBook _book = PriceBook.empty(DateTime.now());
+  PriceBook _book = PriceBook.empty(clock.now());
   _Mode _mode = _Mode.list;
   Food? _dish;
   double _share = 1;
@@ -356,7 +357,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
       if (problems.isNotEmpty)
         Text(
           problems.first,
-          style: text.bodySmall?.copyWith(color: AppColors.danger),
+          style: text.bodySmall?.copyWith(color: context.colors.danger),
         )
       else if (est != null) ...[
         _Macros(macros: est.plate, estimated: est.estimated),
@@ -426,7 +427,7 @@ class _Macros extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: context.colors.background,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
@@ -449,7 +450,7 @@ class _Macros extends StatelessWidget {
       spacing: 8,
       children: [
         stat('${macros.kcal.round()}', 'kcal'),
-        stat(grams(macros.proteinG), 'protein', color: AppColors.protein),
+        stat(grams(macros.proteinG), 'protein', color: context.colors.protein),
         stat(grams(macros.carbG), 'carbs$est'),
         stat(grams(macros.fatG), 'fat$est'),
       ],
@@ -478,7 +479,7 @@ class _DishRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.colors.border),
           borderRadius: BorderRadius.circular(AppRadii.card),
         ),
         child: Row(

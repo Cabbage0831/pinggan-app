@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,13 +91,13 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final t = _targets;
-    final today = isoDay(DateTime.now());
+    final today = isoDay(clock.now());
     final db = ref.read(databaseProvider);
     if (widget.editing) {
       await db.saveProfileAndGoal(
         profile: ProfilesCompanion(
           sex: Value(widget.body.sex),
-          birthYear: Value(DateTime.now().year - widget.body.age),
+          birthYear: Value(clock.now().year - widget.body.age),
           heightCm: Value(widget.body.heightCm),
           activityLevel: Value(widget.body.activity),
           trainingDaysPerWeek: Value(widget.body.trainingDays),
@@ -121,7 +122,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
     await db.saveOnboarding(
       profile: ProfilesCompanion.insert(
         sex: widget.body.sex,
-        birthYear: DateTime.now().year - widget.body.age,
+        birthYear: clock.now().year - widget.body.age,
         heightCm: widget.body.heightCm,
         activityLevel: widget.body.activity,
         trainingDaysPerWeek: widget.body.trainingDays,
@@ -289,11 +290,11 @@ class _GoalCard extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.primarySoft : AppColors.surface,
+        color: selected ? context.colors.brandSoft : context.colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.inputBorder,
+            color: selected ? context.colors.brand : context.colors.inputBorder,
             width: selected ? 2 : 1,
           ),
         ),
@@ -309,7 +310,7 @@ class _GoalCard extends StatelessWidget {
                 Text(
                   name,
                   style: text.titleSmall?.copyWith(
-                    color: selected ? AppColors.primary : null,
+                    color: selected ? context.colors.brand : null,
                   ),
                 ),
                 Text(
@@ -317,8 +318,8 @@ class _GoalCard extends StatelessWidget {
                   style: text.labelSmall?.copyWith(
                     fontSize: 12,
                     color: selected
-                        ? AppColors.primarySoftText
-                        : AppColors.textMuted,
+                        ? context.colors.brandSoftText
+                        : context.colors.textMuted,
                   ),
                 ),
               ],
@@ -363,7 +364,7 @@ class _Warnings extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.userPriceBg,
+        color: context.colors.userPriceBg,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -373,7 +374,9 @@ class _Warnings extends StatelessWidget {
           for (final l in lines)
             Text(
               l,
-              style: text.bodyMedium?.copyWith(color: AppColors.userPriceText),
+              style: text.bodyMedium?.copyWith(
+                color: context.colors.userPriceText,
+              ),
             ),
           if (canOverride)
             CheckboxListTile(
@@ -405,7 +408,10 @@ class _TargetsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    const onDark = TextStyle(color: AppColors.onDarkMuted, fontSize: 12);
+    final onDark = TextStyle(
+      color: context.colors.onHighlightMuted,
+      fontSize: 12,
+    );
     final burn = (targets.tdee / 10).round() * 10;
     final diff = targets.kcal - burn;
     final diffText = diff == 0
@@ -416,7 +422,7 @@ class _TargetsCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.darkRaised,
+          color: context.colors.highlightRaised,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
@@ -450,10 +456,10 @@ class _TargetsCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Daily Target',
                     style: TextStyle(
-                      color: AppColors.onDarkMuted,
+                      color: context.colors.onHighlightMuted,
                       fontSize: 13,
                     ),
                   ),
@@ -479,7 +485,7 @@ class _TargetsCard extends StatelessWidget {
             macro('Fat', targets.fatG, perKg(targets.fatG)),
           ],
         ),
-        const Text(
+        Text(
           'Estimates to start from. You can change them later in Settings.',
           style: onDark,
         ),

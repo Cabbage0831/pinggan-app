@@ -42,8 +42,8 @@ class MyPricesScreen extends ConsumerWidget {
           else
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border),
+                color: context.colors.surface,
+                border: Border.all(color: context.colors.border),
                 borderRadius: BorderRadius.circular(AppRadii.card),
               ),
               child: Column(
