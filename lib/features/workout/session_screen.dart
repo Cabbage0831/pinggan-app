@@ -983,7 +983,7 @@ class _PlanRow extends StatelessWidget {
           children: [
             if (finished)
               Padding(
-                padding: EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 8),
                 child: Icon(
                   Icons.check_circle,
                   size: 18,

@@ -175,7 +175,7 @@ extension MealScanQueries on AppDatabase {
       for (final name in await store.names()) {
         if (!used.contains(name)) await store.delete(name);
       }
-    } catch (_) {
+    } on Object catch (_) {
       // Tidying again next time is fine.
     }
   }

@@ -174,7 +174,7 @@ extension DriveBackups on AppDatabase {
     try {
       await backUpToDrive(drive, now: at, photos: photos);
       return true;
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }

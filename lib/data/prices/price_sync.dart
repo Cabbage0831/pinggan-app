@@ -87,8 +87,8 @@ class PriceSync {
         return PriceSyncResult.upToDate;
       }
 
-      final files = (manifest['files'] as List).cast<Map>();
-      Map? entryFor(String? s) =>
+      final files = (manifest['files'] as List).cast<Map<String, dynamic>>();
+      Map<String, dynamic>? entryFor(String? s) =>
           files.where((f) => f['state'] == s).firstOrNull;
       final national = await _download(entryFor(null));
       final stateEntry = entryFor(state);
@@ -128,7 +128,7 @@ class PriceSync {
         });
       });
       return PriceSyncResult.updated;
-    } catch (e) {
+    } on Object catch (e) {
       lastError = e;
       return PriceSyncResult.failed;
     }
@@ -199,7 +199,7 @@ class PriceSync {
   }
 
   /// Downloads one file named in the manifest and checks its SHA-256.
-  Future<Map<String, dynamic>> _download(Map? entry) async {
+  Future<Map<String, dynamic>> _download(Map<String, dynamic>? entry) async {
     if (entry == null) {
       throw const FormatException('file missing from manifest');
     }

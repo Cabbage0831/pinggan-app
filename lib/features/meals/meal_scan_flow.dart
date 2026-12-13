@@ -33,7 +33,7 @@ Future<String?> snapMeal(
   Uint8List? photo;
   try {
     photo = await ref.read(mealPhotoPickerProvider).pick(camera: start.camera);
-  } catch (_) {
+  } on Object catch (_) {
     if (context.mounted) {
       _snack(
         context,
@@ -170,7 +170,7 @@ class _ScanningDialogState extends State<_ScanningDialog> {
         scan = await widget.run();
       } on MealScanException catch (e) {
         problem = e.message;
-      } catch (_) {
+      } on Object catch (_) {
         problem = const MealScanException(MealScanFailure.unreadable).message;
       }
       if (!mounted || _done) return;
@@ -331,7 +331,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
     String? photo = '${newId()}.jpg';
     try {
       await ref.read(mealPhotoStoreProvider).save(photo, widget.photo);
-    } catch (_) {
+    } on Object catch (_) {
       photo = null;
     }
     try {
@@ -347,7 +347,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
             photo: photo,
             keepDish: _keepDish,
           );
-    } catch (e) {
+    } on Object catch (_) {
       if (photo != null) await ref.read(mealPhotoStoreProvider).delete(photo);
       if (mounted) {
         setState(() {
@@ -464,7 +464,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
           const SizedBox(height: 12),
           SectionCard(
             children: [
-              CardTitle(Icons.scale_outlined, 'What\'s on the Plate'),
+              const CardTitle(Icons.scale_outlined, 'What\'s on the Plate'),
               for (final (i, item) in _items.indexed)
                 _ItemRow(
                   item: item,
