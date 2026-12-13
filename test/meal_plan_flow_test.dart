@@ -184,6 +184,12 @@ void main() {
     await waitFor(find.textContaining('for 7 days'));
     await settle();
     expect(find.textContaining('under your RM 150.00 budget'), findsOneWidget);
+    // The day tiles are all the same width, however long the day's name.
+    Size tile(String day) => tester.getSize(
+      find.ancestor(of: find.text(day), matching: find.byType(InkWell)).first,
+    );
+    expect(tile('Fri'), tile('Wed'));
+    expect(tile('Fri').height, greaterThanOrEqualTo(48));
 
     // The shopping list has the week's foods.
     await tester.tap(find.text('Shopping List'));

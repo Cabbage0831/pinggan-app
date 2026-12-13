@@ -466,21 +466,86 @@ class _DayPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    spacing: 4,
+    spacing: AppSpacing.xs,
     children: [
       for (final d in plan.days)
         Expanded(
-          child: ChoiceChip(
-            label: Text(weekdayShort(d.weekday)),
-            showCheckmark: false,
-            padding: EdgeInsets.zero,
-            labelPadding: EdgeInsets.zero,
+          child: _DayTile(
+            day: d,
             selected: d.weekday == weekday,
-            onSelected: (_) => onPick(d.weekday),
+            onTap: () => onPick(d.weekday),
           ),
         ),
     ],
   );
+}
+
+/// One day of the picker: its short name over what it costs, so the
+/// dearer days stand out before you open them. Every tile is the same
+/// width; the picked one is filled in the accent colour.
+class _DayTile extends StatelessWidget {
+  const _DayTile({
+    required this.day,
+    required this.selected,
+    required this.onTap,
+  });
+  final PlanDay day;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final cost = day.groceryRm + day.eatingOutRm;
+    final fg = selected ? scheme.onPrimary : context.colors.text;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${weekdayName(day.weekday)}, ${rm(cost)}',
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? scheme.primary : context.colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.input),
+          side: BorderSide(
+            color: selected ? scheme.primary : context.colors.border,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 2,
+              children: [
+                Text(
+                  weekdayShort(day.weekday),
+                  maxLines: 1,
+                  style: text.labelMedium?.copyWith(color: fg),
+                ),
+                // Ringgit only: "RM" on all seven would crowd the tiles.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    cost.toStringAsFixed(2),
+                    maxLines: 1,
+                    style: text.bodySmall?.copyWith(
+                      color: selected
+                          ? scheme.onPrimary
+                          : context.colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// One day: its targets and totals, then each meal with its foods.
