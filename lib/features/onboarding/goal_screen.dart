@@ -436,7 +436,7 @@ class _TargetsCard extends StatelessWidget {
                 fontSize: 18,
               ),
             ),
-            Text(note, style: onDark.copyWith(fontSize: 11)),
+            Text(note, style: onDark.copyWith(fontSize: 12)),
           ],
         ),
       ),

@@ -459,37 +459,82 @@ class MacroBar extends StatelessWidget {
   final Color color;
   final String unit;
 
+  /// How far past [target] [eaten] is, or 0 when it isn't.
+  static num overBy(num eaten, num target) =>
+      target > 0 && eaten > target ? eaten - target : 0;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 5,
-      children: [
-        Row(
-          children: [
-            // The label gives way first, so large text never overflows.
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelMedium,
+    final over = overBy(eaten, target);
+    final amount = '${groupDigits(eaten)} / ${groupDigits(target)} $unit';
+    return Semantics(
+      label:
+          '$label, ${groupDigits(eaten)} of ${groupDigits(target)} '
+          '${_spoken(unit)}'
+          '${over > 0 ? ', ${groupDigits(over)} over' : ''}',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 5,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Label and amount each get up to half the row, so large text never
+              // overflows; the gap between them takes what is left.
+              // Over target is said in words as well as drawn, so it
+              // doesn't depend on seeing the stripes.
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    text: label,
+                    children: [
+                      if (over > 0)
+                        TextSpan(
+                          text: '  +${groupDigits(over)} $unit Over',
+                          style: text.bodySmall?.copyWith(
+                            color: context.colors.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelMedium,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${groupDigits(eaten)} / ${groupDigits(target)} $unit',
-              style: text.bodySmall,
-            ),
-          ],
-        ),
-        FillBar(
-          value: target == 0 ? 0 : (eaten / target).toDouble(),
-          color: color,
-        ),
-      ],
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  amount,
+                  textAlign: TextAlign.right,
+                  style: over > 0
+                      ? text.bodySmall?.copyWith(
+                          color: context.colors.text,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : text.bodySmall,
+                ),
+              ),
+            ],
+          ),
+          FillBar(
+            value: target == 0 ? 0 : (eaten / target).toDouble(),
+            color: color,
+            striped: over > 0,
+          ),
+        ],
+      ),
     );
   }
+
+  static String _spoken(String unit) => switch (unit) {
+    'g' => 'grams',
+    'kcal' => 'calories',
+    _ => unit,
+  };
 }
 
 /// How long every bar and ring takes to fill.
@@ -520,24 +565,133 @@ class FillBar extends StatelessWidget {
     required this.value,
     required this.color,
     this.height = 8,
+    this.striped = false,
   });
   final double value;
   final Color color;
   final double height;
+
+  /// Diagonal stripes over the fill: past the target, or outside a range.
+  /// A pattern, so the state doesn't rely on colour alone.
+  final bool striped;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(height / 2),
     child: AnimatedFill(
       value: value,
-      builder: (_, v) => LinearProgressIndicator(
-        value: v,
-        minHeight: height,
-        color: color,
-        backgroundColor: context.colors.barTrack,
-      ),
+      builder: (_, v) {
+        final bar = LinearProgressIndicator(
+          value: v,
+          minHeight: height,
+          color: color,
+          backgroundColor: context.colors.barTrack,
+        );
+        if (!striped) return bar;
+        return Stack(
+          children: [
+            bar,
+            Positioned.fill(
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                child: CustomPaint(
+                  painter: _StripesPainter(context.colors.surface),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
+}
+
+/// A calorie-style ring that fills from the top, clockwise. Past full it
+/// stays full and, like [FillBar], can be [striped] so "over" doesn't
+/// depend on colour alone.
+class FillRing extends StatelessWidget {
+  const FillRing({
+    super.key,
+    required this.value,
+    required this.color,
+    this.strokeWidth = 12,
+    this.striped = false,
+  });
+  final double value;
+  final Color color;
+  final double strokeWidth;
+  final bool striped;
+
+  @override
+  Widget build(BuildContext context) => AnimatedFill(
+    value: value,
+    builder: (_, v) => Stack(
+      fit: StackFit.expand,
+      children: [
+        CircularProgressIndicator(
+          value: v,
+          strokeWidth: strokeWidth,
+          strokeCap: StrokeCap.round,
+          color: color,
+          backgroundColor: context.colors.brandSoft,
+        ),
+        if (striped)
+          CustomPaint(
+            painter: _StripesPainter(
+              context.colors.surface,
+              ring: (sweep: v.clamp(0.0, 1.0), width: strokeWidth),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Thin diagonal lines in [color], 6 dp apart.
+/// With [ring], only the filled part of a ring of that stroke width is
+/// covered, from the top, clockwise.
+class _StripesPainter extends CustomPainter {
+  _StripesPainter(this.color, {this.ring});
+  final Color color;
+  final ({double sweep, double width})? ring;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.55)
+      ..strokeWidth = 2;
+    if (ring == null) canvas.clipRect(Offset.zero & size);
+    if (ring case (:final sweep, :final width)) {
+      // CircularProgressIndicator centres its stroke on the box's edge
+      // circle, so the band runs half a stroke either side of it.
+      final box = Offset.zero & size;
+      final outer = box.inflate(width / 2);
+      final band = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addOval(outer)
+        ..addOval(box.deflate(width / 2));
+      canvas.clipPath(band);
+      if (sweep < 1) {
+        canvas.clipPath(
+          Path()
+            ..moveTo(box.center.dx, box.center.dy)
+            ..arcTo(outer, -math.pi / 2, sweep * 2 * math.pi, false)
+            ..close(),
+        );
+      }
+    }
+    // A ring's band reaches past the box, so the lines do too.
+    final pad = ring?.width ?? 0;
+    final h = size.height + 2 * pad;
+    for (var x = -pad - h; x < size.width + pad; x += 6) {
+      canvas.drawLine(Offset(x, size.height + pad), Offset(x + h, -pad), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StripesPainter old) =>
+      old.color != color || old.ring != ring;
 }
 
 /// A title, an optional line under it and a switch, for cards (a

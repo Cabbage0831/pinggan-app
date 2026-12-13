@@ -181,39 +181,49 @@ class TodayScreen extends ConsumerWidget {
             const CardTitle(Icons.donut_large, 'Today\'s Macros'),
             Row(
               children: [
-                SizedBox.square(
-                  dimension: 120,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      AnimatedFill(
-                        value: eaten.kcal / targets.kcal,
-                        builder: (_, v) => CircularProgressIndicator(
-                          value: v,
-                          strokeWidth: 12,
-                          strokeCap: StrokeCap.round,
+                Semantics(
+                  label: left < 0
+                      ? '${groupDigits(-left)} calories over your '
+                            '${groupDigits(targets.kcal)} target'
+                      : '${groupDigits(left)} calories left of '
+                            '${groupDigits(targets.kcal)}',
+                  excludeSemantics: true,
+                  child: SizedBox.square(
+                    dimension: 120,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        FillRing(
+                          value: eaten.kcal / targets.kcal,
                           color: left < 0
                               ? context.colors.warning
                               : context.colors.kcal,
-                          backgroundColor: context.colors.brandSoft,
+                          striped: left < 0,
                         ),
-                      ),
-                      Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              groupDigits(left.abs()),
-                              style: text.headlineSmall,
-                            ),
-                            Text(
-                              left < 0 ? 'kcal over' : 'kcal left',
-                              style: text.bodySmall,
-                            ),
-                          ],
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                left < 0
+                                    ? '+${groupDigits(-left)}'
+                                    : groupDigits(left),
+                                style: text.headlineSmall,
+                              ),
+                              Text(
+                                left < 0 ? 'kcal Over' : 'kcal left',
+                                style: left < 0
+                                    ? text.bodySmall?.copyWith(
+                                        color: context.colors.text,
+                                        fontWeight: FontWeight.w700,
+                                      )
+                                    : text.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 20),

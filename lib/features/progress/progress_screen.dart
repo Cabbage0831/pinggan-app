@@ -243,7 +243,7 @@ TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
 
 TextStyle _axisStyle(BuildContext context) => TextStyle(
   fontFamily: AppFonts.body,
-  fontSize: 11,
+  fontSize: 12,
   color: context.colors.textMuted,
 );
 
@@ -672,9 +672,21 @@ class _IntakeCard extends StatelessWidget {
                             BarChartRodData(
                               toY: n.of(d) * t,
                               width: 28,
+                              // Today is still filling up: a light fill
+                              // with an edge in the full colour, so the
+                              // bar still reads at 3:1.
                               color: d.date == today
                                   ? _todayColor(context.colors, n)
                                   : _color(context.colors, n),
+                              borderSide: d.date == today
+                                  ? BorderSide(
+                                      color: _color(context.colors, n),
+                                      width: 2,
+                                    )
+                                  : const BorderSide(
+                                      color: Colors.transparent,
+                                      width: 0,
+                                    ),
                               borderRadius: BorderRadius.circular(5),
                             ),
                         ],

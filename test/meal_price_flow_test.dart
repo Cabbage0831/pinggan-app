@@ -184,7 +184,7 @@ void main() {
     }
 
     // A dish eaten out, new: a quick estimate with calories and protein.
-    await tester.tap(find.text('Ate Out? Pick the Dish and Price'));
+    await tapText('Ate Out? Pick the Dish and Price');
     await waitFor(find.widgetWithText(TextField, 'Calories'));
     await settle();
     await tester.enterText(
