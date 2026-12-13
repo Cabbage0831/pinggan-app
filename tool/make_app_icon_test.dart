@@ -129,7 +129,7 @@ const _adaptiveXml = '''<?xml version="1.0" encoding="utf-8"?>
 
 void main() {
   test('write the launcher icons', () async {
-    final res = 'android/app/src';
+    const res = 'android/app/src';
     for (final MapEntry(key: variant, value: colors) in _variants.entries) {
       final ink = colors.first;
       final well = _well[variant]!;

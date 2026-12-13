@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pinggan_app/data/meal_scanner.dart';
 
+import '../support/json_path.dart';
 import 'label_scanner_test.dart' show geminiAnswer;
 
 const _meal = {
@@ -67,14 +68,17 @@ void main() {
       expect(sent.headers['X-Pinggan-Token'], 'secret');
       expect(sent.headers.containsKey('X-Pinggan-Lite'), isFalse);
       final body = jsonDecode(sent.body) as Map<String, dynamic>;
-      final parts = body['contents'][0]['parts'] as List;
-      expect(parts[0]['inline_data']['data'], base64Encode(photo));
-      final prompt = parts[1]['text'] as String;
+      final parts = jsonAt(body, ['contents', 0, 'parts']);
+      expect(jsonAt(parts, [0, 'inline_data', 'data']), base64Encode(photo));
+      final prompt = jsonAt(parts, [1, 'text'])! as String;
       expect(prompt, contains('"half rice"'));
       expect(prompt, contains('"Chicken rice"'));
-      expect(body['generationConfig']['responseMimeType'], 'application/json');
       expect(
-        body['generationConfig']['thinkingConfig']['thinkingLevel'],
+        jsonAt(body, ['generationConfig', 'responseMimeType']),
+        'application/json',
+      );
+      expect(
+        jsonAt(body, ['generationConfig', 'thinkingConfig', 'thinkingLevel']),
         'low',
       );
 
@@ -96,13 +100,16 @@ void main() {
   test('maps answers to failures', () async {
     expect(
       await failure(
-        http.Response(geminiAnswer({'isFood': false, 'items': []}), 200),
+        http.Response(
+          geminiAnswer({'isFood': false, 'items': <Object>[]}),
+          200,
+        ),
       ),
       MealScanFailure.notFood,
     );
     expect(
       await failure(
-        http.Response(geminiAnswer({'isFood': true, 'items': []}), 200),
+        http.Response(geminiAnswer({'isFood': true, 'items': <Object>[]}), 200),
       ),
       MealScanFailure.unreadable,
     );

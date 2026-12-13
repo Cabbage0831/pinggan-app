@@ -39,7 +39,10 @@ void main() {
   });
 
   test('not food', () {
-    expect(MealScan.fromJson({'isFood': false, 'items': []}).isFood, isFalse);
+    expect(
+      MealScan.fromJson({'isFood': false, 'items': <Object>[]}).isFood,
+      isFalse,
+    );
   });
 
   test('a food at another weight scales its nutrition', () {
