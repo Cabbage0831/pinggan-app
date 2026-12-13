@@ -152,6 +152,23 @@ void main() {
     await waitFor(find.text('Done'));
     await settle();
     expect(tester.takeException(), isNull);
+    // The search narrows the list (Malay names too), and clearing it
+    // brings every food back.
+    final sheetSearch = find.widgetWithText(TextField, 'Search Foods');
+    await tester.enterText(sheetSearch, 'telur');
+    await settle();
+    final eggTitles = [
+      for (final t in tester.widgetList<CheckboxListTile>(
+        find.byType(CheckboxListTile),
+      ))
+        (t.title! as Text).data!,
+    ];
+    expect(eggTitles, contains('Eggs'));
+    // Fewer foods than the whole list (eggs, egg noodles…).
+    expect(eggTitles.length, lessThan(20));
+    await tester.tap(find.byTooltip('Clear Search'));
+    await settle();
+    expect(find.byType(CheckboxListTile), findsWidgets);
     final firstFood = find.byType(CheckboxListTile).first;
     final foodName =
         ((tester.widget<CheckboxListTile>(firstFood).title! as Text).data!)

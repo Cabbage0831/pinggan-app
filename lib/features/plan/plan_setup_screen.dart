@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
+import '../../data/food_queries.dart';
 import '../../data/plan_queries.dart';
+import '../../domain/leave_out.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
@@ -277,6 +279,7 @@ Future<void> _pickLeaveOut(
   final picked = await showModalBottomSheet<Set<String>>(
     context: context,
     isScrollControlled: true,
+    showDragHandle: true,
     builder: (_) => _LeaveOutSheet(foods: foods, initial: current),
   );
   if (picked != null) {
@@ -295,45 +298,127 @@ class _LeaveOutSheet extends StatefulWidget {
 
 class _LeaveOutSheetState extends State<_LeaveOutSheet> {
   late final _picked = {...widget.initial};
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final sorted = [...widget.foods]
-      ..sort((a, b) => a.food.name.compareTo(b.food.name));
+    final text = Theme.of(context).textTheme;
+    final query = _search.text;
+    final shown = leaveOutOrder(
+      widget.foods,
+      query: query,
+      // Pinned from when the sheet opened, so a ticked food stays put.
+      pinned: (f) => widget.initial.contains(f.id),
+      text: (f) => searchableFood(f.food),
+    );
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.8,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
       builder: (context, scroll) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListTile(
-            title: Text(
-              'Leave Out',
-              style: Theme.of(context).textTheme.titleMedium,
+          // The drag handle sits above; this is the sheet's header.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.md,
             ),
-            trailing: FilledButton(
-              // The theme makes filled buttons full width, which a
-              // ListTile's trailing slot can't lay out.
-              style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
-              onPressed: () => Navigator.of(context).pop(_picked),
-              child: const Text('Done'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Leave Out', style: text.titleLarge),
+                      Text(
+                        _picked.isEmpty
+                            ? 'Tick foods the plan should never use.'
+                            : '${_picked.length} '
+                                  '${_picked.length == 1 ? 'food' : 'foods'} '
+                                  'left out',
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton(
+                  // The theme makes filled buttons full width, which a Row
+                  // can't lay out.
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(64, 44),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(_picked),
+                  child: const Text('Done'),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.sm,
+            ),
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search Foods',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear Search',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(_search.clear),
+                      ),
+              ),
             ),
           ),
           const Divider(),
           Expanded(
-            child: ListView(
-              controller: scroll,
-              children: [
-                for (final f in sorted)
-                  CheckboxListTile(
-                    title: Text(f.food.name),
-                    value: _picked.contains(f.id),
-                    onChanged: (v) => setState(
-                      () =>
-                          v == true ? _picked.add(f.id) : _picked.remove(f.id),
-                    ),
+            child: shown.isEmpty
+                ? ListView(
+                    controller: scroll,
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    children: [
+                      Text(
+                        'No foods match "${query.trim()}".',
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium?.copyWith(
+                          color: context.colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.builder(
+                    controller: scroll,
+                    itemCount: shown.length,
+                    itemBuilder: (context, i) {
+                      final f = shown[i];
+                      return CheckboxListTile(
+                        key: ValueKey(f.id),
+                        title: Text(f.food.name),
+                        value: _picked.contains(f.id),
+                        onChanged: (v) => setState(
+                          () => v == true
+                              ? _picked.add(f.id)
+                              : _picked.remove(f.id),
+                        ),
+                      );
+                    },
                   ),
-              ],
-            ),
           ),
         ],
       ),

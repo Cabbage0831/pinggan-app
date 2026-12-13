@@ -115,6 +115,16 @@ void main() {
       await tester.tap(plan);
       await settle(40);
       await shot('plan_setup');
+      final choose = find.text('Choose');
+      await tester.scrollUntilVisible(
+        choose,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(choose);
+      await shot('plan_leave_out');
+      await tester.tap(find.text('Done'));
+      await settle(10);
       await tester.tap(find.text('Make My Plan'));
       await settle(60);
       await shot('plan_meals');
