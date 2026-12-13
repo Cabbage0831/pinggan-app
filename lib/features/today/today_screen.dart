@@ -195,7 +195,9 @@ class TodayScreen extends ConsumerWidget {
                       children: [
                         FillRing(
                           value: eaten.kcal / targets.kcal,
-                          color: context.colors.kcal,
+                          color: left < 0
+                              ? context.colors.warning
+                              : context.colors.kcal,
                           striped: left < 0,
                         ),
                         Center(
