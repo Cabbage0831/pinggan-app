@@ -9,6 +9,7 @@ import '../../app/reminders.dart';
 import '../../app/version.dart';
 import '../../data/backup.dart';
 import '../../data/database.dart';
+import '../../data/plan_queries.dart';
 import '../../data/meal_scan_queries.dart';
 import '../../data/prices/price_sync.dart';
 import '../../data/queries.dart';
@@ -104,6 +105,16 @@ class SettingsScreen extends ConsumerWidget {
                 '${_trim(profile.heightCm)} cm · '
                 '${profile.trainingDaysPerWeek} training days',
             onTap: () => open(const AboutYouScreen(editing: true)),
+          ),
+          SwitchRow(
+            title: 'More on Training Days',
+            subtitle: ref.watch(trainingWeekdaysProvider).isEmpty
+                ? 'Give your split\'s days a weekday to use this.'
+                : '10% more calories on training days, less on the '
+                      'others. The week adds up the same.',
+            padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+            value: profile.moreOnTrainingDays,
+            onChanged: (v) => db.setMoreOnTrainingDays(v),
           ),
         ]),
         _Section('Food', [

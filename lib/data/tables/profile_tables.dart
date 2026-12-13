@@ -33,6 +33,11 @@ class Profiles extends Table with SyncColumns {
   /// Weekly food budget (FR-COST-12); null = no budget.
   RealColumn get weeklyBudgetRm => real().nullable()();
 
+  /// "More on Training Days": training days of the split get 10% more
+  /// calories and the other days fewer (item 14). Added in schema 5.
+  BoolColumn get moreOnTrainingDays =>
+      boolean().withDefault(const Constant(false))();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override

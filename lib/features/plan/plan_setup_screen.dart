@@ -1,0 +1,450 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../data/database.dart';
+import '../../data/plan_queries.dart';
+import '../../domain/meal_planner.dart';
+import '../../domain/splits.dart';
+import '../../domain/targets.dart';
+import '../../theme/app_theme.dart';
+import '../common/widgets.dart';
+import 'meal_plan_screen.dart';
+
+/// Opens the meal plans: the list when there are some, otherwise straight
+/// to "Plan My Week".
+Future<void> openMealPlans(BuildContext context, WidgetRef ref) async {
+  final plans = await ref.read(databaseProvider).watchPlans().first;
+  if (!context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          plans.isEmpty ? const PlanSetupScreen() : const MealPlansScreen(),
+    ),
+  );
+}
+
+/// "Plan My Week" (roadmap item 14): which meals are eaten out, what they
+/// usually are, which foods to leave out, then the cheapest plan.
+class PlanSetupScreen extends ConsumerStatefulWidget {
+  const PlanSetupScreen({super.key});
+
+  @override
+  ConsumerState<PlanSetupScreen> createState() => _PlanSetupScreenState();
+}
+
+class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
+  bool _snack = true;
+
+  /// Meals eaten out, as (weekday, slot).
+  final _out = <(int, MealSlot)>{};
+  EatingOut? _eatingOut;
+  bool _fromAverage = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final db = ref.read(databaseProvider);
+    db.eatingOutAverage().then((e) {
+      if (!mounted) return;
+      setState(() {
+        _eatingOut = e;
+        _fromAverage = !identical(e, EatingOut.placeholder);
+      });
+    });
+  }
+
+  List<MealSlot> get _slots => [
+    MealSlot.breakfast,
+    MealSlot.lunch,
+    MealSlot.dinner,
+    if (_snack) MealSlot.snack,
+  ];
+
+  Future<void> _make() async {
+    setState(() => _busy = true);
+    try {
+      final foods = await ref.read(planFoodsProvider.future);
+      final leaveOut = await ref.read(databaseProvider).readPlanLeaveOut();
+      final out = _eatingOut ?? EatingOut.placeholder;
+      final days = [
+        for (var w = 1; w <= 7; w++)
+          DayRequest(
+            weekday: w,
+            targets: ref.read(dayTargetsProvider(w))!,
+            cooking: {
+              for (final s in _slots)
+                if (!_out.contains((w, s))) s,
+            },
+            eatingOut: {
+              for (final s in _slots)
+                if (_out.contains((w, s))) s: out,
+            },
+          ),
+      ];
+      final plan = planWeek(days, foods, leaveOut: leaveOut);
+      if (!mounted) return;
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => MealPlanScreen(draft: plan)),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final profile = ref.watch(profileProvider).value;
+    final training = ref.watch(trainingWeekdaysProvider);
+    final leaveOut = ref.watch(planLeaveOutProvider).value ?? const {};
+    final foods = ref.watch(planFoodsProvider).value;
+    final monday = ref.watch(dayTargetsProvider(1));
+    final out = _eatingOut;
+    final more = profile?.moreOnTrainingDays ?? false;
+
+    final trainingT = [
+      for (var w = 1; w <= 7; w++) ref.watch(dayTargetsProvider(w)),
+    ];
+    final t = trainingT.whereType<DayTargets>().toList();
+    final up = t.where((d) => d.kind == DayKind.training).firstOrNull;
+    final down = t.where((d) => d.kind == DayKind.rest).firstOrNull;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Plan My Week')),
+      bottomNavigationBar: BottomAction(
+        label: _busy ? 'Planning…' : 'Make My Plan',
+        onPressed: _busy || monday == null || foods == null ? null : _make,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text(
+            'The cheapest week of meals that meets your calorie and protein '
+            'targets, from your shop\'s prices and your own.',
+            style: text.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            gap: 8,
+            children: [
+              const CardTitle(Icons.flag_outlined, 'Targets'),
+              if (monday != null)
+                Text(
+                  up != null && down != null
+                      ? 'Training days ${kcal(up.kcal)}, other days '
+                            '${kcal(down.kcal)} · ${monday.proteinG} g protein'
+                      : '${kcal(monday.kcal)} · ${monday.proteinG} g protein '
+                            'a day',
+                  style: text.bodyMedium,
+                ),
+              SwitchRow(
+                title: 'More on Training Days',
+                subtitle: training.isEmpty
+                    ? 'Give your split\'s days a weekday to use this.'
+                    : '${(trainingDayBoost * 100).round()}% more on '
+                          '${training.map(weekdayShort).join(', ')}, less on '
+                          'the other days. Today uses it too.',
+                value: more,
+                onChanged: profile == null
+                    ? null
+                    : (v) =>
+                          ref.read(databaseProvider).setMoreOnTrainingDays(v),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            gap: 8,
+            children: [
+              const CardTitle(Icons.storefront_outlined, 'Eating Out'),
+              Text(
+                'Tap the meals you won\'t cook. They\'re left for eating '
+                'out, with their calories and price set aside.',
+                style: text.bodySmall,
+              ),
+              _OutGrid(
+                slots: _slots,
+                out: _out,
+                onToggle: (k) => setState(
+                  () => _out.contains(k) ? _out.remove(k) : _out.add(k),
+                ),
+              ),
+              SwitchRow(
+                title: 'Plan a Snack',
+                value: _snack,
+                onChanged: (v) => setState(() {
+                  _snack = v;
+                  _out.removeWhere((k) => k.$2 == MealSlot.snack);
+                }),
+              ),
+              if (out != null) ...[
+                Text('Each meal out', style: text.labelMedium),
+                Row(
+                  spacing: 8,
+                  children: [
+                    _NumberField(
+                      label: 'kcal',
+                      value: out.kcal,
+                      onChanged: (v) =>
+                          setState(() => _eatingOut = out.copyWith(kcal: v)),
+                    ),
+                    _NumberField(
+                      label: 'Protein g',
+                      value: out.proteinG,
+                      onChanged: (v) => setState(
+                        () => _eatingOut = out.copyWith(proteinG: v),
+                      ),
+                    ),
+                    _NumberField(
+                      label: 'RM',
+                      value: out.priceRm,
+                      decimals: true,
+                      onChanged: (v) =>
+                          setState(() => _eatingOut = out.copyWith(priceRm: v)),
+                    ),
+                  ],
+                ),
+                Text(
+                  _fromAverage
+                      ? 'The average of your Ate Out meals in the last 4 '
+                            'weeks. Change any meal later in the plan.'
+                      : 'A typical plate until you\'ve logged '
+                            '$eatingOutMinMeals Ate Out meals. Change any '
+                            'meal later in the plan.',
+                  style: text.bodySmall,
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            gap: 8,
+            children: [
+              CardTitle(
+                Icons.block,
+                'Leave Out',
+                trailing: TextButton(
+                  onPressed: foods == null
+                      ? null
+                      : () => _pickLeaveOut(context, ref, foods, leaveOut),
+                  child: const Text('Choose'),
+                ),
+              ),
+              if (leaveOut.isEmpty)
+                Text(
+                  'Foods you don\'t eat or can\'t cook. None yet.',
+                  style: text.bodySmall,
+                )
+              else
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final f in foods ?? const <PlanFood>[])
+                      if (leaveOut.contains(f.id))
+                        InputChip(
+                          label: Text(f.food.name.split(',').first),
+                          onDeleted: () => ref
+                              .read(databaseProvider)
+                              .setPlanLeaveOut({...leaveOut}..remove(f.id)),
+                        ),
+                  ],
+                ),
+              if (foods != null)
+                Text(
+                  '${foods.length} foods have a price to plan with.',
+                  style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _pickLeaveOut(
+  BuildContext context,
+  WidgetRef ref,
+  List<PlanFood> foods,
+  Set<String> current,
+) async {
+  final picked = await showModalBottomSheet<Set<String>>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => _LeaveOutSheet(foods: foods, initial: current),
+  );
+  if (picked != null) {
+    await ref.read(databaseProvider).setPlanLeaveOut(picked);
+  }
+}
+
+class _LeaveOutSheet extends StatefulWidget {
+  const _LeaveOutSheet({required this.foods, required this.initial});
+  final List<PlanFood> foods;
+  final Set<String> initial;
+
+  @override
+  State<_LeaveOutSheet> createState() => _LeaveOutSheetState();
+}
+
+class _LeaveOutSheetState extends State<_LeaveOutSheet> {
+  late final _picked = {...widget.initial};
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [...widget.foods]
+      ..sort((a, b) => a.food.name.compareTo(b.food.name));
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      builder: (context, scroll) => Column(
+        children: [
+          ListTile(
+            title: Text(
+              'Leave Out',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            trailing: FilledButton(
+              // The theme makes filled buttons full width, which a
+              // ListTile's trailing slot can't lay out.
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+              onPressed: () => Navigator.of(context).pop(_picked),
+              child: const Text('Done'),
+            ),
+          ),
+          const Divider(),
+          Expanded(
+            child: ListView(
+              controller: scroll,
+              children: [
+                for (final f in sorted)
+                  CheckboxListTile(
+                    title: Text(f.food.name),
+                    value: _picked.contains(f.id),
+                    onChanged: (v) => setState(
+                      () =>
+                          v == true ? _picked.add(f.id) : _picked.remove(f.id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Weekdays across, meals down: tap a cell to mark the meal eaten out.
+class _OutGrid extends StatelessWidget {
+  const _OutGrid({
+    required this.slots,
+    required this.out,
+    required this.onToggle,
+  });
+  final List<MealSlot> slots;
+  final Set<(int, MealSlot)> out;
+  final void Function((int, MealSlot)) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      spacing: 4,
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: 76),
+            for (var w = 1; w <= 7; w++)
+              Expanded(
+                child: Text(
+                  weekdayShort(w),
+                  textAlign: TextAlign.center,
+                  style: text.labelSmall,
+                ),
+              ),
+          ],
+        ),
+        for (final s in slots)
+          Row(
+            children: [
+              SizedBox(
+                width: 76,
+                child: Text(slotName(s), style: text.bodySmall),
+              ),
+              for (var w = 1; w <= 7; w++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Semantics(
+                      label:
+                          '${weekdayName(w)} ${slotName(s)}, '
+                          '${out.contains((w, s)) ? 'eating out' : 'cooking'}',
+                      button: true,
+                      excludeSemantics: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => onToggle((w, s)),
+                        child: Container(
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: out.contains((w, s))
+                                ? scheme.primary
+                                : AppColors.background,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: out.contains((w, s))
+                              ? const Icon(
+                                  Icons.storefront,
+                                  size: 16,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _NumberField extends StatelessWidget {
+  const _NumberField({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.decimals = false,
+  });
+  final String label;
+  final double value;
+  final ValueChanged<double> onChanged;
+  final bool decimals;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: TextFormField(
+      initialValue: decimals
+          ? value.toStringAsFixed(2)
+          : value.round().toString(),
+      keyboardType: TextInputType.numberWithOptions(decimal: decimals),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(decimals ? r'[\d.]' : r'\d')),
+      ],
+      decoration: InputDecoration(labelText: label, isDense: true),
+      onChanged: (s) {
+        final v = double.tryParse(s);
+        if (v != null && v >= 0) onChanged(v);
+      },
+    ),
+  );
+}

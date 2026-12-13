@@ -195,4 +195,46 @@ void main() {
       expect(t.carbG, greaterThanOrEqualTo(0));
     });
   });
+
+  group('targets by day (item 14)', () {
+    DayTargets day(
+      int weekday, {
+      bool on = true,
+      Set<int> train = const {1, 3, 5},
+    }) => targetsForDay(
+      kcal: 2400,
+      proteinG: 140,
+      carbG: 290,
+      fatG: 72,
+      weekday: weekday,
+      trainingWeekdays: train,
+      moreOnTrainingDays: on,
+    );
+
+    test('off: every day is the goal\'s', () {
+      final d = day(1, on: false);
+      expect((d.kcal, d.carbG, d.kind), (2400, 290, DayKind.flat));
+    });
+
+    test('training days get 10% more from carbs; the week still adds up', () {
+      final train = day(1);
+      expect(train.kind, DayKind.training);
+      expect(train.kcal, 2640);
+      expect(train.carbG, 350);
+      expect(train.proteinG, 140);
+      expect(train.fatG, 72);
+      final rest = day(2);
+      expect(rest.kind, DayKind.rest);
+      // 3 days × 240 kcal more = 720 kcal off 4 days = 180 kcal each.
+      expect(rest.kcal, 2220);
+      expect(rest.carbG, 245);
+      final week = [for (var w = 1; w <= 7; w++) day(w).kcal];
+      expect(week.fold(0, (a, b) => a + b), 7 * 2400);
+    });
+
+    test('no split, or training every day: flat', () {
+      expect(day(1, train: const {}).kind, DayKind.flat);
+      expect(day(1, train: const {1, 2, 3, 4, 5, 6, 7}).kcal, 2400);
+    });
+  });
 }

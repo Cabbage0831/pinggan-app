@@ -4,6 +4,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'enums.dart';
 import 'tables/common.dart';
 import 'tables/food_tables.dart';
+import 'tables/plan_tables.dart';
 import 'tables/price_tables.dart';
 import 'tables/profile_tables.dart';
 import 'tables/workout_tables.dart';
@@ -51,6 +52,9 @@ part 'database.g.dart';
     SplitExercises,
     WorkoutSessions,
     SetLogs,
+    // Meal plans (item 14)
+    MealPlans,
+    MealPlanItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -59,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pinggan'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -71,6 +75,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) await m.addColumn(mealEntries, mealEntries.photo);
       // 4: bundled foods have other names to search by (food list v5).
       if (from < 4) await m.addColumn(foods, foods.searchNames);
+      // 5: meal plans, and more calories on training days (item 14).
+      if (from < 5) {
+        await m.addColumn(profiles, profiles.moreOnTrainingDays);
+        await m.createTable(mealPlans);
+        await m.createTable(mealPlanItems);
+        await m.createIndex(mealPlanItemsPlan);
+      }
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, per connection.
