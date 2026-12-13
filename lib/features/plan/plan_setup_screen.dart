@@ -473,12 +473,13 @@ class _OutGrid extends StatelessWidget {
                           '${weekdayName(w)} ${slotName(s)}, '
                           '${out.contains((w, s)) ? 'eating out' : 'cooking'}',
                       button: true,
+                      selected: out.contains((w, s)),
                       excludeSemantics: true,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(8),
                         onTap: () => onToggle((w, s)),
                         child: Container(
-                          height: 36,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: out.contains((w, s))
                                 ? scheme.primary

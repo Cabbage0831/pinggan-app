@@ -713,12 +713,12 @@ class _MuscleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    // In range: the tab's soft shade, so the strong warning colour stands
-    // out on the few bars that are off (the full coral and the warning
-    // orange are too close to tell apart).
+    // In range: the tab's full colour (the soft shade was 1.4:1 on the
+    // track, too faint to read). Off range: the warning colour with stripes
+    // and a warning icon, since coral and orange are close in hue.
     final color = flagged
         ? context.colors.warning
-        : Theme.of(context).colorScheme.primaryFixedDim;
+        : Theme.of(context).colorScheme.primary;
     return Semantics(
       label: '$name, ${_n(sets)} sets${flagged ? ', outside 10 to 20' : ''}',
       excludeSemantics: true,
@@ -726,16 +726,25 @@ class _MuscleBar extends StatelessWidget {
         children: [
           SizedBox(
             width: 92,
-            child: Text(
-              name,
-              style: text.bodySmall?.copyWith(
-                color: flagged ? color : context.colors.text,
-                fontWeight: flagged ? FontWeight.w600 : null,
-              ),
+            child: Row(
+              spacing: 2,
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    style: text.bodySmall?.copyWith(
+                      color: flagged ? color : context.colors.text,
+                      fontWeight: flagged ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ),
+                if (flagged)
+                  Icon(Icons.warning_amber_rounded, size: 14, color: color),
+              ],
             ),
           ),
           Expanded(
-            child: FillBar(value: share, color: color),
+            child: FillBar(value: share, color: color, striped: flagged),
           ),
           SizedBox(
             width: 36,

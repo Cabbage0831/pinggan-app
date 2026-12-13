@@ -113,7 +113,7 @@ ThemeData buildAppTheme({
     labelLarge: body(16, weight: FontWeight.w600),
     labelMedium: body(13, weight: FontWeight.w600),
     // Source notes, nav labels
-    labelSmall: body(11, color: c.textMuted),
+    labelSmall: body(12, color: c.textMuted),
   );
 
   final buttonText = body(16, weight: FontWeight.w600);
@@ -158,6 +158,17 @@ ThemeData buildAppTheme({
     // switch an empty one (nothing is drawn).
     switchTheme: SwitchThemeData(
       thumbIcon: WidgetStateProperty.all(const Icon(null)),
+      // Off: a muted thumb and edge that read at 3:1 on white (the default
+      // outline colour was 1.4:1, so an off switch nearly disappeared).
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? Colors.white : c.textMuted,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : c.textMuted,
+      ),
     ),
     // Every secondary bordered button: compact, light-teal border. The tap
     // area is still padded out to 48 dp (materialTapTargetSize).
@@ -217,8 +228,8 @@ ThemeData buildAppTheme({
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? body(11, weight: FontWeight.w600, color: accent.color)
-            : body(11, color: c.textMuted),
+            ? body(12, weight: FontWeight.w600, color: accent.color)
+            : body(12, color: c.textMuted),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
