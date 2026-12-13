@@ -607,28 +607,91 @@ class FillBar extends StatelessWidget {
   );
 }
 
-/// Thin diagonal lines in [color], 6 dp apart.
-class _StripesPainter extends CustomPainter {
-  _StripesPainter(this.color);
+/// A calorie-style ring that fills from the top, clockwise. Past full it
+/// stays full and, like [FillBar], can be [striped] so "over" doesn't
+/// depend on colour alone.
+class FillRing extends StatelessWidget {
+  const FillRing({
+    super.key,
+    required this.value,
+    required this.color,
+    this.strokeWidth = 12,
+    this.striped = false,
+  });
+  final double value;
   final Color color;
+  final double strokeWidth;
+  final bool striped;
+
+  @override
+  Widget build(BuildContext context) => AnimatedFill(
+    value: value,
+    builder: (_, v) => Stack(
+      fit: StackFit.expand,
+      children: [
+        CircularProgressIndicator(
+          value: v,
+          strokeWidth: strokeWidth,
+          strokeCap: StrokeCap.round,
+          color: color,
+          backgroundColor: context.colors.brandSoft,
+        ),
+        if (striped)
+          CustomPaint(
+            painter: _StripesPainter(
+              context.colors.surface,
+              ring: (sweep: v.clamp(0.0, 1.0), width: strokeWidth),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Thin diagonal lines in [color], 6 dp apart.
+/// With [ring], only the filled part of a ring of that stroke width is
+/// covered, from the top, clockwise.
+class _StripesPainter extends CustomPainter {
+  _StripesPainter(this.color, {this.ring});
+  final Color color;
+  final ({double sweep, double width})? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color.withValues(alpha: 0.55)
       ..strokeWidth = 2;
-    canvas.clipRect(Offset.zero & size);
-    for (var x = -size.height; x < size.width; x += 6) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint,
-      );
+    if (ring == null) canvas.clipRect(Offset.zero & size);
+    if (ring case (:final sweep, :final width)) {
+      // CircularProgressIndicator centres its stroke on the box's edge
+      // circle, so the band runs half a stroke either side of it.
+      final box = Offset.zero & size;
+      final outer = box.inflate(width / 2);
+      final band = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addOval(outer)
+        ..addOval(box.deflate(width / 2));
+      canvas.clipPath(band);
+      if (sweep < 1) {
+        canvas.clipPath(
+          Path()
+            ..moveTo(box.center.dx, box.center.dy)
+            ..arcTo(outer, -math.pi / 2, sweep * 2 * math.pi, false)
+            ..close(),
+        );
+      }
+    }
+    // A ring's band reaches past the box, so the lines do too.
+    final pad = ring?.width ?? 0;
+    final h = size.height + 2 * pad;
+    for (var x = -pad - h; x < size.width + pad; x += 6) {
+      canvas.drawLine(Offset(x, size.height + pad), Offset(x + h, -pad), paint);
     }
   }
 
   @override
-  bool shouldRepaint(_StripesPainter old) => old.color != color;
+  bool shouldRepaint(_StripesPainter old) =>
+      old.color != color || old.ring != ring;
 }
 
 /// A title, an optional line under it and a switch, for cards (a

@@ -193,29 +193,29 @@ class TodayScreen extends ConsumerWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        AnimatedFill(
+                        FillRing(
                           value: eaten.kcal / targets.kcal,
-                          builder: (_, v) => CircularProgressIndicator(
-                            value: v,
-                            strokeWidth: 12,
-                            strokeCap: StrokeCap.round,
-                            color: left < 0
-                                ? context.colors.warning
-                                : context.colors.kcal,
-                            backgroundColor: context.colors.brandSoft,
-                          ),
+                          color: context.colors.kcal,
+                          striped: left < 0,
                         ),
                         Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                groupDigits(left.abs()),
+                                left < 0
+                                    ? '+${groupDigits(-left)}'
+                                    : groupDigits(left),
                                 style: text.headlineSmall,
                               ),
                               Text(
-                                left < 0 ? 'kcal over' : 'kcal left',
-                                style: text.bodySmall,
+                                left < 0 ? 'kcal Over' : 'kcal left',
+                                style: left < 0
+                                    ? text.bodySmall?.copyWith(
+                                        color: context.colors.text,
+                                        fontWeight: FontWeight.w700,
+                                      )
+                                    : text.bodySmall,
                               ),
                             ],
                           ),

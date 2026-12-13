@@ -96,4 +96,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  group('FillRing', () {
+    int paints(WidgetTester tester) => find
+        .descendant(
+          of: find.byType(FillRing),
+          matching: find.byType(CustomPaint),
+        )
+        .evaluate()
+        .length;
+
+    testWidgets('striped adds the stripes layer; plain does not', (
+      tester,
+    ) async {
+      Widget ring({required bool striped}) => host(
+        SizedBox.square(
+          dimension: 120,
+          child: FillRing(value: 1.2, color: Colors.teal, striped: striped),
+        ),
+      );
+      await tester.pumpWidget(ring(striped: false));
+      await tester.pumpAndSettle();
+      final plain = paints(tester);
+      await tester.pumpWidget(ring(striped: true));
+      await tester.pumpAndSettle();
+      expect(paints(tester), plain + 1);
+      // Past full, the ring itself stays full.
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byType(CircularProgressIndicator),
+            )
+            .value,
+        1,
+      );
+    });
+  });
 }
