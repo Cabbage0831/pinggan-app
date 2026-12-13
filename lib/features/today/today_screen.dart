@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,7 +62,7 @@ class TodayScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final goal = ref.watch(activeGoalProvider).value;
     final offset = ref.watch(_dayOffsetProvider);
-    final today = DateTime.now();
+    final today = clock.now();
     // The day shown: today, or an earlier one picked with the arrows.
     final now = DateTime(today.year, today.month, today.day + offset);
     final day = isoDay(now);
@@ -153,7 +154,7 @@ class TodayScreen extends ConsumerWidget {
                 ),
                 // White, to stand out on the tinted band.
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.colors.surface,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -201,8 +202,10 @@ class TodayScreen extends ConsumerWidget {
                           value: v,
                           strokeWidth: 12,
                           strokeCap: StrokeCap.round,
-                          color: left < 0 ? AppColors.fat : AppColors.protein,
-                          backgroundColor: AppColors.primarySoft,
+                          color: left < 0
+                              ? context.colors.warning
+                              : context.colors.kcal,
+                          backgroundColor: context.colors.brandSoft,
                         ),
                       ),
                       Center(
@@ -243,19 +246,19 @@ class TodayScreen extends ConsumerWidget {
               label: 'Protein',
               eaten: eaten.proteinG.round(),
               target: targets.proteinG,
-              color: AppColors.protein,
+              color: context.colors.protein,
             ),
             MacroBar(
               label: 'Carbs',
               eaten: eaten.carbG.round(),
               target: targets.carbG,
-              color: AppColors.carbs,
+              color: context.colors.carbs,
             ),
             MacroBar(
               label: 'Fat',
               eaten: eaten.fatG.round(),
               target: targets.fatG,
-              color: AppColors.fat,
+              color: context.colors.fat,
             ),
           ],
         ),
@@ -271,8 +274,8 @@ class TodayScreen extends ConsumerWidget {
         else
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.border),
+              color: context.colors.surface,
+              border: Border.all(color: context.colors.border),
               borderRadius: BorderRadius.circular(AppRadii.card),
             ),
             child: Column(
@@ -293,7 +296,7 @@ class TodayScreen extends ConsumerWidget {
                                 context,
                                 ref,
                                 day: day,
-                                slot: slotForTime(DateTime.now()),
+                                slot: slotForTime(clock.now()),
                               );
                               if (added == null || !context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -422,7 +425,7 @@ class _Row extends StatelessWidget {
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium?.copyWith(color: AppColors.textMuted),
+            style: text.bodyMedium?.copyWith(color: context.colors.textMuted),
           ),
         ),
         const SizedBox(width: 8),
@@ -493,16 +496,16 @@ class _SpendCard extends StatelessWidget {
             value: week.rm / budget,
             // Warned at 80% and 100% (FR-COST-12).
             color: week.rm >= budget
-                ? AppColors.danger
+                ? context.colors.danger
                 : week.rm >= budget * 0.8
-                ? AppColors.fat
+                ? context.colors.warning
                 : Theme.of(context).colorScheme.primary,
           ),
         if (today.unpriced > 0)
           Text(
             '${today.unpriced} item${today.unpriced == 1 ? '' : 's'} today '
             'without a price ${today.unpriced == 1 ? 'isn\'t' : 'aren\'t'} counted.',
-            style: text.bodySmall?.copyWith(color: AppColors.fat),
+            style: text.bodySmall?.copyWith(color: context.colors.warning),
           ),
       ],
     );

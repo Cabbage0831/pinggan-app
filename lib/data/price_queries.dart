@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/nutrition.dart';
@@ -16,7 +17,7 @@ extension PriceQueries on AppDatabase {
     DateTime? today,
     Map<int, ShopLocation>? shops,
   }) async {
-    final now = today ?? DateTime.now();
+    final now = today ?? clock.now();
     final profile = await (select(
       profiles,
     )..where((p) => p.id.equals(1))).getSingleOrNull();
@@ -106,7 +107,7 @@ extension PriceQueries on AppDatabase {
       priceRm: priceRm,
       unitGrams: unitGrams,
       deleted: const Value(false),
-      updatedAt: Value(DateTime.now()),
+      updatedAt: Value(clock.now()),
     ),
   );
 
@@ -143,10 +144,10 @@ extension PriceQueries on AppDatabase {
       MealEntriesCompanion(
         costRm: Value(priceRm),
         priceLevel: const Value(PriceLevel.personal),
-        priceDate: Value(isoDay(DateTime.now())),
+        priceDate: Value(isoDay(clock.now())),
         costMethod: const Value(CostMethod.ingredients),
         mealPaymentId: const Value(null),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(clock.now()),
       ),
     );
     if (remember && entry.foodId != null) {
@@ -200,7 +201,7 @@ extension PriceQueries on AppDatabase {
           )..where((p) => p.id.equals(existing.id))).write(
             MealPaymentsCompanion(
               priceRm: Value(priceRm),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(clock.now()),
             ),
           );
         }
@@ -215,7 +216,7 @@ extension PriceQueries on AppDatabase {
       await (update(mealPayments)..where((p) => p.id.equals(payment.id))).write(
         MealPaymentsCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
       final book = await loadPriceBook();
@@ -228,7 +229,7 @@ extension PriceQueries on AppDatabase {
             food,
             grams: e.grams,
             cooked: e.isCooked,
-          ).copyWith(updatedAt: Value(DateTime.now())),
+          ).copyWith(updatedAt: Value(clock.now())),
         );
       }
     },

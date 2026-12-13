@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -98,10 +99,10 @@ class WeighInsScreen extends ConsumerWidget {
           else
             // A Material, not a coloured box, so the rows' tap ripples show.
             Material(
-              color: AppColors.surface,
+              color: context.colors.surface,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                side: const BorderSide(color: AppColors.border),
+                side: BorderSide(color: context.colors.border),
                 borderRadius: BorderRadius.circular(AppRadii.card),
               ),
               child: Column(
@@ -144,7 +145,7 @@ class _WeighInDialogState extends State<_WeighInDialog> {
   late final _kg = TextEditingController(
     text: widget.weighIn == null ? '' : kgLabel(widget.weighIn!.weightKg),
   );
-  late String _date = widget.weighIn?.date ?? isoDay(DateTime.now());
+  late String _date = widget.weighIn?.date ?? isoDay(clock.now());
 
   @override
   void dispose() {
@@ -192,7 +193,7 @@ class _WeighInDialogState extends State<_WeighInDialog> {
                 context: context,
                 initialDate: DateTime.parse(_date),
                 firstDate: DateTime(2020),
-                lastDate: DateTime.now(),
+                lastDate: clock.now(),
               );
               if (picked != null) setState(() => _date = isoDay(picked));
             },

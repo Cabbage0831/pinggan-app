@@ -29,7 +29,7 @@ Future<Amount?> showAmountSheet(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  backgroundColor: AppColors.surface,
+  backgroundColor: context.colors.surface,
   builder: (_) => _AmountSheet(
     food: food,
     servings: servings,
@@ -119,7 +119,7 @@ class _AmountSheetState extends State<_AmountSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: context.colors.background,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
@@ -256,7 +256,11 @@ class _AmountSheetState extends State<_AmountSheet> {
               spacing: 8,
               children: [
                 stat('${m.kcal.round()}', 'kcal'),
-                stat(grams(m.proteinG), 'protein', color: AppColors.protein),
+                stat(
+                  grams(m.proteinG),
+                  'protein',
+                  color: context.colors.protein,
+                ),
                 stat(grams(m.carbG), 'carbs'),
                 stat(grams(m.fatG), 'fat'),
               ],
@@ -339,7 +343,7 @@ class _CostBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: context.colors.background,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(

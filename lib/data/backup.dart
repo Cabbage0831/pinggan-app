@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -49,7 +51,7 @@ extension Backup on AppDatabase {
     return const JsonEncoder.withIndent(' ').convert({
       'format': backupFormat,
       'schemaVersion': schemaVersion,
-      'exportedAt': (now ?? DateTime.now()).toIso8601String(),
+      'exportedAt': (now ?? clock.now()).toIso8601String(),
       'tables': tables,
     });
   }

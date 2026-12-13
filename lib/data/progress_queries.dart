@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/progress.dart';
@@ -31,7 +32,7 @@ extension ProgressQueries on AppDatabase {
             BodyMetricsCompanion(
               weightKg: Value(kg),
               deleted: const Value(false),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(clock.now()),
             ),
           );
         }
@@ -57,7 +58,7 @@ extension ProgressQueries on AppDatabase {
     required String date,
     required double kg,
   }) => transaction(() async {
-    final now = DateTime.now();
+    final now = clock.now();
     final row = await (select(
       bodyMetrics,
     )..where((m) => m.id.equals(id))).getSingle();
@@ -97,7 +98,7 @@ extension ProgressQueries on AppDatabase {
       (update(bodyMetrics)..where((m) => m.id.equals(id))).write(
         BodyMetricsCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 

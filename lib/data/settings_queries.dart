@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/splits.dart';
@@ -46,7 +47,7 @@ extension SettingsQueries on AppDatabase {
 
   Future<void> _updateProfile(ProfilesCompanion values) =>
       (update(profiles)..where((p) => p.id.equals(1))).write(
-        values.copyWith(updatedAt: Value(DateTime.now())),
+        values.copyWith(updatedAt: Value(clock.now())),
       );
 
   /// The weekly food budget (FR-COST-12); null for none.
@@ -123,7 +124,7 @@ extension SettingsQueries on AppDatabase {
       (update(priceOverrides)..where((o) => o.foodId.equals(foodId))).write(
         PriceOverridesCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 
@@ -135,7 +136,7 @@ extension SettingsQueries on AppDatabase {
     required GoalsCompanion goal,
     required double weightKg,
   }) => transaction(() async {
-    final today = isoDay(DateTime.now());
+    final today = isoDay(clock.now());
     await _updateProfile(profile.copyWith(id: const Value.absent()));
     final active = await watchActiveGoal().first;
     if (active != null && active.startDate == today) {
@@ -143,7 +144,7 @@ extension SettingsQueries on AppDatabase {
         goal.copyWith(
           id: const Value.absent(),
           startDate: Value(today),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
     } else {

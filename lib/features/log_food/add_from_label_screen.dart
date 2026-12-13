@@ -257,9 +257,9 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     });
   }
 
-  void _snack(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+  void _snack(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +303,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                           OutlinedButton.icon(
                             // White, to stand out on the tinted band.
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.surface,
+                              backgroundColor: context.colors.surface,
                             ),
                             onPressed: _scanning || _saving ? null : _scan,
                             icon: const Icon(
@@ -566,7 +566,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                       Text(
                         problem,
                         style: text.bodyMedium?.copyWith(
-                          color: AppColors.danger,
+                          color: context.colors.danger,
                         ),
                       )
                     else if (v != null)

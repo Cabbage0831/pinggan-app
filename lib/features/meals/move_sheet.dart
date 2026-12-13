@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,7 +69,7 @@ class _MoveSheetState extends State<_MoveSheet> {
                 DateFormat('EEEE, d MMMM').format(DateTime.parse(_day)),
               ),
               onPressed: () async {
-                final now = DateTime.now();
+                final now = clock.now();
                 final picked = await showDatePicker(
                   context: context,
                   initialDate: DateTime.parse(_day),

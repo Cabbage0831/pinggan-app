@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/meal_planner.dart';
@@ -90,14 +91,14 @@ extension PlanQueries on AppDatabase {
 
   Future<void> _touch(String planId) =>
       (update(mealPlans)..where((p) => p.id.equals(planId))).write(
-        MealPlansCompanion(updatedAt: Value(DateTime.now())),
+        MealPlansCompanion(updatedAt: Value(clock.now())),
       );
 
   Future<void> _unfollowAll() =>
       (update(mealPlans)..where((p) => p.followed.equals(true))).write(
         MealPlansCompanion(
           followed: const Value(false),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 
@@ -108,14 +109,14 @@ extension PlanQueries on AppDatabase {
     await (update(mealPlans)..where((p) => p.id.equals(planId))).write(
       MealPlansCompanion(
         followed: const Value(true),
-        updatedAt: Value(DateTime.now()),
+        updatedAt: Value(clock.now()),
       ),
     );
   });
 
   Future<void> renamePlan(String planId, String name) =>
       (update(mealPlans)..where((p) => p.id.equals(planId))).write(
-        MealPlansCompanion(name: Value(name), updatedAt: Value(DateTime.now())),
+        MealPlansCompanion(name: Value(name), updatedAt: Value(clock.now())),
       );
 
   /// Deletes a plan (kept as a tombstone for sync, like other records).
@@ -124,7 +125,7 @@ extension PlanQueries on AppDatabase {
         MealPlansCompanion(
           deleted: const Value(true),
           followed: const Value(false),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 
@@ -178,7 +179,7 @@ extension PlanQueries on AppDatabase {
   /// price paid), or the placeholder with fewer than [eatingOutMinMeals]
   /// (C1).
   Future<EatingOut> eatingOutAverage({DateTime? today}) async {
-    final now = today ?? DateTime.now();
+    final now = today ?? clock.now();
     final from = isoDay(DateTime(now.year, now.month, now.day - 27));
     final to = isoDay(now);
     final entries =
@@ -242,7 +243,7 @@ extension PlanQueries on AppDatabase {
       (update(profiles)..where((p) => p.id.equals(1))).write(
         ProfilesCompanion(
           moreOnTrainingDays: Value(on),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 }

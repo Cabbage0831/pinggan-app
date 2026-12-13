@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,7 +58,7 @@ Future<void> startSession(
   await ref.read(restAlarmProvider).ensurePermission();
   final id = await ref
       .read(databaseProvider)
-      .startSession(splitDayId: day.id!, date: isoDay(DateTime.now()));
+      .startSession(splitDayId: day.id!, date: isoDay(clock.now()));
   await navigator.push(
     MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)),
   );
@@ -132,12 +133,12 @@ class _TemplateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Material(
-      color: AppColors.surface,
+      color: context.colors.surface,
       shape: RoundedRectangleBorder(
         side: BorderSide(
           color: recommended
               ? Theme.of(context).colorScheme.primary
-              : AppColors.border,
+              : context.colors.border,
           width: recommended ? 2 : 1,
         ),
         borderRadius: BorderRadius.circular(AppRadii.card),
@@ -187,7 +188,7 @@ class _Plan extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final now = DateTime.now();
+    final now = clock.now();
     final today = now.weekday;
     final monday = mondayOf(now);
     // Rolling counts from the split's start, so read sessions from there.
@@ -254,7 +255,7 @@ class _Plan extends ConsumerWidget {
             child: OutlinedButton(
               // White, to stand out on the tinted band.
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.surface,
+                backgroundColor: context.colors.surface,
               ),
               onPressed: () => openSplitEditor(context, split.copy()),
               child: const Text('Edit Split'),
@@ -336,8 +337,8 @@ class _WeekStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Row(
@@ -369,11 +370,12 @@ class _WeekStrip extends StatelessWidget {
                         style: text.labelSmall?.copyWith(
                           color: w == today
                               ? Theme.of(context).colorScheme.primary
-                              : AppColors.textMuted,
+                              : context.colors.textMuted,
                           fontWeight: w == today ? FontWeight.w600 : null,
                         ),
                       ),
                       _dot(
+                        context,
                         Theme.of(context).colorScheme.primary,
                         week[w - 1],
                         w == today,
@@ -393,7 +395,7 @@ class _WeekStrip extends StatelessWidget {
                               ? (w == today
                                     ? Theme.of(context).colorScheme.primary
                                     : null)
-                              : AppColors.textMuted,
+                              : context.colors.textMuted,
                         ),
                       ),
                     ],
@@ -409,6 +411,7 @@ class _WeekStrip extends StatelessWidget {
   /// A tick once trained; planned training days an open ring; rest and
   /// empty days a grey dot.
   Widget _dot(
+    BuildContext context,
     Color accent,
     DayDraft? day,
     bool today,
@@ -420,9 +423,9 @@ class _WeekStrip extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.fat, width: 1.5),
+            border: Border.all(color: context.colors.warning, width: 1.5),
           ),
-          child: const Icon(Icons.close, size: 14, color: AppColors.fat),
+          child: Icon(Icons.close, size: 14, color: context.colors.warning),
         )
       : trained
       ? Container(
@@ -436,11 +439,13 @@ class _WeekStrip extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: day == null || day.isRest ? AppColors.segmentTrack : null,
+            color: day == null || day.isRest
+                ? context.colors.segmentTrack
+                : null,
             border: day == null || day.isRest
                 ? null
                 : Border.all(
-                    color: today ? accent : AppColors.inputBorder,
+                    color: today ? accent : context.colors.inputBorder,
                     width: today ? 2 : 1,
                   ),
           ),
@@ -549,7 +554,7 @@ class _RestCard extends StatelessWidget {
     final day = await showModalBottomSheet<DayDraft>(
       context: context,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -582,8 +587,8 @@ class _RestCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -634,8 +639,8 @@ class _SetsPerMuscle extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -664,7 +669,7 @@ class _SetsPerMuscle extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.userPriceBg,
+                color: context.colors.userPriceBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -674,7 +679,9 @@ class _SetsPerMuscle extends ConsumerWidget {
                           'your days.'
                     : '${muscleName(m)} gets ${_n(s)} sets a week, above '
                           '${range.high}. Fewer sets may recover better.',
-                style: text.bodySmall?.copyWith(color: AppColors.userPriceText),
+                style: text.bodySmall?.copyWith(
+                  color: context.colors.userPriceText,
+                ),
               ),
             ),
           Text(
@@ -710,7 +717,7 @@ class _MuscleBar extends StatelessWidget {
     // out on the few bars that are off (the full coral and the warning
     // orange are too close to tell apart).
     final color = flagged
-        ? AppColors.fat
+        ? context.colors.warning
         : Theme.of(context).colorScheme.primaryFixedDim;
     return Semantics(
       label: '$name, ${_n(sets)} sets${flagged ? ', outside 10 to 20' : ''}',
@@ -722,7 +729,7 @@ class _MuscleBar extends StatelessWidget {
             child: Text(
               name,
               style: text.bodySmall?.copyWith(
-                color: flagged ? color : AppColors.text,
+                color: flagged ? color : context.colors.text,
                 fontWeight: flagged ? FontWeight.w600 : null,
               ),
             ),
@@ -737,7 +744,7 @@ class _MuscleBar extends StatelessWidget {
               textAlign: TextAlign.right,
               style: text.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: flagged ? color : AppColors.text,
+                color: flagged ? color : context.colors.text,
               ),
             ),
           ),
@@ -757,7 +764,7 @@ class _ResumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final today = isoDay(DateTime.now()) == session.date;
+    final today = isoDay(clock.now()) == session.date;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -774,7 +781,7 @@ class _ResumeCard extends StatelessWidget {
               Text(
                 today
                     ? 'In progress · '
-                          '${clockLabel(DateTime.now().difference(session.startedAt))} so far'
+                          '${clockLabel(clock.now().difference(session.startedAt))} so far'
                     : 'Not finished · from ${shortDate(session.date)}',
                 style: text.bodySmall?.copyWith(color: Colors.white),
               ),

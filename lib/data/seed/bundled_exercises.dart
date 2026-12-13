@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -50,7 +52,7 @@ Future<bool> importBundledExercises(
                   Muscle.values.byName(m),
               ]),
               equipment: Equipment.values.byName(e['equipment'] as String),
-              updatedAt: Value(DateTime.now()),
+              updatedAt: Value(clock.now()),
             ),
           );
     }

@@ -68,7 +68,7 @@ class SessionTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                Icon(Icons.chevron_right, color: context.colors.textMuted),
               ],
             ),
             if (!headerOnly)
@@ -87,7 +87,7 @@ class SessionTile extends StatelessWidget {
                       '${e.sets.length} set${e.sets.length == 1 ? '' : 's'}'
                       ' · top ${setLabel(topSet(e.sets))}',
                       style: text.bodyMedium?.copyWith(
-                        color: AppColors.textMuted,
+                        color: context.colors.textMuted,
                       ),
                     ),
                   ],

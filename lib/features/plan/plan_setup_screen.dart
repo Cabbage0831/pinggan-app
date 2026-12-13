@@ -256,7 +256,9 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
               if (foods != null)
                 Text(
                   '${foods.length} foods have a price to plan with.',
-                  style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+                  style: text.bodySmall?.copyWith(
+                    color: context.colors.textMuted,
+                  ),
                 ),
             ],
           ),
@@ -395,9 +397,9 @@ class _OutGrid extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: out.contains((w, s))
                                 ? scheme.primary
-                                : AppColors.background,
+                                : context.colors.background,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: context.colors.border),
                           ),
                           child: out.contains((w, s))
                               ? const Icon(

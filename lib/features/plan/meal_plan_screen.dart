@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -46,8 +47,8 @@ class MealPlansScreen extends ConsumerWidget {
           else
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border),
+                color: context.colors.surface,
+                border: Border.all(color: context.colors.border),
                 borderRadius: BorderRadius.circular(AppRadii.card),
               ),
               child: Column(
@@ -102,7 +103,7 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   late WeekPlan? _draft = widget.draft;
   late String? _planId = widget.planId;
-  int _weekday = DateTime.now().weekday;
+  int _weekday = clock.now().weekday;
 
   bool get _saved => _planId != null;
 
@@ -245,7 +246,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       Text(
                         'Grams are raw weights, before cooking.',
                         style: text.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
+                          color: context.colors.textMuted,
                         ),
                       ),
                     ],
@@ -345,7 +346,7 @@ String _valueLine(PlanFood f) {
 }
 
 DateTime _nextMonday() {
-  final now = DateTime.now();
+  final now = clock.now();
   return DateTime(now.year, now.month, now.day + (8 - now.weekday) % 7);
 }
 
@@ -519,13 +520,13 @@ class _DayCard extends StatelessWidget {
           eaten: total.kcal.round(),
           target: t.kcal,
           unit: 'kcal',
-          color: AppColors.carbs,
+          color: context.colors.kcal,
         ),
         MacroBar(
           label: 'Protein',
           eaten: total.proteinG.round(),
           target: t.proteinG,
-          color: AppColors.protein,
+          color: context.colors.protein,
         ),
         Text(
           'Carbs ${total.carbG.round()} / ${t.carbG} g · '
@@ -535,7 +536,7 @@ class _DayCard extends StatelessWidget {
         if (day.problem != null)
           Text(
             day.problem!,
-            style: text.bodySmall?.copyWith(color: AppColors.fat),
+            style: text.bodySmall?.copyWith(color: context.colors.warning),
           ),
         for (final MapEntry(key: slot, value: items) in day.meals.entries) ...[
           const Divider(height: 1),
@@ -578,7 +579,7 @@ class _DayCard extends StatelessWidget {
                     Icon(
                       i.isEatingOut ? Icons.edit_outlined : Icons.swap_horiz,
                       size: 18,
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                       semanticLabel: i.isEatingOut ? 'Edit' : 'Swap',
                     ),
                   ],
@@ -627,7 +628,7 @@ class _ShoppingTab extends StatelessWidget {
             Text(
               'Costs count what the week uses, so a big pack shows only '
               'its share.',
-              style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+              style: text.bodySmall?.copyWith(color: context.colors.textMuted),
             ),
           ],
         ),
@@ -696,7 +697,7 @@ class _ShoppingRow extends StatelessWidget {
         ),
         Text(
           priceLevelName(q.level, area: q.area),
-          style: text.bodySmall?.copyWith(color: AppColors.textMuted),
+          style: text.bodySmall?.copyWith(color: context.colors.textMuted),
         ),
         if (cheaper != null)
           Text(

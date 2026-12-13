@@ -117,7 +117,9 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
                   _ => 'No backup yet.',
                 },
                 style: text.bodySmall?.copyWith(
-                  color: status.lastError != null ? AppColors.danger : null,
+                  color: status.lastError != null
+                      ? context.colors.danger
+                      : null,
                 ),
               ),
               FilledButton.icon(
@@ -168,7 +170,10 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
             ],
             if (_busy) const LinearProgressIndicator(),
             if (_problem case final p?)
-              Text(p, style: text.bodySmall?.copyWith(color: AppColors.danger)),
+              Text(
+                p,
+                style: text.bodySmall?.copyWith(color: context.colors.danger),
+              ),
           ],
         ),
       ),

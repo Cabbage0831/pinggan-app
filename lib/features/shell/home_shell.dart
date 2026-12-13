@@ -70,8 +70,8 @@ class HomeShell extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.border)),
         ),
         child: NavigationBar(
           selectedIndex: tab,

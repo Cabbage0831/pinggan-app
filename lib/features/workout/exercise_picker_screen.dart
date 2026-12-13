@@ -27,7 +27,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (_) => _NewExerciseSheet(name: _query.trim(), muscle: _muscle),
     );
     if (e != null && mounted) Navigator.of(context).pop(e.id);
@@ -37,7 +37,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.colors.surface,
     builder: (_) => _NewExerciseSheet.edit(e),
   );
 
@@ -264,7 +264,9 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.danger,
+                ),
                 child: const Text('Delete'),
               ),
             ],
@@ -371,7 +373,9 @@ class _NewExerciseSheetState extends ConsumerState<_NewExerciseSheet> {
             if (widget.existing != null)
               TextButton(
                 onPressed: _saving ? null : _delete,
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.danger,
+                ),
                 child: const Text('Delete Exercise'),
               ),
           ],

@@ -143,7 +143,7 @@ class _SetsRangeDialogState extends State<SetsRangeDialog> {
             Text(
               'Between 1 and 40, the first below the second.',
               style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.danger),
+                  ?.copyWith(color: context.colors.danger),
             ),
         ],
       ),

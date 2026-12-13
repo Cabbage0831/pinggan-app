@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'dart:convert';
 import 'dart:io' show gzip;
 import 'dart:typed_data';
@@ -138,7 +140,7 @@ extension DriveBackups on AppDatabase {
     DateTime? now,
     MealPhotoStore? photos,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     try {
       final json = await exportBackup(now: at);
       await drive.upload(driveBackupName(at), gzip.encode(utf8.encode(json)));
@@ -163,7 +165,7 @@ extension DriveBackups on AppDatabase {
     DateTime? now,
     MealPhotoStore? photos,
   }) async {
-    final at = now ?? DateTime.now();
+    final at = now ?? clock.now();
     final s = await readDriveStatus();
     if (!s.auto || s.account == null) return false;
     if (s.lastOk case final last? when at.difference(last) < autoBackupEvery) {

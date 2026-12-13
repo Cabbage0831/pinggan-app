@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,7 +78,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: context.colors.danger),
             child: const Text('Delete'),
           ),
         ],
@@ -115,7 +116,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (_) => _TargetSheet(target: t.copy(), name: name),
     );
     switch (result) {
@@ -134,7 +135,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
     final t = await showModalBottomSheet<SplitTemplate>(
       context: context,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -176,7 +177,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (_) => _ScheduleSheet(
         initial: (
           weeks: _split.weeks,
@@ -194,7 +195,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
         ..rollMissedDays = r.roll;
       // A new block, or the first rolling calendar, starts this week.
       if (startsBlock || _split.startDate == null) {
-        _split.startDate = isoDay(mondayOf(DateTime.now()));
+        _split.startDate = isoDay(mondayOf(clock.now()));
       }
     });
   }
@@ -227,7 +228,9 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.danger,
+              ),
               child: const Text('Discard'),
             ),
           ],
@@ -292,10 +295,10 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                 child: Row(
                   spacing: 8,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.event_repeat,
                       size: 20,
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                     ),
                     Expanded(
                       child: Text(
@@ -303,7 +306,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                         style: text.bodySmall,
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                    Icon(Icons.chevron_right, color: context.colors.textMuted),
                   ],
                 ),
               ),
@@ -438,9 +441,9 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
           ],
         ),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.border)),
+          decoration: BoxDecoration(
+            color: context.colors.surface,
+            border: Border(top: BorderSide(color: context.colors.border)),
           ),
           child: SafeArea(
             top: false,
@@ -455,7 +458,9 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                     Text(
                       problem,
                       textAlign: TextAlign.center,
-                      style: text.bodySmall?.copyWith(color: AppColors.fat),
+                      style: text.bodySmall?.copyWith(
+                        color: context.colors.warning,
+                      ),
                     ),
                   FilledButton(
                     onPressed: problem == null && !_saving ? _save : null,
@@ -491,9 +496,9 @@ class _ExerciseCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: AppColors.surface,
+        color: context.colors.surface,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: context.colors.border),
           borderRadius: BorderRadius.circular(14),
         ),
         child: InkWell(
@@ -507,12 +512,12 @@ class _ExerciseCard extends StatelessWidget {
                   index: index,
                   child: Tooltip(
                     message: 'Reorder $name',
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 44,
                       height: 44,
                       child: Icon(
                         Icons.drag_indicator,
-                        color: AppColors.textMuted,
+                        color: context.colors.textMuted,
                       ),
                     ),
                   ),
@@ -719,7 +724,7 @@ class _TargetSheetState extends State<_TargetSheet> {
             if (problem != null)
               Text(
                 problem,
-                style: text.bodySmall?.copyWith(color: AppColors.danger),
+                style: text.bodySmall?.copyWith(color: context.colors.danger),
               ),
             FilledButton(
               onPressed: problem != null
@@ -737,7 +742,9 @@ class _TargetSheetState extends State<_TargetSheet> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, _Remove()),
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.danger,
+              ),
               child: const Text('Remove from This Day'),
             ),
           ],

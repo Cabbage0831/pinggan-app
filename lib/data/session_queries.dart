@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/splits.dart';
@@ -21,7 +22,7 @@ extension SessionQueries on AppDatabase {
       WorkoutSessionsCompanion.insert(
         date: date,
         splitDayId: Value(splitDayId),
-        startedAt: DateTime.now(),
+        startedAt: clock.now(),
       ),
     )).id;
   });
@@ -124,7 +125,7 @@ extension SessionQueries on AppDatabase {
       loadKg: Value(loadKg),
       rpe: Value(rpe),
       deleted: const Value(false),
-      updatedAt: Value(DateTime.now()),
+      updatedAt: Value(clock.now()),
     );
     if (existing == null) {
       await into(setLogs).insert(
@@ -132,7 +133,7 @@ extension SessionQueries on AppDatabase {
           sessionId: Value(sessionId),
           exerciseId: Value(exerciseId),
           setNo: Value(setNo),
-          loggedAt: Value(DateTime.now()),
+          loggedAt: Value(clock.now()),
         ),
       );
     } else {
@@ -147,7 +148,7 @@ extension SessionQueries on AppDatabase {
       (update(setLogs)..where((s) => s.id.equals(id))).write(
         SetLogsCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 
@@ -212,14 +213,14 @@ extension SessionQueries on AppDatabase {
   Future<void> finishSession(String id) =>
       (update(workoutSessions)..where((s) => s.id.equals(id))).write(
         WorkoutSessionsCompanion(
-          finishedAt: Value(DateTime.now()),
-          updatedAt: Value(DateTime.now()),
+          finishedAt: Value(clock.now()),
+          updatedAt: Value(clock.now()),
         ),
       );
 
   /// Drops a session and its sets (kept as tombstones for sync).
   Future<void> discardSession(String id) => transaction(() async {
-    final now = DateTime.now();
+    final now = clock.now();
     await (update(setLogs)..where((s) => s.sessionId.equals(id))).write(
       SetLogsCompanion(deleted: const Value(true), updatedAt: Value(now)),
     );

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,7 +74,7 @@ class ProgressScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final now = DateTime.now();
+    final now = clock.now();
     final today = isoDay(now);
     final offset = ref.watch(_weekOffsetProvider);
     final thisWeek = offset == 0;
@@ -240,10 +241,10 @@ TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
       fontWeight: FontWeight.w600,
     );
 
-const _axisStyle = TextStyle(
+TextStyle _axisStyle(BuildContext context) => TextStyle(
   fontFamily: AppFonts.body,
   fontSize: 11,
-  color: AppColors.textMuted,
+  color: context.colors.textMuted,
 );
 
 /// Body weight, last 4 weeks (FR-DASH-2), with a way to weigh in
@@ -348,7 +349,7 @@ class _PacePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: onTrack
             ? Theme.of(context).colorScheme.primaryContainer
-            : AppColors.userPriceBg,
+            : context.colors.userPriceBg,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -361,7 +362,7 @@ class _PacePill extends StatelessWidget {
           fontSize: 12,
           color: onTrack
               ? Theme.of(context).colorScheme.primary
-              : AppColors.userPriceText,
+              : context.colors.userPriceText,
         ),
       ),
     );
@@ -403,7 +404,7 @@ class _WeightChart extends StatelessWidget {
           drawVerticalLine: false,
           horizontalInterval: step,
           getDrawingHorizontalLine: (_) =>
-              const FlLine(color: AppColors.divider, strokeWidth: 1),
+              FlLine(color: context.colors.divider, strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
@@ -415,7 +416,7 @@ class _WeightChart extends StatelessWidget {
               interval: step,
               getTitlesWidget: (v, meta) => SideTitleWidget(
                 meta: meta,
-                child: Text(kgLabel(v), style: _axisStyle),
+                child: Text(kgLabel(v), style: _axisStyle(context)),
               ),
             ),
           ),
@@ -427,7 +428,10 @@ class _WeightChart extends StatelessWidget {
               getTitlesWidget: (v, meta) => SideTitleWidget(
                 meta: meta,
                 fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                child: Text(shortDate(v == 0 ? from : to), style: _axisStyle),
+                child: Text(
+                  shortDate(v == 0 ? from : to),
+                  style: _axisStyle(context),
+                ),
               ),
             ),
           ),
@@ -523,16 +527,17 @@ class _IntakeCard extends StatelessWidget {
   };
 
   /// Protein shares the brand green with calories (as on Home).
-  static Color _color(Nutrient n) => switch (n) {
-    Nutrient.kcal || Nutrient.protein => AppColors.protein,
-    Nutrient.carbs => AppColors.carbs,
-    Nutrient.fat => AppColors.fat,
+  static Color _color(PingganColors c, Nutrient n) => switch (n) {
+    Nutrient.kcal => c.kcal,
+    Nutrient.protein => c.protein,
+    Nutrient.carbs => c.carbs,
+    Nutrient.fat => c.fat,
   };
 
   /// Today's bar is lighter: the day is still filling up.
-  static Color _todayColor(Nutrient n) => switch (n) {
-    Nutrient.kcal || Nutrient.protein => AppColors.primaryLight,
-    _ => _color(n).withValues(alpha: 0.4),
+  static Color _todayColor(PingganColors c, Nutrient n) => switch (n) {
+    Nutrient.kcal || Nutrient.protein => c.brandLight,
+    _ => _color(c, n).withValues(alpha: 0.4),
   };
 
   String _amount(num v) => nutrient == Nutrient.kcal ? kcal(v) : grams(v);
@@ -598,8 +603,8 @@ class _IntakeCard extends StatelessWidget {
                   barTouchData: BarTouchData(enabled: false),
                   borderData: FlBorderData(
                     show: true,
-                    border: const Border(
-                      bottom: BorderSide(color: AppColors.inputBorder),
+                    border: Border(
+                      bottom: BorderSide(color: context.colors.inputBorder),
                     ),
                   ),
                   gridData: const FlGridData(show: false),
@@ -608,14 +613,15 @@ class _IntakeCard extends StatelessWidget {
                     horizontalLines: [
                       HorizontalLine(
                         y: target,
-                        color: AppColors.text,
+                        color: context.colors.text,
                         strokeWidth: 1.25,
                         dashArray: const [4, 4],
                         label: HorizontalLineLabel(
                           show: true,
                           alignment: Alignment.topRight,
                           padding: const EdgeInsets.only(bottom: 4),
-                          style: _axisStyle.copyWith(color: AppColors.text),
+                          style: _axisStyle(context)
+                              .copyWith(color: context.colors.text),
                           labelResolver: (_) {
                             final word =
                                 cycling &&
@@ -646,11 +652,11 @@ class _IntakeCard extends StatelessWidget {
                             child: Text(
                               _days[i],
                               style: isToday
-                                  ? _axisStyle.copyWith(
-                                      color: AppColors.text,
+                                  ? _axisStyle(context).copyWith(
+                                      color: context.colors.text,
                                       fontWeight: FontWeight.w600,
                                     )
-                                  : _axisStyle,
+                                  : _axisStyle(context),
                             ),
                           );
                         },
@@ -667,8 +673,8 @@ class _IntakeCard extends StatelessWidget {
                               toY: n.of(d) * t,
                               width: 28,
                               color: d.date == today
-                                  ? _todayColor(n)
-                                  : _color(n),
+                                  ? _todayColor(context.colors, n)
+                                  : _color(context.colors, n),
                               borderRadius: BorderRadius.circular(5),
                             ),
                         ],
@@ -758,15 +764,15 @@ class _SpendCard extends StatelessWidget {
           FillBar(
             value: spent / budget,
             color: spent >= budget
-                ? AppColors.danger
+                ? context.colors.danger
                 : thisWeek && pace > budget
-                ? AppColors.fat
-                : AppColors.text,
+                ? context.colors.warning
+                : context.colors.text,
           ),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: context.colors.background,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
@@ -934,7 +940,7 @@ class _StrengthCard extends StatelessWidget {
                     style: text.bodySmall?.copyWith(
                       color: change != null && change.startsWith('Up')
                           ? Theme.of(context).colorScheme.primary
-                          : AppColors.textMuted,
+                          : context.colors.textMuted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

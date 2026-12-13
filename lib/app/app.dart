@@ -16,6 +16,7 @@ class PingganApp extends ConsumerWidget {
     final tab = ref.watch(homeTabProvider);
     return MaterialApp(
       title: 'Pinggan',
+      debugShowCheckedModeBanner: false,
       theme: buildAppTheme(accent: HomeShell.accents[tab]),
       // Switch colours with the tab, not 200 ms after it (the default
       // theme fade read as lag).
