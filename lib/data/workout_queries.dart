@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/splits.dart';
 import 'database.dart';
+import 'queries.dart';
 
 extension WorkoutQueries on AppDatabase {
   /// The exercise library, by ID (FR-SPLIT-3, 9). Deleted custom exercises
@@ -141,6 +142,7 @@ extension WorkoutQueries on AppDatabase {
       deloadWeek: split.deloadWeek,
       startDate: split.startDate,
       rollMissedDays: split.rollMissedDays,
+      queueStart: split.queueStart,
       days: [
         for (final d in days)
           DayDraft(
@@ -174,6 +176,15 @@ extension WorkoutQueries on AppDatabase {
     final problem = draft.problem;
     if (problem != null) throw StateError(problem);
     final now = clock.now();
+    // New weekdays, or rolling just turned on: the rolling calendar
+    // follows the weekdays as set from today, not from the block's start.
+    if (draft.id case final id?) {
+      final before = await loadSplit(id);
+      if (trainingWeekdaysChanged(before, draft) ||
+          (draft.rollMissedDays && !before.rollMissedDays)) {
+        draft.queueStart = isoDay(now);
+      }
+    }
 
     final splitId =
         draft.id ??
@@ -188,6 +199,7 @@ extension WorkoutQueries on AppDatabase {
         deloadWeek: Value(draft.deloadWeek),
         startDate: Value(draft.startDate),
         rollMissedDays: Value(draft.rollMissedDays),
+        queueStart: Value(draft.queueStart),
         isActive: const Value(true),
         updatedAt: Value(now),
       ),

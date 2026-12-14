@@ -167,6 +167,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
         deloadWeek: _split.deloadWeek,
         startDate: _split.startDate,
         rollMissedDays: _split.rollMissedDays,
+        queueStart: _split.queueStart,
       );
       _day = 0;
     });

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -204,5 +205,48 @@ void main() {
     back = await db.loadSplit(id);
     expect(back.startDate, '2026-12-28');
     expect(back.weeks, 6);
+  });
+
+  test(
+    'moving a training day restarts the rolling calendar from today',
+    () async {
+      final draft = template('bro')
+        ..weeks = 4
+        ..deloadWeek = 4
+        ..startDate = '2026-11-23'
+        ..rollMissedDays = true;
+      final id = await db.saveSplit(draft);
+      expect((await db.loadSplit(id)).queueStart, isNull);
+      final monday = Clock.fixed(DateTime(2026, 12, 14, 12));
+
+      // A change that keeps every weekday leaves the calendar alone.
+      var edit = await db.loadSplit(id);
+      edit.days.first.exercises.first.sets = 2;
+      await withClock(monday, () => db.saveSplit(edit));
+      expect((await db.loadSplit(id)).queueStart, isNull);
+
+      // Legs to Monday, Chest to Wednesday.
+      edit = await db.loadSplit(id);
+      edit.days.firstWhere((d) => d.name == 'Chest').weekday = 3;
+      edit.days.firstWhere((d) => d.name == 'Shoulders').weekday = 7;
+      edit.days.firstWhere((d) => d.name == 'Legs').weekday = 1;
+      await withClock(monday, () => db.saveSplit(edit));
+      final back = await db.loadSplit(id);
+      expect(back.queueStart, '2026-12-14');
+      // The block keeps counting from its own start.
+      expect(back.startDate, '2026-11-23');
+      expect(blockLabel(back, DateTime(2026, 12, 14)), 'deload · week 4 of 4');
+    },
+  );
+
+  test('turning rolling on starts it from today', () async {
+    final id = await db.saveSplit(template('ppl_3'));
+    final edit = await db.loadSplit(id)
+      ..rollMissedDays = true;
+    await withClock(
+      Clock.fixed(DateTime(2026, 12, 17)),
+      () => db.saveSplit(edit),
+    );
+    expect((await db.loadSplit(id)).queueStart, '2026-12-17');
   });
 }
