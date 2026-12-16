@@ -158,4 +158,31 @@ void main() {
       '1:02:03',
     );
   });
+
+  group('which loads can be logged', () {
+    test('loaded exercises need more than 0 kg', () {
+      for (final e in [
+        Equipment.barbell,
+        Equipment.dumbbell,
+        Equipment.cable,
+        Equipment.machine,
+        Equipment.kettlebell,
+        Equipment.other,
+      ]) {
+        expect(loadAllowed(0, e), isFalse, reason: '$e');
+        expect(loadAllowed(2.5, e), isTrue, reason: '$e');
+      }
+    });
+
+    test('bodyweight and band work can log 0 kg, nothing added', () {
+      expect(loadAllowed(0, Equipment.bodyweight), isTrue);
+      expect(loadAllowed(0, Equipment.band), isTrue);
+      expect(loadAllowed(10, Equipment.bodyweight), isTrue);
+    });
+
+    test('never below 0', () {
+      expect(loadAllowed(-5, Equipment.bodyweight), isFalse);
+      expect(loadAllowed(-5, null), isFalse);
+    });
+  });
 }
