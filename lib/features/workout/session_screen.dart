@@ -855,10 +855,15 @@ class _SetTable extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.check, color: Colors.white),
+                    child: Icon(
+                      Icons.check,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ]),
@@ -869,7 +874,7 @@ class _SetTable extends StatelessWidget {
               Text(prev(n), style: muted),
               field(kg, 'Set $n weight in kg'),
               field(reps, 'Set $n reps', hint: repsHint),
-              IconButton.outlined(
+              IconButton.filled(
                 tooltip: 'Set $n done',
                 onPressed: onDone,
                 style: IconButton.styleFrom(

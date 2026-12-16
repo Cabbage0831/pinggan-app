@@ -201,6 +201,25 @@ void main() {
     // Set 2: leaving reps blank takes the suggested 8.
     await waitFor(tester, find.byTooltip('Set 2 done'));
     await settle(tester);
+    // The tick to press is solid; the one already done is only outlined.
+    final accent = Theme.of(tester.element(find.byTooltip('Set 2 done')))
+        .colorScheme
+        .primary;
+    Color? fill(Finder within) => tester
+        .widget<Material>(
+          find.descendant(of: within, matching: find.byType(Material)).first,
+        )
+        .color;
+    expect(fill(find.widgetWithIcon(IconButton, Icons.check)), accent);
+    final doneTick = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.check).first,
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((doneTick.decoration! as BoxDecoration).color, isNull);
     await tester.tap(find.byTooltip('Set 2 done'));
     // Bench is done, so the session moves on by itself.
     await waitFor(tester, find.text('Exercise 2 of 2'));
