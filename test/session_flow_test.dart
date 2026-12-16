@@ -201,6 +201,25 @@ void main() {
     // Set 2: leaving reps blank takes the suggested 8.
     await waitFor(tester, find.byTooltip('Set 2 done'));
     await settle(tester);
+    // The tick to press is solid; the one already done is only outlined.
+    final accent = Theme.of(tester.element(find.byTooltip('Set 2 done')))
+        .colorScheme
+        .primary;
+    Color? fill(Finder within) => tester
+        .widget<Material>(
+          find.descendant(of: within, matching: find.byType(Material)).first,
+        )
+        .color;
+    expect(fill(find.widgetWithIcon(IconButton, Icons.check)), accent);
+    final doneTick = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.check).first,
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((doneTick.decoration! as BoxDecoration).color, isNull);
     await tester.tap(find.byTooltip('Set 2 done'));
     // Bench is done, so the session moves on by itself.
     await waitFor(tester, find.text('Exercise 2 of 2'));
@@ -252,6 +271,32 @@ void main() {
     expect(find.widgetWithText(TextField, '80'), findsOneWidget);
     expect(find.byTooltip('Set 2 done'), findsNothing);
     expect(find.text('2'), findsNothing); // no second set row
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('editing the split mid-session updates the plan', (tester) async {
+    final (db, _) = await startPush(tester, deload: true);
+    await waitFor(tester, find.textContaining('Deload week: half the sets'));
+    await settle(tester);
+    expect(find.text('1 × 6–8'), findsOneWidget);
+    expect(find.text('Lateral raise'), findsOneWidget);
+
+    // Bench goes to 4 sets and the lateral raise comes out, as Edit split
+    // would save them while the session is open.
+    await tester.runAsync(() async {
+      final split = (await db.watchActiveSplit().first)!.copy();
+      split.days.first.exercises
+        ..first.sets = 4
+        ..removeLast();
+      await db.saveSplit(split);
+    });
+    await waitFor(tester, find.text('2 × 6–8'));
+    await settle(tester);
+    // The deload week halves the edited 4 sets, not the old 2.
+    expect(find.text('2 sets × 6–8 reps · RPE 8'), findsOneWidget);
+    expect(find.text('Lateral raise'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);

@@ -32,31 +32,37 @@ class _History {
   final Map<String, double?> bestBefore;
 }
 
-final _historyProvider = FutureProvider.family<_History, String>((
+/// Follows the split: editing the day mid-session changes the plan (and
+/// the deload week's halved sets) without leaving the session.
+final _historyProvider = StreamProvider.family<_History, String>((
   ref,
   sessionId,
-) async {
+) async* {
   final db = ref.watch(databaseProvider);
   final session = await db.watchSession(sessionId).first;
-  final day = session?.splitDayId == null
-      ? null
-      : await db.loadDay(session!.splitDayId!);
-  final previous = <String, List<LoggedSet>>{};
-  final best = <String, double?>{};
-  for (final t in day?.exercises ?? const <ExerciseTarget>[]) {
-    previous[t.exerciseId] = [
-      for (final s in await db.previousSets(
+  final dayId = session?.splitDayId;
+  if (dayId == null) {
+    yield const _History(null, {}, {});
+    return;
+  }
+  await for (final day in db.watchDay(dayId)) {
+    final previous = <String, List<LoggedSet>>{};
+    final best = <String, double?>{};
+    for (final t in day?.exercises ?? const <ExerciseTarget>[]) {
+      previous[t.exerciseId] = [
+        for (final s in await db.previousSets(
+          t.exerciseId,
+          excludeSession: sessionId,
+        ))
+          s.logged,
+      ];
+      best[t.exerciseId] = await db.best1RmBefore(
         t.exerciseId,
         excludeSession: sessionId,
-      ))
-        s.logged,
-    ];
-    best[t.exerciseId] = await db.best1RmBefore(
-      t.exerciseId,
-      excludeSession: sessionId,
-    );
+      );
+    }
+    yield _History(day, previous, best);
   }
-  return _History(day, previous, best);
 });
 
 /// An active session (FR-WLOG-1 to 5): log each set's load, reps and
@@ -860,10 +866,15 @@ class _SetTable extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.check, color: Colors.white),
+                    child: Icon(
+                      Icons.check,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ]),
@@ -874,7 +885,7 @@ class _SetTable extends StatelessWidget {
               Text(prev(n), style: muted),
               field(kg, 'Set $n weight in kg'),
               field(reps, 'Set $n reps', hint: repsHint),
-              IconButton.outlined(
+              IconButton.filled(
                 tooltip: 'Set $n done',
                 onPressed: onDone,
                 style: IconButton.styleFrom(
