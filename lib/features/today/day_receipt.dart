@@ -37,7 +37,6 @@ class DayReceipt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final left = targets.kcal - eaten.kcal.round();
     final perRm = today.proteinPerRm;
     final budget = budgetRm;
@@ -116,11 +115,6 @@ class DayReceipt extends StatelessWidget {
                 ? context.colors.warning
                 : Theme.of(context).colorScheme.primary,
           ),
-        Text(
-          'Thank you, come again',
-          textAlign: TextAlign.center,
-          style: text.bodySmall,
-        ),
       ],
     );
   }
