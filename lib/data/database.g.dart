@@ -10986,6 +10986,18 @@ class $SplitsTable extends Splits with TableInfo<$SplitsTable, Split> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _queueStartMeta = const VerificationMeta(
+    'queueStart',
+  );
+  @override
+  late final GeneratedColumn<String> queueStart = GeneratedColumn<String>(
+    'queue_start',
+    aliasedName,
+    true,
+    check: () => isIsoDate(queueStart),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     updatedAt,
@@ -10997,6 +11009,7 @@ class $SplitsTable extends Splits with TableInfo<$SplitsTable, Split> {
     isActive,
     startDate,
     rollMissedDays,
+    queueStart,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11066,6 +11079,12 @@ class $SplitsTable extends Splits with TableInfo<$SplitsTable, Split> {
         ),
       );
     }
+    if (data.containsKey('queue_start')) {
+      context.handle(
+        _queueStartMeta,
+        queueStart.isAcceptableOrUnknown(data['queue_start']!, _queueStartMeta),
+      );
+    }
     return context;
   }
 
@@ -11111,6 +11130,10 @@ class $SplitsTable extends Splits with TableInfo<$SplitsTable, Split> {
         DriftSqlType.bool,
         data['${effectivePrefix}roll_missed_days'],
       )!,
+      queueStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}queue_start'],
+      ),
     );
   }
 
@@ -11132,6 +11155,10 @@ class Split extends DataClass implements Insertable<Split> {
 
   /// Roll missed days forward instead of skipping them (FR-SPLIT-6).
   final bool rollMissedDays;
+
+  /// 'YYYY-MM-DD' the rolling calendar counts from, when later than
+  /// [startDate]: the day training days last moved to other weekdays.
+  final String? queueStart;
   const Split({
     required this.updatedAt,
     required this.deleted,
@@ -11142,6 +11169,7 @@ class Split extends DataClass implements Insertable<Split> {
     required this.isActive,
     this.startDate,
     required this.rollMissedDays,
+    this.queueStart,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11161,6 +11189,9 @@ class Split extends DataClass implements Insertable<Split> {
       map['start_date'] = Variable<String>(startDate);
     }
     map['roll_missed_days'] = Variable<bool>(rollMissedDays);
+    if (!nullToAbsent || queueStart != null) {
+      map['queue_start'] = Variable<String>(queueStart);
+    }
     return map;
   }
 
@@ -11181,6 +11212,9 @@ class Split extends DataClass implements Insertable<Split> {
           ? const Value.absent()
           : Value(startDate),
       rollMissedDays: Value(rollMissedDays),
+      queueStart: queueStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(queueStart),
     );
   }
 
@@ -11199,6 +11233,7 @@ class Split extends DataClass implements Insertable<Split> {
       isActive: serializer.fromJson<bool>(json['isActive']),
       startDate: serializer.fromJson<String?>(json['startDate']),
       rollMissedDays: serializer.fromJson<bool>(json['rollMissedDays']),
+      queueStart: serializer.fromJson<String?>(json['queueStart']),
     );
   }
   @override
@@ -11214,6 +11249,7 @@ class Split extends DataClass implements Insertable<Split> {
       'isActive': serializer.toJson<bool>(isActive),
       'startDate': serializer.toJson<String?>(startDate),
       'rollMissedDays': serializer.toJson<bool>(rollMissedDays),
+      'queueStart': serializer.toJson<String?>(queueStart),
     };
   }
 
@@ -11227,6 +11263,7 @@ class Split extends DataClass implements Insertable<Split> {
     bool? isActive,
     Value<String?> startDate = const Value.absent(),
     bool? rollMissedDays,
+    Value<String?> queueStart = const Value.absent(),
   }) => Split(
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
@@ -11237,6 +11274,7 @@ class Split extends DataClass implements Insertable<Split> {
     isActive: isActive ?? this.isActive,
     startDate: startDate.present ? startDate.value : this.startDate,
     rollMissedDays: rollMissedDays ?? this.rollMissedDays,
+    queueStart: queueStart.present ? queueStart.value : this.queueStart,
   );
   Split copyWithCompanion(SplitsCompanion data) {
     return Split(
@@ -11253,6 +11291,9 @@ class Split extends DataClass implements Insertable<Split> {
       rollMissedDays: data.rollMissedDays.present
           ? data.rollMissedDays.value
           : this.rollMissedDays,
+      queueStart: data.queueStart.present
+          ? data.queueStart.value
+          : this.queueStart,
     );
   }
 
@@ -11267,7 +11308,8 @@ class Split extends DataClass implements Insertable<Split> {
           ..write('deloadWeek: $deloadWeek, ')
           ..write('isActive: $isActive, ')
           ..write('startDate: $startDate, ')
-          ..write('rollMissedDays: $rollMissedDays')
+          ..write('rollMissedDays: $rollMissedDays, ')
+          ..write('queueStart: $queueStart')
           ..write(')'))
         .toString();
   }
@@ -11283,6 +11325,7 @@ class Split extends DataClass implements Insertable<Split> {
     isActive,
     startDate,
     rollMissedDays,
+    queueStart,
   );
   @override
   bool operator ==(Object other) =>
@@ -11296,7 +11339,8 @@ class Split extends DataClass implements Insertable<Split> {
           other.deloadWeek == this.deloadWeek &&
           other.isActive == this.isActive &&
           other.startDate == this.startDate &&
-          other.rollMissedDays == this.rollMissedDays);
+          other.rollMissedDays == this.rollMissedDays &&
+          other.queueStart == this.queueStart);
 }
 
 class SplitsCompanion extends UpdateCompanion<Split> {
@@ -11309,6 +11353,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
   final Value<bool> isActive;
   final Value<String?> startDate;
   final Value<bool> rollMissedDays;
+  final Value<String?> queueStart;
   final Value<int> rowid;
   const SplitsCompanion({
     this.updatedAt = const Value.absent(),
@@ -11320,6 +11365,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
     this.isActive = const Value.absent(),
     this.startDate = const Value.absent(),
     this.rollMissedDays = const Value.absent(),
+    this.queueStart = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SplitsCompanion.insert({
@@ -11332,6 +11378,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
     this.isActive = const Value.absent(),
     this.startDate = const Value.absent(),
     this.rollMissedDays = const Value.absent(),
+    this.queueStart = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name);
   static Insertable<Split> custom({
@@ -11344,6 +11391,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
     Expression<bool>? isActive,
     Expression<String>? startDate,
     Expression<bool>? rollMissedDays,
+    Expression<String>? queueStart,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11356,6 +11404,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
       if (isActive != null) 'is_active': isActive,
       if (startDate != null) 'start_date': startDate,
       if (rollMissedDays != null) 'roll_missed_days': rollMissedDays,
+      if (queueStart != null) 'queue_start': queueStart,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11370,6 +11419,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
     Value<bool>? isActive,
     Value<String?>? startDate,
     Value<bool>? rollMissedDays,
+    Value<String?>? queueStart,
     Value<int>? rowid,
   }) {
     return SplitsCompanion(
@@ -11382,6 +11432,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
       isActive: isActive ?? this.isActive,
       startDate: startDate ?? this.startDate,
       rollMissedDays: rollMissedDays ?? this.rollMissedDays,
+      queueStart: queueStart ?? this.queueStart,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11416,6 +11467,9 @@ class SplitsCompanion extends UpdateCompanion<Split> {
     if (rollMissedDays.present) {
       map['roll_missed_days'] = Variable<bool>(rollMissedDays.value);
     }
+    if (queueStart.present) {
+      map['queue_start'] = Variable<String>(queueStart.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11434,6 +11488,7 @@ class SplitsCompanion extends UpdateCompanion<Split> {
           ..write('isActive: $isActive, ')
           ..write('startDate: $startDate, ')
           ..write('rollMissedDays: $rollMissedDays, ')
+          ..write('queueStart: $queueStart, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -23282,6 +23337,7 @@ typedef $$SplitsTableCreateCompanionBuilder = SplitsCompanion Function({
   Value<bool> isActive,
   Value<String?> startDate,
   Value<bool> rollMissedDays,
+  Value<String?> queueStart,
   Value<int> rowid,
 });
 typedef $$SplitsTableUpdateCompanionBuilder = SplitsCompanion Function({
@@ -23294,6 +23350,7 @@ typedef $$SplitsTableUpdateCompanionBuilder = SplitsCompanion Function({
   Value<bool> isActive,
   Value<String?> startDate,
   Value<bool> rollMissedDays,
+  Value<String?> queueStart,
   Value<int> rowid,
 });
 
@@ -23371,6 +23428,11 @@ class $$SplitsTableFilterComposer
 
   ColumnFilters<bool> get rollMissedDays => $composableBuilder(
     column: $table.rollMissedDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get queueStart => $composableBuilder(
+    column: $table.queueStart,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23453,6 +23515,11 @@ class $$SplitsTableOrderingComposer
     column: $table.rollMissedDays,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get queueStart => $composableBuilder(
+    column: $table.queueStart,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SplitsTableAnnotationComposer
@@ -23492,6 +23559,11 @@ class $$SplitsTableAnnotationComposer
 
   GeneratedColumn<bool> get rollMissedDays => $composableBuilder(
     column: $table.rollMissedDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get queueStart => $composableBuilder(
+    column: $table.queueStart,
     builder: (column) => column,
   );
 
@@ -23558,6 +23630,7 @@ class $$SplitsTableTableManager
                 Value<bool> isActive = const Value.absent(),
                 Value<String?> startDate = const Value.absent(),
                 Value<bool> rollMissedDays = const Value.absent(),
+                Value<String?> queueStart = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitsCompanion(
                 updatedAt: updatedAt,
@@ -23569,6 +23642,7 @@ class $$SplitsTableTableManager
                 isActive: isActive,
                 startDate: startDate,
                 rollMissedDays: rollMissedDays,
+                queueStart: queueStart,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -23582,6 +23656,7 @@ class $$SplitsTableTableManager
                 Value<bool> isActive = const Value.absent(),
                 Value<String?> startDate = const Value.absent(),
                 Value<bool> rollMissedDays = const Value.absent(),
+                Value<String?> queueStart = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitsCompanion.insert(
                 updatedAt: updatedAt,
@@ -23593,6 +23668,7 @@ class $$SplitsTableTableManager
                 isActive: isActive,
                 startDate: startDate,
                 rollMissedDays: rollMissedDays,
+                queueStart: queueStart,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

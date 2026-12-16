@@ -50,6 +50,10 @@ class Splits extends Table with SyncColumns {
   BoolColumn get rollMissedDays =>
       boolean().withDefault(const Constant(false))();
 
+  /// 'YYYY-MM-DD' the rolling calendar counts from, when later than
+  /// [startDate]: the day training days last moved to other weekdays.
+  TextColumn get queueStart => text().nullable().check(isIsoDate(queueStart))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

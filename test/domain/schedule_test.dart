@@ -168,4 +168,87 @@ void main() {
       expect(mondayOf(d(16)), d(16));
     });
   });
+
+  group('new weekdays restart the rolling calendar', () {
+    /// Law's Bro Split after the edit: Legs Mon, Chest Wed, Back Thu,
+    /// Shoulder Arms Fri, in week 4 of a block that began 23 Nov.
+    SplitDraft bro({String? queueStart}) => SplitDraft(
+      name: 'Bro Split',
+      weeks: 4,
+      deloadWeek: 4,
+      startDate: '2026-11-23',
+      rollMissedDays: true,
+      queueStart: queueStart,
+      days: [
+        DayDraft(id: 'chest', name: 'Chest', weekday: 3),
+        DayDraft(id: 'back', name: 'Back', weekday: 4),
+        DayDraft(id: 'arms', name: 'Arms', weekday: 5),
+        DayDraft(id: 'legs', name: 'Legs', weekday: 1),
+        DayDraft(id: 'jog', name: 'Jog', weekday: 2, isRest: true),
+      ],
+    );
+    // Legs was the last workout, on Friday under the old weekdays.
+    const lastWeek = [(date: '2026-12-11', dayId: 'legs')];
+    final monday = DateTime(2026, 12, 14);
+
+    test('without a restart, the queue carries on after Legs', () {
+      final week = weekSchedule(bro(), today: monday, finished: lastWeek);
+      expect(show(week), 'Chest Jog Back Arms Legs – –');
+    });
+
+    test('restarted today, the week follows the weekdays as set', () {
+      final week = weekSchedule(
+        bro(queueStart: '2026-12-14'),
+        today: monday,
+        finished: lastWeek,
+      );
+      expect(show(week), 'Legs Jog Chest Back Arms – –');
+    });
+
+    test('restarted midweek, today gets its own day', () {
+      final week = weekSchedule(
+        bro(queueStart: '2026-12-17'),
+        today: DateTime(2026, 12, 17), // Thursday
+        finished: [(date: '2026-12-14', dayId: 'chest')],
+      );
+      // Monday keeps its weekday's day, done; nothing earlier is missed.
+      expect(show(week), 'Legs✓ Jog Chest Back Arms – –');
+    });
+
+    test('a missed day still rolls forward after the restart', () {
+      final week = weekSchedule(
+        bro(queueStart: '2026-12-14'),
+        today: DateTime(2026, 12, 16), // Wednesday, Monday missed
+        finished: lastWeek,
+      );
+      expect(show(week), 'Legs✗ Jog Legs Chest Back – –');
+    });
+
+    test('the later of block start and restart is the anchor', () {
+      expect(queueAnchor(bro()), '2026-11-23');
+      expect(queueAnchor(bro(queueStart: '2026-12-14')), '2026-12-14');
+      expect(queueAnchor(bro(queueStart: '2026-11-01')), '2026-11-23');
+    });
+
+    test('which saves move training days', () {
+      final before = bro();
+      expect(trainingWeekdaysChanged(before, before.copy()), isFalse);
+      expect(
+        trainingWeekdaysChanged(before, before.copy()..days[0].weekday = 6),
+        isTrue,
+      );
+      expect(
+        trainingWeekdaysChanged(
+          before,
+          before.copy()..days.add(DayDraft(name: 'Abs', weekday: 6)),
+        ),
+        isTrue,
+      );
+      // A rest day moving doesn't change the queue.
+      expect(
+        trainingWeekdaysChanged(before, before.copy()..days[4].weekday = 6),
+        isFalse,
+      );
+    });
+  });
 }

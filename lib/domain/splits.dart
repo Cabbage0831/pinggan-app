@@ -100,6 +100,7 @@ class SplitDraft {
     this.deloadWeek,
     this.startDate,
     this.rollMissedDays = false,
+    this.queueStart,
   }) : days = days ?? [];
 
   String? id;
@@ -120,6 +121,11 @@ class SplitDraft {
   /// being skipped (FR-SPLIT-6).
   bool rollMissedDays;
 
+  /// 'YYYY-MM-DD' the rolling calendar counts from, when later than
+  /// [startDate]: set when training days move to other weekdays, so the
+  /// calendar follows the new weekdays from that day.
+  String? queueStart;
+
   Iterable<DayDraft> get trainingDays => days.where((d) => !d.isRest);
 
   SplitDraft copy() => SplitDraft(
@@ -130,6 +136,7 @@ class SplitDraft {
     deloadWeek: deloadWeek,
     startDate: startDate,
     rollMissedDays: rollMissedDays,
+    queueStart: queueStart,
   );
 
   /// Why this split can't be saved yet, or null.
@@ -291,6 +298,26 @@ String? blockLabel(SplitDraft split, DateTime date) {
 /// Sets to do in a deload week: half, rounded up.
 int deloadSets(int sets) => (sets + 1) ~/ 2;
 
+/// The date the rolling calendar counts from: the block's start, or the
+/// last time training days moved to other weekdays, whichever is later.
+String? queueAnchor(SplitDraft split) =>
+    switch ((split.startDate, split.queueStart)) {
+      (final s?, final q?) => s.compareTo(q) >= 0 ? s : q,
+      (final s, final q) => s ?? q,
+    };
+
+/// Whether saving [after] over [before] changes which training day sits on
+/// which weekday: one moved, added to the calendar or taken off it.
+bool trainingWeekdaysChanged(SplitDraft before, SplitDraft after) {
+  Set<(String?, int)> slots(SplitDraft s) => {
+    for (final d in s.trainingDays)
+      if (d.weekday case final w?) (d.id, w),
+  };
+  final a = slots(before);
+  final b = slots(after);
+  return a.length != b.length || !a.containsAll(b);
+}
+
 /// A day on the calendar: what's planned and how it went.
 class DayPlan {
   const DayPlan(this.day, {this.done = false, this.missed = false});
@@ -309,8 +336,10 @@ typedef DoneSession = ({String date, String? dayId});
 /// Without rolling, each day sits on its weekday. With rolling, the
 /// training days form a queue in weekday order: each training slot takes
 /// the next day not done yet, so a missed day moves to the next slot and
-/// the rest move along. The queue counts from the split's start date.
-/// Days still to come assume they'll be done as planned.
+/// the rest move along. The queue counts from [queueAnchor], starting at
+/// the day planned for that weekday; days of the week before it keep
+/// their own weekdays. Days still to come assume they'll be done as
+/// planned.
 List<DayPlan?> weekSchedule(
   SplitDraft split, {
   required DateTime today,
@@ -353,16 +382,28 @@ List<DayPlan?> weekSchedule(
   }
   if (queue.isEmpty) return week;
 
-  final anchor = split.startDate == null
-      ? monday
-      : DateTime.parse(split.startDate!);
+  final anchor = switch (queueAnchor(split)) {
+    final a? => DateTime.parse(a),
+    null => monday,
+  };
   final from = anchor.isAfter(monday) ? monday : anchor;
   final sunday = _plus(monday, 6);
-  var p = 0;
+  // The queue starts at the first training slot on or after the anchor's
+  // weekday: a Monday anchor starts at the first day.
+  final first = queue.indexWhere((d) => d.weekday! >= anchor.weekday);
+  var p = first < 0 ? 0 : first;
   for (var d = from; !d.isAfter(sunday); d = _plus(d, 1)) {
     final doneIds = byDate[_iso(d)] ?? const [];
     final inWeek = !d.isBefore(monday);
     final counting = !d.isBefore(anchor);
+    if (!counting) {
+      // Before the queue starts, the day planned for this weekday.
+      final own = queue.where((x) => x.weekday == d.weekday).firstOrNull;
+      if (inWeek && own != null) {
+        week[d.weekday - 1] = DayPlan(own, done: doneIds.isNotEmpty);
+      }
+      continue;
+    }
     if (slots.contains(d.weekday)) {
       final planned = queue[p % queue.length];
       final done = doneIds.contains(planned.id);
@@ -374,13 +415,13 @@ List<DayPlan?> weekSchedule(
         );
       }
       // Done, or still to come: the queue moves on. Missed: it waits.
-      if (counting && (done || !d.isBefore(now))) {
+      if (done || !d.isBefore(now)) {
         p++;
         continue;
       }
     }
     // A day trained off its slot ("Train anyway") still counts as done.
-    if (counting && !d.isAfter(now)) {
+    if (!d.isAfter(now)) {
       for (final id in doneIds) {
         if (id == queue[p % queue.length].id) p++;
       }
