@@ -256,4 +256,30 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
   });
+
+  testWidgets('editing the split mid-session updates the plan', (tester) async {
+    final (db, _) = await startPush(tester, deload: true);
+    await waitFor(tester, find.textContaining('Deload week: half the sets'));
+    await settle(tester);
+    expect(find.text('1 × 6–8'), findsOneWidget);
+    expect(find.text('Lateral raise'), findsOneWidget);
+
+    // Bench goes to 4 sets and the lateral raise comes out, as Edit split
+    // would save them while the session is open.
+    await tester.runAsync(() async {
+      final split = (await db.watchActiveSplit().first)!.copy();
+      split.days.first.exercises
+        ..first.sets = 4
+        ..removeLast();
+      await db.saveSplit(split);
+    });
+    await waitFor(tester, find.text('2 × 6–8'));
+    await settle(tester);
+    // The deload week halves the edited 4 sets, not the old 2.
+    expect(find.text('2 sets × 6–8 reps · RPE 8'), findsOneWidget);
+    expect(find.text('Lateral raise'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
 }

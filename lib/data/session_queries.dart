@@ -56,6 +56,17 @@ extension SessionQueries on AppDatabase {
           ))
           .watch();
 
+  /// [loadDay], again whenever a split is edited, so an open session
+  /// follows changes to its day.
+  Stream<DayDraft?> watchDay(String splitDayId) async* {
+    yield await loadDay(splitDayId);
+    await for (final _ in tableUpdates(
+      TableUpdateQuery.onAllTables([splitDays, splitExercises]),
+    )) {
+      yield await loadDay(splitDayId);
+    }
+  }
+
   /// A split day as planned, even one deleted since (an old session still
   /// shows what it was).
   Future<DayDraft?> loadDay(String splitDayId) async {

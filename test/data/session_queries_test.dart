@@ -170,4 +170,17 @@ void main() {
     expect(day!.name, 'Push A');
     expect(day.exercises.first.exerciseId, bench);
   });
+
+  test('watching a day emits it again after the split is edited', () async {
+    final sets = db
+        .watchDay(pushId)
+        .map((d) => d!.exercises.first.sets)
+        .asBroadcastStream();
+    expect(await sets.first, 4);
+    final edit = await db.loadSplit(split.id!);
+    edit.days.first.exercises.first.sets = 6;
+    final next = sets.firstWhere((n) => n == 6);
+    await db.saveSplit(edit);
+    expect(await next, 6);
+  });
 }
