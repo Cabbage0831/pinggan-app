@@ -109,7 +109,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(find.byType(SegmentedButton<bool>)).dy,
-      greaterThan(tester.getBottomLeft(find.text('Food Spend')).dy),
+      greaterThan(tester.getBottomLeft(find.text('This Week')).dy),
     );
 
     // Not following a plan yet: the Plan view says so.

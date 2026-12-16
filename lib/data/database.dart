@@ -63,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pinggan'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -82,6 +82,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(mealPlanItems);
         await m.createIndex(mealPlanItemsPlan);
       }
+      // 6: moving training days to other weekdays restarts the rolling
+      // calendar.
+      if (from < 6) await m.addColumn(splits, splits.queueStart);
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, per connection.

@@ -11,7 +11,6 @@ import '../../data/queries.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
-import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
@@ -19,6 +18,7 @@ import '../meals/meal_detail_screen.dart';
 import '../meals/meal_scan_flow.dart';
 import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
+import 'day_receipt.dart';
 
 /// The day Today shows: 0 = today, -1 = yesterday, …
 class _DayOffset extends Notifier<int> {
@@ -85,7 +85,6 @@ class TodayScreen extends ConsumerWidget {
     }
 
     final eaten = totalOf(entries);
-    final left = targets.kcal - eaten.kcal.round();
     final slots = [
       for (final s in MealSlot.values)
         if (_mainSlots.contains(s) || entries.any((e) => e.slot == s)) s,
@@ -103,21 +102,28 @@ class TodayScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              // The date is the title at one fixed size, with the weekday
-              // under it (as on Workout and Progress): "30 September" fits
-              // beside the arrows where "Wednesday, 30 September" didn't.
+              // "Today" (or "Yesterday", or the weekday further back) is the
+              // title at one fixed size, with the date under it (as on
+              // Workout and Progress), so the title always fits beside the
+              // arrows.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      DateFormat('d MMMM').format(now),
+                      switch (offset) {
+                        0 => 'Today',
+                        -1 => 'Yesterday',
+                        _ => DateFormat('EEEE').format(now),
+                      },
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.headlineLarge,
                     ),
                     Text(
-                      DateFormat('EEEE').format(now),
+                      offset >= -1
+                          ? DateFormat('EEEE, d MMMM').format(now)
+                          : DateFormat('d MMMM').format(now),
                       style: text.titleMedium,
                     ),
                   ],
@@ -176,97 +182,21 @@ class TodayScreen extends ConsumerWidget {
         ],
       ),
       children: [
-        SectionCard(
-          children: [
-            const CardTitle(Icons.donut_large, 'Today\'s Macros'),
-            Row(
-              children: [
-                Semantics(
-                  label: left < 0
-                      ? '${groupDigits(-left)} calories over your '
-                            '${groupDigits(targets.kcal)} target'
-                      : '${groupDigits(left)} calories left of '
-                            '${groupDigits(targets.kcal)}',
-                  excludeSemantics: true,
-                  child: SizedBox.square(
-                    dimension: 120,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        FillRing(
-                          value: eaten.kcal / targets.kcal,
-                          color: left < 0
-                              ? context.colors.warning
-                              : context.colors.kcal,
-                          striped: left < 0,
-                        ),
-                        Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                left < 0
-                                    ? '+${groupDigits(-left)}'
-                                    : groupDigits(left),
-                                style: text.headlineSmall,
-                              ),
-                              Text(
-                                left < 0 ? 'kcal Over' : 'kcal left',
-                                style: left < 0
-                                    ? text.bodySmall?.copyWith(
-                                        color: context.colors.text,
-                                        fontWeight: FontWeight.w700,
-                                      )
-                                    : text.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    spacing: 10,
-                    children: [
-                      _Row('Eaten', kcal(eaten.kcal)),
-                      _Row(switch (targets.kind) {
-                        DayKind.training => 'Target · Training',
-                        DayKind.rest => 'Target · Lighter',
-                        DayKind.flat => 'Target',
-                      }, kcal(targets.kcal)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            MacroBar(
-              label: 'Protein',
-              eaten: eaten.proteinG.round(),
-              target: targets.proteinG,
-              color: context.colors.protein,
-            ),
-            MacroBar(
-              label: 'Carbs',
-              eaten: eaten.carbG.round(),
-              target: targets.carbG,
-              color: context.colors.carbs,
-            ),
-            MacroBar(
-              label: 'Fat',
-              eaten: eaten.fatG.round(),
-              target: targets.fatG,
-              color: context.colors.fat,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _SpendCard(
+        DayReceipt(
+          eaten: eaten,
+          targets: targets,
           today: spendOf(entries, todayPayments),
           week: spendOf(weekEntries, weekPayments),
           budgetRm: profile?.weeklyBudgetRm,
+          isToday: offset == 0,
+          onAddPrices: switch (firstUnpricedSlot(
+            slots,
+            entries,
+            todayPayments,
+          )) {
+            final slot? => () => open(MealDetailScreen(day: day, slot: slot)),
+            null => null,
+          },
         ),
         const SizedBox(height: 12),
         // Switches only the card below (logged meals or the plan's), so it
@@ -390,12 +320,15 @@ class _MealRow extends StatelessWidget {
         (payment != null ? ' · price paid' : '');
     final spend = spendOf(entries, [?payment]);
     final priced = payment != null || spend.unpriced < entries.length;
+    // A snapped meal shows its photo, while the phone still keeps it.
+    final photo = entries.map((e) => e.photo).nonNulls.firstOrNull;
     return InkWell(
       onTap: onOpen,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
+            if (photo != null) MealPhotoThumb(photo, size: 40),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,108 +356,6 @@ class _MealRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    // The label gives way first, so large text settings never overflow.
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium?.copyWith(color: context.colors.textMuted),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          value,
-          style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ],
-    );
-  }
-}
-
-/// Food spend today and this week (FR-COST-10), against the weekly budget
-/// when one is set (FR-COST-12).
-class _SpendCard extends StatelessWidget {
-  const _SpendCard({
-    required this.today,
-    required this.week,
-    required this.budgetRm,
-  });
-  final Spend today;
-  final Spend week;
-  final double? budgetRm;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    Widget figure(String label, String value) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: text.bodySmall),
-          Text(
-            value,
-            style: text.titleMedium?.copyWith(
-              fontFamily: AppFonts.display,
-              fontSize: 20,
-            ),
-          ),
-        ],
-      ),
-    );
-    final per10 = today.per10gProtein;
-    final budget = budgetRm;
-    return SectionCard(
-      gap: 12,
-      children: [
-        const CardTitle(Icons.payments_outlined, 'Food Spend'),
-        Row(
-          children: [
-            figure('Today', rm(today.rm)),
-            figure('Per 10 g Protein', per10 == null ? '–' : rm(per10)),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(child: Text('This Week', style: text.labelMedium)),
-            Text(
-              budget != null && budget > 0
-                  ? '${rm(week.rm)} of ${rm(budget)}'
-                  : rm(week.rm),
-              style: text.bodySmall,
-            ),
-          ],
-        ),
-        if (budget != null && budget > 0)
-          FillBar(
-            value: week.rm / budget,
-            // Warned at 80% and 100% (FR-COST-12).
-            color: week.rm >= budget
-                ? context.colors.danger
-                : week.rm >= budget * 0.8
-                ? context.colors.warning
-                : Theme.of(context).colorScheme.primary,
-          ),
-        if (today.unpriced > 0)
-          Text(
-            '${today.unpriced} item${today.unpriced == 1 ? '' : 's'} today '
-            'without a price ${today.unpriced == 1 ? 'isn\'t' : 'aren\'t'} counted.',
-            style: text.bodySmall?.copyWith(color: context.colors.warning),
-          ),
-      ],
     );
   }
 }

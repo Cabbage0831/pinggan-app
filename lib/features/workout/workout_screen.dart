@@ -192,7 +192,7 @@ class _Plan extends ConsumerWidget {
     final today = now.weekday;
     final monday = mondayOf(now);
     // Rolling counts from the split's start, so read sessions from there.
-    final from = switch (split.startDate) {
+    final from = switch (queueAnchor(split)) {
       final d? when d.compareTo(isoDay(monday)) < 0 => d,
       _ => isoDay(monday),
     };
