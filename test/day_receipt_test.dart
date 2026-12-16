@@ -1,0 +1,113 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pinggan_app/domain/nutrition.dart';
+import 'package:pinggan_app/domain/pricing.dart';
+import 'package:pinggan_app/domain/targets.dart';
+import 'package:pinggan_app/features/common/receipt.dart';
+import 'package:pinggan_app/features/today/day_receipt.dart';
+import 'package:pinggan_app/theme/app_theme.dart';
+
+void main() {
+  const targets = DayTargets(kcal: 2000, proteinG: 150, carbG: 200, fatG: 60);
+  const eaten = Macros(kcal: 1500, proteinG: 90, carbG: 150, fatG: 40);
+
+  Widget host(Widget child, {double scale = 1}) => MaterialApp(
+    theme: buildAppTheme(accent: TabAccent.today),
+    home: MediaQuery(
+      data: MediaQueryData(
+        size: const Size(360, 1600),
+        textScaler: TextScaler.linear(scale),
+      ),
+      child: Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: child,
+        ),
+      ),
+    ),
+  );
+
+  DayReceipt receipt({
+    Spend today = const Spend(rm: 8, pricedProteinG: 100, unpriced: 0),
+    bool isToday = true,
+    VoidCallback? onAddPrices,
+  }) => DayReceipt(
+    eaten: eaten,
+    targets: targets,
+    today: today,
+    week: const Spend(rm: 40, pricedProteinG: 300, unpriced: 0),
+    budgetRm: 150,
+    isToday: isToday,
+    onAddPrices: onAddPrices,
+  );
+
+  testWidgets('today: spend, protein per ringgit, grams left', (tester) async {
+    await tester.pumpWidget(host(receipt()));
+    await tester.pumpAndSettle();
+    expect(find.text('Today\'s Receipt'), findsOneWidget);
+    expect(find.text('RM 8.00'), findsOneWidget);
+    expect(find.text('12.5 g'), findsOneWidget); // 100 g for RM 8
+    expect(
+      find.text('Protein  60\u00A0g\u00A0left', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('RM 40.00 of RM 150.00'), findsOneWidget);
+    expect(find.byType(DashedRule), findsNWidgets(2));
+    expect(find.textContaining('no price'), findsNothing);
+  });
+
+  testWidgets('an earlier day doesn\'t say what\'s left', (tester) async {
+    await tester.pumpWidget(host(receipt(isToday: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Day Receipt'), findsOneWidget);
+    expect(find.text('Protein', findRichText: true), findsOneWidget);
+    expect(find.textContaining('left', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('unpriced foods: Add Prices opens them', (tester) async {
+    var tapped = 0;
+    await tester.pumpWidget(
+      host(
+        receipt(
+          today: const Spend(rm: 0, pricedProteinG: 0, unpriced: 2),
+          onAddPrices: () => tapped++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('–'), findsOneWidget); // no protein per ringgit yet
+    expect(
+      find.text('2 items have no price, so they aren\'t counted.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Add Prices'));
+    expect(tapped, 1);
+    expect(
+      tester
+          .getSize(
+            find.ancestor(
+              of: find.text('Add Prices'),
+              matching: find.byType(InkWell),
+            ),
+          )
+          .height,
+      greaterThanOrEqualTo(48),
+    );
+  });
+
+  testWidgets('double-size text on a small phone does not overflow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        receipt(
+          today: const Spend(rm: 1234.5, pricedProteinG: 80, unpriced: 3),
+          onAddPrices: () {},
+        ),
+        scale: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

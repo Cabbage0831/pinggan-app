@@ -78,7 +78,10 @@ void main() {
     await waitFor(find.text('Price data updated 19 Nov.', skipOffstage: false));
 
     // Breakfast is empty, so its row offers "Add food".
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Add Food').first);
+    final addFood = find.widgetWithText(OutlinedButton, 'Add Food').first;
+    await tester.ensureVisible(addFood);
+    await tester.pump();
+    await tester.tap(addFood);
     await waitFor(find.text('Search foods'));
 
     // Other names find foods; dishes point to Ate Out (item 13).

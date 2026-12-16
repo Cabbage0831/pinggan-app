@@ -505,6 +505,7 @@ void main() {
       final spend = spendOf(await db.watchEntriesForDay(day).first, payments);
       expect(spend.rm, 9);
       expect(spend.per10gProtein, isNull);
+      expect(spend.proteinPerRm, isNull);
     });
   });
 
@@ -534,6 +535,18 @@ void main() {
         spend.per10gProtein,
         closeTo(egg.costRm! / egg.proteinG * 10, 1e-9),
       );
+      // Today's Day Receipt: grams of protein per ringgit, higher is better.
+      expect(spend.proteinPerRm, closeTo(egg.proteinG / egg.costRm!, 1e-9));
+      // The unpriced tuna is in breakfast, so Add Prices opens it.
+      expect(
+        firstUnpricedSlot(
+          [MealSlot.lunch, MealSlot.breakfast],
+          entries,
+          const [],
+        ),
+        MealSlot.breakfast,
+      );
+      expect(firstUnpricedSlot([MealSlot.lunch], entries, const []), isNull);
       expect(isoDay(now), day);
     },
   );
