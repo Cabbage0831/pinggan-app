@@ -92,6 +92,12 @@ void main() {
       await shot('today');
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
       await shot('today_meals');
+      // Double-size text (A5): nothing clips on the Day Receipt or the nav.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await shot('today_large_text');
+      expect(tester.takeException(), isNull);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
 
       await tab('Workout');
       await shot('workout');

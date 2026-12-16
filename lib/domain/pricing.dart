@@ -231,6 +231,11 @@ class Spend {
   /// RM per 10 g of protein, or null with no priced protein.
   double? get per10gProtein =>
       pricedProteinG > 0 ? rm / pricedProteinG * 10 : null;
+
+  /// Grams of protein per ringgit (higher is better), or null when nothing
+  /// was paid for.
+  double? get proteinPerRm =>
+      rm > 0 && pricedProteinG > 0 ? pricedProteinG / rm : null;
 }
 
 /// Spend for [entries] and the [payments] made for meals among them. An
@@ -252,4 +257,21 @@ Spend spendOf(Iterable<MealEntry> entries, Iterable<MealPayment> payments) {
     }
   }
   return Spend(rm: rm, pricedProteinG: protein, unpriced: unpriced);
+}
+
+/// The first of [slots] with a logged food that has no price and isn't
+/// covered by a price paid (counted the same way as [spendOf]), or null
+/// when everything is priced.
+MealSlot? firstUnpricedSlot(
+  Iterable<MealSlot> slots,
+  Iterable<MealEntry> entries,
+  Iterable<MealPayment> payments,
+) {
+  final paid = {for (final p in payments) p.id};
+  bool unpriced(MealEntry e) =>
+      e.costRm == null &&
+      !(e.mealPaymentId != null && paid.contains(e.mealPaymentId));
+  return slots
+      .where((s) => entries.any((e) => e.slot == s && unpriced(e)))
+      .firstOrNull;
 }

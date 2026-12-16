@@ -67,7 +67,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Fat  +20 g Over', findRichText: true), findsOneWidget);
+    expect(
+      find.text('Fat  +20\u00A0g\u00A0Over', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('80 / 60 g'), findsOneWidget);
     expect(tester.widget<FillBar>(find.byType(FillBar)).striped, isTrue);
     expect(

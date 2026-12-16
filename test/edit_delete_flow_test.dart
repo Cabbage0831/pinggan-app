@@ -155,22 +155,25 @@ void main() {
     });
     await pumpApp(tester);
 
-    // Back a day: yesterday's date is the title, its weekday under it, both
-    // at their own fixed sizes.
-    final todayTitle = tester.widget<Text>(
-      find.text(DateFormat('d MMMM').format(now)),
-    );
+    // Back a day: "Yesterday" is the title, its date under it, both at
+    // their own fixed sizes.
+    final todayTitle = tester.widget<Text>(find.text('Today'));
+    expect(find.text(DateFormat('EEEE, d MMMM').format(now)), findsOneWidget);
     await tester.tap(find.byTooltip('Previous day'));
     await settle(tester);
-    final title = tester.widget<Text>(
-      find.text(DateFormat('d MMMM').format(yesterdayDate)),
-    );
+    final title = tester.widget<Text>(find.text('Yesterday'));
     expect(
-      find.text(DateFormat('EEEE').format(yesterdayDate)),
+      find.text(DateFormat('EEEE, d MMMM').format(yesterdayDate)),
       findsOneWidget,
     );
     expect(title.style, todayTitle.style);
-    expect(find.byType(FittedBox), findsNothing);
+    expect(
+      find.ancestor(
+        of: find.text('Yesterday'),
+        matching: find.byType(FittedBox),
+      ),
+      findsNothing,
+    );
     expect(find.text('Back to Today'), findsOneWidget);
 
     await scrollTo(tester, find.text('Breakfast'));

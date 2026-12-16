@@ -452,12 +452,17 @@ class MacroBar extends StatelessWidget {
     required this.target,
     required this.color,
     this.unit = 'g',
+    this.showLeft = false,
   });
   final String label;
   final num eaten;
   final num target;
   final Color color;
   final String unit;
+
+  /// Also say how much is left under target ("60 g left"), for a day
+  /// still being eaten.
+  final bool showLeft;
 
   /// How far past [target] [eaten] is, or 0 when it isn't.
   static num overBy(num eaten, num target) =>
@@ -492,15 +497,23 @@ class MacroBar extends StatelessWidget {
                     children: [
                       if (over > 0)
                         TextSpan(
-                          text: '  +${groupDigits(over)} $unit Over',
+                          // No-break spaces keep each phrase on one line when it wraps.
+                          text: '  +${groupDigits(over)}\u00A0$unit\u00A0Over',
                           style: text.bodySmall?.copyWith(
                             color: context.colors.text,
                             fontWeight: FontWeight.w700,
                           ),
+                        )
+                      else if (showLeft && target > eaten)
+                        TextSpan(
+                          text:
+                              '  ${groupDigits(target - eaten)}\u00A0$unit\u00A0left',
+                          style: text.bodySmall,
                         ),
                     ],
                   ),
-                  maxLines: 1,
+                  // Two lines, so "+22 g Over" is never cut off.
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: text.labelMedium,
                 ),
