@@ -301,4 +301,24 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
   });
+
+  testWidgets('a barbell set needs a load above 0 kg', (tester) async {
+    final (db, _) = await startPush(tester);
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+
+    for (final kg in ['', '0']) {
+      await tester.enterText(find.byType(TextField).at(0), kg);
+      await tester.enterText(find.byType(TextField).at(1), '8');
+      await tester.tap(find.byTooltip('Set 1 done'));
+      await settle(tester);
+      expect(find.text('Enter the load in kg and the reps.'), findsOneWidget);
+    }
+    final open = await tester.runAsync(() => db.watchOpenSession().first);
+    final sets = await tester.runAsync(() => db.watchSets(open!.id).first);
+    expect(sets, isEmpty);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
 }

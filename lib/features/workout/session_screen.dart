@@ -361,8 +361,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
               for (final s in logged)
                 if (isPr(s.logged, bestBefore)) s.setNo,
             },
-            onDone: () => _logActive(t, next!, plan, h, repsHint),
-            onEdit: (s) => _editSet(s, name),
+            onDone: () => _logActive(t, next!, plan, h, repsHint, exercise),
+            onEdit: (s) => _editSet(s, name, exercise?.equipment),
           ),
           if (next != null)
             _RpePicker(value: _rpe, onChanged: (r) => setState(() => _rpe = r)),
@@ -414,12 +414,17 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     List<ExerciseTarget> plan,
     _History h,
     String repsHint,
+    Exercise? exercise,
   ) async {
+    // A blank load is 0, which only bodyweight and band work allow.
     final kg = _kg.text.trim().isEmpty ? 0.0 : double.tryParse(_kg.text);
     final reps = int.tryParse(
       _reps.text.trim().isEmpty ? repsHint : _reps.text.trim(),
     );
-    if (kg == null || kg < 0 || reps == null || reps <= 0) {
+    if (kg == null ||
+        !loadAllowed(kg, exercise?.equipment) ||
+        reps == null ||
+        reps <= 0) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -479,13 +484,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     }
   }
 
-  Future<void> _editSet(SetLog s, String name) async {
+  Future<void> _editSet(SetLog s, String name, Equipment? equipment) async {
     final result = await showModalBottomSheet<_SetEdit>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: context.colors.surface,
-      builder: (_) => _EditSetSheet(set: s, name: name),
+      builder: (_) => _EditSetSheet(set: s, name: name, equipment: equipment),
     );
     switch (result) {
       case _SetChanged(:final kg, :final reps, :final rpe):
@@ -1011,9 +1016,16 @@ class _SetChanged extends _SetEdit {
 class _SetDeleted extends _SetEdit {}
 
 class _EditSetSheet extends StatefulWidget {
-  const _EditSetSheet({required this.set, required this.name});
+  const _EditSetSheet({
+    required this.set,
+    required this.name,
+    required this.equipment,
+  });
   final SetLog set;
   final String name;
+
+  /// Whether 0 kg is allowed: bodyweight and band work only.
+  final Equipment? equipment;
 
   @override
   State<_EditSetSheet> createState() => _EditSetSheetState();
@@ -1036,7 +1048,11 @@ class _EditSetSheetState extends State<_EditSetSheet> {
     final text = Theme.of(context).textTheme;
     final kg = double.tryParse(_kg.text);
     final reps = int.tryParse(_reps.text);
-    final ok = kg != null && kg >= 0 && reps != null && reps > 0;
+    final ok =
+        kg != null &&
+        loadAllowed(kg, widget.equipment) &&
+        reps != null &&
+        reps > 0;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,

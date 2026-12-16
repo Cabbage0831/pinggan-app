@@ -28,6 +28,17 @@ bool isPr(LoggedSet set, double? bestBefore) {
   return e != null && bestBefore != null && e > bestBefore + 1e-9;
 }
 
+/// Whether a set can be logged at [loadKg]: more than 0, or 0 for
+/// bodyweight and band work with no added weight. An exercise not in the
+/// library ([equipment] null) can't be checked, so 0 is let through.
+bool loadAllowed(double loadKg, Equipment? equipment) =>
+    loadKg > 0 ||
+    (loadKg == 0 &&
+        switch (equipment) {
+          Equipment.bodyweight || Equipment.band || null => true,
+          _ => false,
+        });
+
 /// The smallest usual jump in load: 2 kg dumbbells (most racks go up in
 /// 2s or 2.5s), 4 kg kettlebells, 2.5 kg for bars, cables and machines.
 /// Null where load isn't the thing to add (bodyweight, bands).
