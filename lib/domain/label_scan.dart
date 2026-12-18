@@ -76,8 +76,7 @@ class LabelScan {
       per100g: column(j['per100']),
       perServing: column(j['perServing']),
       unreadable: [
-        for (final u in (j['unreadable'] as List?) ?? const [])
-          ?_text(u),
+        for (final u in (j['unreadable'] as List?) ?? const []) ?_text(u),
       ],
     );
   }
@@ -123,7 +122,9 @@ class LabelFormFill {
 /// are rounded), else the per serving one. The serving is kept either way.
 LabelFormFill labelScanToForm(LabelScan scan) {
   final use100 = scan.per100g?.hasValues ?? false;
-  final col = use100 ? scan.per100g! : (scan.perServing ?? const ScannedColumn());
+  final col = use100
+      ? scan.per100g!
+      : (scan.perServing ?? const ScannedColumn());
   final fields = <String, String>{};
   void put(String key, Object? value) {
     final text = switch (value) {

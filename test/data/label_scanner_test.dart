@@ -89,9 +89,8 @@ void main() {
         },
       ],
     });
-    final scan = await scanner(
-      (_) async => http.Response(body, 200),
-    ).scan(photo);
+    final scan = await scanner((_) async => http.Response(body, 200))
+        .scan(photo);
     expect(scan.per100g?.proteinG, 20);
   });
 
@@ -175,9 +174,6 @@ void main() {
   test('the stub says it is not set up', () async {
     const stub = UnavailableLabelScanner();
     expect(stub.isAvailable, isFalse);
-    await expectLater(
-      stub.scan(photo),
-      throwsA(isA<LabelScanException>()),
-    );
+    await expectLater(stub.scan(photo), throwsA(isA<LabelScanException>()));
   });
 }
