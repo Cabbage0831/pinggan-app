@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../app/reminders.dart';
 import '../../app/version.dart';
@@ -218,6 +219,13 @@ class SettingsScreen extends ConsumerWidget {
               );
               if (r != null) await db.saveSetsRange(r);
             },
+          ),
+          SwitchRow(
+            title: 'Haptics',
+            subtitle: 'Buzz when a set is saved, on a PR and when rest ends.',
+            padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+            value: ref.watch(hapticsOnProvider).value ?? true,
+            onChanged: db.saveHapticsOn,
           ),
         ]),
         _Section('Reminders', [

@@ -122,6 +122,20 @@ class RestTimer extends Notifier<Rest?> {
     _alarm.schedule(state!.endsAt, body: 'Next: ${r.next}');
   }
 
+  /// Takes [less] off the rest. With that much or less left, the rest is
+  /// over: same as [skip], so the alarm can't ring for a finished rest.
+  void cut(Duration less) {
+    final r = state;
+    if (r == null) return;
+    if (r.left(clock.now()) <= less) return skip();
+    state = Rest(
+      endsAt: r.endsAt.subtract(less),
+      total: r.total - less,
+      next: r.next,
+    );
+    _alarm.schedule(state!.endsAt, body: 'Next: ${r.next}');
+  }
+
   void skip() {
     if (state == null) return;
     state = null;

@@ -13,16 +13,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
+import 'package:pinggan_app/app/rest_alarm.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/price_queries.dart';
 import 'package:pinggan_app/data/progress_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_exercises.dart';
+import 'package:pinggan_app/data/session_queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/data/workout_queries.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
 import 'package:pinggan_app/domain/splits.dart';
+import 'package:pinggan_app/theme/tokens.dart';
 
 import '../support/fake_prices.dart';
 import '../support/golden_fonts.dart';
@@ -84,6 +87,7 @@ void main() {
           overrides: [
             databaseProvider.overrideWithValue(db),
             httpClientProvider.overrideWithValue(offlineClient()),
+            restAlarmProvider.overrideWithValue(_NoAlarm()),
           ],
           child: const PingganApp(),
         ),
@@ -101,6 +105,22 @@ void main() {
 
       await tab('Workout');
       await shot('workout');
+      // Every day's label and dot on one line, however long its name.
+      final top = tester.getTopLeft(find.text('Mon')).dy;
+      for (final d in ['Tue', 'Wed', 'Thu', 'Fri', 'Sun']) {
+        expect(tester.getTopLeft(find.text(d)).dy, top, reason: d);
+      }
+      // Missed days are a quiet grey, not the warning colour.
+      final muted = PingganColors.light.textMuted;
+      for (final e in tester.widgetList<Icon>(find.byIcon(Icons.close))) {
+        expect(e.color, muted);
+      }
+      expect(
+        tester
+            .getSize(find.widgetWithText(OutlinedButton, 'Train Anyway'))
+            .height,
+        greaterThanOrEqualTo(48),
+      );
       await tab('Log Food');
       await shot('log_food');
       // Best Value: the most protein per ringgit first (item 18, PR 4).
@@ -154,6 +174,26 @@ void main() {
       await shot('plan_meals');
       await tester.tap(find.text('Shopping List'));
       await shot('plan_shopping');
+
+      // A session mid-rest: Train Anyway on the rest day, log a set.
+      await tester.pageBack();
+      await settle(10);
+      await tab('Workout');
+      await settle(5);
+      await tester.tap(find.text('Train Anyway'));
+      await settle(10);
+      await tester.tap(find.text('Upper A').last);
+      await settle(20);
+      await tester.enterText(find.byType(TextField).at(0), '40');
+      await tester.enterText(find.byType(TextField).at(1), '8');
+      await tester.tap(find.byTooltip('Set 1 done'));
+      await shot('session');
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await settle(3);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await shot('session_large_text');
+      expect(tester.takeException(), isNull);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(db.close);
@@ -243,9 +283,33 @@ Future<void> _seed(AppDatabase db, DateTime now) async {
       await db.logFood(food: named(food), day: day(d), slot: slot, grams: g);
     }
   }
-  await db.saveSplit(
-    splitTemplates.firstWhere((t) => t.trainingDays == 4).build(),
-  );
+  final split = splitTemplates.firstWhere((t) => t.trainingDays == 4).build();
+  await db.saveSplit(split);
+  // Monday and Tuesday trained, Thursday and Friday missed.
+  for (final (ago, d) in [(5, split.days[0]), (4, split.days[1])]) {
+    final at = now.subtract(Duration(days: ago));
+    final session = await db
+        .into(db.workoutSessions)
+        .insertReturning(
+          WorkoutSessionsCompanion.insert(
+            date: day(ago),
+            splitDayId: Value(d.id),
+            startedAt: at,
+            finishedAt: Value(at.add(const Duration(hours: 1))),
+          ),
+        );
+    for (final e in d.exercises) {
+      for (var n = 1; n <= e.sets; n++) {
+        await db.logSet(
+          sessionId: session.id,
+          exerciseId: e.exerciseId,
+          setNo: n,
+          reps: e.repMax,
+          loadKg: 40,
+        );
+      }
+    }
+  }
 }
 
 /// Rough RM per kg for foods that cost much more than the rest of their
@@ -260,3 +324,15 @@ double? _byName(String name) => switch (name) {
   _ when name.contains('whey') || name.contains('protein') => 90,
   _ => null,
 };
+
+/// The rest timer's notification, which can't run in a test.
+class _NoAlarm implements RestAlarm {
+  @override
+  Future<bool> ensurePermission() async => true;
+
+  @override
+  Future<void> schedule(DateTime at, {required String body}) async {}
+
+  @override
+  Future<void> cancel() async {}
+}

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../app/rest_alarm.dart';
 import '../../data/database.dart';
@@ -91,12 +92,28 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// The set the inputs are filled in for, as "exerciseId#setNo".
   String? _filledFor;
 
+  /// Whether this rest's end has buzzed, so it buzzes once.
+  bool _restOverBuzzed = false;
+
+  bool get _restOver {
+    final rest = ref.read(restTimerProvider);
+    return rest != null && rest.left(clock.now()) == Duration.zero;
+  }
+
   @override
   void initState() {
     super.initState();
+    // A rest that ended before the screen opened doesn't buzz.
+    _restOverBuzzed = _restOver;
     // Elapsed time and the rest countdown.
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      final over = _restOver;
+      if (over && !_restOverBuzzed) {
+        unawaited(ref.read(hapticsProvider).play(Buzz.restOver));
+      }
+      _restOverBuzzed = over;
+      setState(() {});
     });
   }
 
@@ -119,6 +136,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final library = ref.watch(exercisesProvider).value ?? const {};
     final rest = ref.watch(restTimerProvider);
     final split = ref.watch(activeSplitProvider).value;
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
 
     if (session == null || history == null || sets == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -162,7 +181,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           ],
           if (target == null)
             Text(
-              'This day has no exercises. Add some in Edit split.',
+              'This day has no exercises. Add some in Edit Split.',
               style: text.bodySmall,
             )
           else
@@ -441,6 +460,15 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       rpe: _rpe,
     );
     if (!mounted) return;
+    final pr = isPr((
+      setNo: setNo,
+      reps: reps,
+      loadKg: kg,
+      rpe: _rpe,
+    ), h.bestBefore[t.exerciseId]);
+    unawaited(
+      ref.read(hapticsProvider).play(pr ? Buzz.personalRecord : Buzz.setSaved),
+    );
     FocusScope.of(context).unfocus();
 
     // What's next: this exercise's next set, else the next one not done.
@@ -648,92 +676,123 @@ class _RestCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final timer = ref.read(restTimerProvider.notifier);
     final left = rest.left(clock.now());
     final over = left == Duration.zero;
     final share = rest.total.inMilliseconds == 0
         ? 1.0
         : 1 - left.inMilliseconds / rest.total.inMilliseconds;
-    Widget button(String label, VoidCallback onTap) => TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        backgroundColor: context.colors.surface,
-        minimumSize: const Size(44, 44),
+    Widget button(String label, String spoken, VoidCallback onTap) => Expanded(
+      child: Semantics(
+        label: spoken,
+        button: true,
+        excludeSemantics: true,
+        child: TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            backgroundColor: context.colors.surface,
+            minimumSize: const Size(48, 48),
+          ),
+          child: Text(label),
+        ),
       ),
-      child: Text(label),
     );
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
+        color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
+        spacing: 12,
         children: [
           Row(
+            spacing: 14,
             children: [
-              Expanded(
-                child: over
-                    ? Text(
-                        'Rest over · ${rest.next}',
-                        style: text.titleSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      )
-                    : Semantics(
-                        liveRegion: false,
-                        label:
-                            'Rest, ${clockLabel(left)} left of ${clockLabel(rest.total)}',
-                        excludeSemantics: true,
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          spacing: 8,
-                          children: [
-                            Text(
-                              'Rest',
-                              style: text.labelLarge?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                            Text(
-                              clockLabel(left),
-                              style: text.headlineSmall?.copyWith(
-                                fontFamily: AppFonts.display,
-                                color: context.colors.brandDeep,
-                              ),
-                            ),
-                            Text(
-                              'of ${clockLabel(rest.total)}',
-                              style: text.bodySmall?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer,
-                              ),
-                            ),
-                          ],
+              // The time left inside a ring that fills as the rest runs.
+              Semantics(
+                label: over
+                    ? 'Rest over'
+                    : 'Rest, ${clockLabel(left)} left of '
+                          '${clockLabel(rest.total)}',
+                excludeSemantics: true,
+                child: SizedBox.square(
+                  dimension: 76,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FillRing(
+                        value: share,
+                        color: scheme.primary,
+                        track: context.colors.surface,
+                        strokeWidth: 6,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: over
+                              ? Icon(Icons.check, color: scheme.primary)
+                              : Text(
+                                  clockLabel(left),
+                                  style: text.headlineSmall?.copyWith(
+                                    fontFamily: AppFonts.display,
+                                    color: context.colors.brandDeep,
+                                  ),
+                                ),
                         ),
                       ),
+                    ],
+                  ),
+                ),
               ),
-              if (!over) ...[
-                button('+30 s', () => timer.add(const Duration(seconds: 30))),
-                const SizedBox(width: 8),
-                button('Skip', timer.skip),
-              ] else
-                button('OK', timer.skip),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      over ? 'Rest Over' : 'Rest',
+                      style: text.titleSmall?.copyWith(color: scheme.primary),
+                    ),
+                    if (!over)
+                      Text(
+                        'of ${clockLabel(rest.total)}',
+                        style: text.bodySmall?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
+                    Text(
+                      'Next: ${rest.next}',
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          if (!over)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: share.clamp(0, 1),
-                minHeight: 6,
-                color: Theme.of(context).colorScheme.primary,
-                backgroundColor: context.colors.brandTrack,
-              ),
-            ),
+          Row(
+            spacing: 8,
+            children: over
+                ? [button('OK', 'OK, close the rest timer', timer.skip)]
+                : [
+                    button(
+                      '−30 s',
+                      '30 seconds less rest',
+                      () => timer.cut(const Duration(seconds: 30)),
+                    ),
+                    button(
+                      '+30 s',
+                      '30 seconds more rest',
+                      () => timer.add(const Duration(seconds: 30)),
+                    ),
+                    button('Skip', 'Skip the rest', timer.skip),
+                  ],
+          ),
         ],
       ),
     );
@@ -767,66 +826,97 @@ class _SetTable extends StatelessWidget {
   final VoidCallback onDone;
   final void Function(SetLog) onEdit;
 
+  /// Column widths: null fills the rest.
   static const _cols = [36.0, null, 72.0, 56.0, 44.0];
 
-  Widget _row(List<Widget> cells, {Color? background}) => Container(
-    constraints: const BoxConstraints(minHeight: 48),
-    padding: background == null
-        ? EdgeInsets.zero
-        : const EdgeInsets.symmetric(vertical: 4),
-    decoration: background == null
-        ? null
-        : BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(12),
-          ),
-    child: Row(
-      spacing: 8,
-      children: [
-        for (final (i, c) in cells.indexed)
-          _cols[i] == null
-              ? Expanded(child: c)
-              : SizedBox(width: _cols[i], child: c),
-      ],
-    ),
-  );
+  Widget _row(List<double?> cols, List<Widget> cells, {Color? background}) =>
+      Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: background == null
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(vertical: 4),
+        decoration: background == null
+            ? null
+            : BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final (i, c) in cells.indexed)
+              cols[i] == null
+                  ? Expanded(child: c)
+                  : SizedBox(width: cols[i], child: c),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final muted = text.bodyMedium?.copyWith(color: context.colors.textMuted);
-    final bold = text.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
     String prev(int n) => switch (previous[n]) {
       final p? => '${kgLabel(p.loadKg)} × ${p.reps}',
       null => '–',
     };
+    // Large text: Previous moves under the set number, so nothing breaks
+    // mid-word, and the kg and reps fields stop growing at 1.2× (their
+    // numbers are big already).
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    final cols = large ? <double?>[null, 72, 56, 44] : _cols;
+    final muted = text.bodyMedium?.copyWith(color: context.colors.textMuted);
+    final bold = text.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
+    // The set number and last session's set: two cells, or one stacked
+    // cell with large text.
+    List<Widget> lead(int n, TextStyle? style) => large
+        ? [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$n', style: style),
+                Text(prev(n), style: muted),
+              ],
+            ),
+          ]
+        : [Text('$n', style: style), Text(prev(n), style: muted)];
+    // The set being logged: big numbers, easy to read from the bench.
+    final big = text.titleLarge?.copyWith(fontWeight: FontWeight.w600);
 
-    Widget field(
-      TextEditingController c,
-      String label, {
-      String? hint,
-    }) => TextField(
-      controller: c,
-      textAlign: TextAlign.center,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-      style: bold,
-      decoration: InputDecoration(
-        hintText: hint,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-        semanticCounterText: label,
-      ),
-    );
+    Widget field(TextEditingController c, String label, {String? hint}) =>
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: TextField(
+            controller: c,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
+            style: big,
+            decoration: InputDecoration(
+              hintText: hint,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 12,
+              ),
+              semanticCounterText: label,
+            ),
+          ),
+        );
 
     return Column(
       spacing: 6,
       children: [
-        _row([
+        _row(cols, [
           Text('Set', style: text.labelSmall),
-          Text('Previous', style: text.labelSmall),
+          if (!large) Text('Previous', style: text.labelSmall),
           Text('kg', style: text.labelSmall, textAlign: TextAlign.center),
-          Text('Reps', style: text.labelSmall, textAlign: TextAlign.center),
+          // Shrinks rather than wrapping "Rep/s" with large text.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Reps', style: text.labelSmall),
+          ),
           const SizedBox.shrink(),
         ]),
         for (final n in rows)
@@ -834,9 +924,8 @@ class _SetTable extends StatelessWidget {
             InkWell(
               onTap: () => onEdit(s),
               borderRadius: BorderRadius.circular(12),
-              child: _row([
-                Text('$n', style: bold),
-                Text(prev(n), style: muted),
+              child: _row(cols, [
+                ...lead(n, bold),
                 Text(
                   kgLabel(s.loadKg),
                   style: bold,
@@ -880,9 +969,8 @@ class _SetTable extends StatelessWidget {
               ]),
             )
           else if (n == active)
-            _row([
-              Text('$n', style: bold),
-              Text(prev(n), style: muted),
+            _row(cols, [
+              ...lead(n, bold),
               field(kg, 'Set $n weight in kg'),
               field(reps, 'Set $n reps', hint: repsHint),
               IconButton.filled(
@@ -898,9 +986,8 @@ class _SetTable extends StatelessWidget {
               ),
             ], background: context.colors.background)
           else
-            _row([
-              Text('$n', style: muted),
-              Text(prev(n), style: muted),
+            _row(cols, [
+              ...lead(n, muted),
               Text(
                 switch (futureKg(n)) {
                   final k? => kgLabel(k),
@@ -930,7 +1017,7 @@ class _RpePicker extends StatelessWidget {
     spacing: 4,
     children: [
       Text(
-        'Effort, RPE (optional)',
+        'Effort, RPE (Optional)',
         style: Theme.of(context).textTheme.labelSmall,
       ),
       SingleChildScrollView(

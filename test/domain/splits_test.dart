@@ -233,4 +233,12 @@ void main() {
       expect(s.problem, 'A split has at most 7 training days.');
     });
   });
+
+  test('sets a week show halves as ½', () {
+    expect(setsLabel(10), '10');
+    expect(setsLabel(17.5), '17½');
+    expect(setsLabel(0.5), '½');
+    expect(setsLabel(0), '0');
+    expect(setsLabel(9.25), '9.3');
+  });
 }

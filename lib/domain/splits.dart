@@ -295,6 +295,16 @@ String? blockLabel(SplitDraft split, DateTime date) {
   return '${isDeload(split, date) ? 'deload · ' : ''}week $w of ${split.weeks}';
 }
 
+/// Sets a week for display: "17", "17½" (indirect work counts half), or
+/// one decimal for anything else.
+String setsLabel(double sets) {
+  final whole = sets.truncate();
+  final rest = sets - whole;
+  if (rest.abs() < 1e-9) return '$whole';
+  if ((rest - 0.5).abs() < 1e-9) return whole == 0 ? '½' : '$whole½';
+  return sets.toStringAsFixed(1);
+}
+
 /// Sets to do in a deload week: half, rounded up.
 int deloadSets(int sets) => (sets + 1) ~/ 2;
 
