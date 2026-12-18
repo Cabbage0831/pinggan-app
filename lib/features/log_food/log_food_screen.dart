@@ -106,11 +106,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       context,
       food: food,
       servings: servings,
-      initialGrams: food.kind == FoodKind.dish
-          ? dishPlateGrams
-          : servings.isNotEmpty && food.source == FoodSource.custom
-          ? servings.first.grams
-          : 100,
+      initialGrams: startGrams(food, servings),
       price: book.quoteFor(food),
       mealPaid: paid,
       onSetPrice: () => _askPrice(food, book.quoteFor(food)),

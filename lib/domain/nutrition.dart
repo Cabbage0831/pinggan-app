@@ -218,3 +218,12 @@ MealSlot slotForTime(DateTime t) {
   if (h < 18) return MealSlot.snack;
   return MealSlot.dinner;
 }
+
+/// Grams the amount sheet starts at for [food]: a Regular plate for a
+/// dish, the first serving of the user's own food, else 100 g.
+double startGrams(Food food, List<FoodServing> servings) =>
+    food.kind == FoodKind.dish
+    ? dishPlateGrams
+    : servings.isNotEmpty && food.source == FoodSource.custom
+    ? servings.first.grams
+    : 100;

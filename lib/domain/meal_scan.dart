@@ -1,16 +1,33 @@
+import '../data/database.dart';
 import 'nutrition.dart';
 
 /// How sure Gemini is about a meal photo (Snap Meal, roadmap item 11).
 enum ScanConfidence { high, medium, low }
 
-/// One food Gemini saw on the plate, with its guess of the cooked weight and
-/// what that weight holds.
+/// One food on the plate: one Gemini saw, with its guess of the cooked
+/// weight and what that weight holds, or one the user [added] from their
+/// own food list.
 class MealScanItem {
   const MealScanItem({
     required this.name,
     required this.grams,
     required this.macros,
+    this.added = false,
   });
+
+  /// [grams] of [food], picked by the user to add something Gemini missed.
+  /// Its numbers come from the food's own per-100 g values, as in Log Food,
+  /// not from Gemini.
+  factory MealScanItem.fromFood(
+    Food food, {
+    required double grams,
+    bool cooked = false,
+  }) => MealScanItem(
+    name: food.name,
+    grams: grams,
+    macros: macrosFor(food, grams: grams, cooked: cooked),
+    added: true,
+  );
 
   factory MealScanItem.fromJson(Map<String, dynamic> j) => MealScanItem(
     name: _text(j['name']) ?? 'Food',
@@ -27,6 +44,10 @@ class MealScanItem {
   final double grams;
   final Macros macros;
 
+  /// Added by the user from their foods, not seen by Gemini. Its weight is
+  /// what the user entered, not a guess.
+  final bool added;
+
   /// The same food at another weight: its nutrition scales with it. An item
   /// Gemini gave no weight for can't be scaled and stays as it is.
   MealScanItem withGrams(double newGrams) {
@@ -41,6 +62,7 @@ class MealScanItem {
         carbG: macros.carbG * f,
         fatG: macros.fatG * f,
       ),
+      added: added,
     );
   }
 }

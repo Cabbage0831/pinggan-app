@@ -12,6 +12,7 @@ import '../../domain/meal_scan.dart';
 import '../../domain/nutrition.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import 'add_plate_food_screen.dart';
 
 /// Snap Meal (roadmap item 11): photo → Gemini's estimate → the user checks
 /// and edits it → saved as a dish. Nothing is saved without the review.
@@ -302,6 +303,13 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
     setState(() => _items[i] = item.withGrams(grams));
   }
 
+  /// One of the user's foods, for something Gemini missed.
+  Future<void> _addFood() async {
+    final item = await pickPlateFood(context);
+    if (item == null || !mounted) return;
+    setState(() => _items = [..._items, item]);
+  }
+
   Future<void> _save() async {
     final total = totalOfItems(_items);
     final name = (_dish?.name ?? _name.text).trim();
@@ -473,9 +481,21 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
                       ? null
                       : () => setState(() => _items = [..._items]..removeAt(i)),
                 ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : _addFood,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Food'),
+                ),
+              ),
               Text(
                 'Tap a food to change its weight. Rice and noodles carry most '
-                'of the calories.',
+                'of the calories. Add only what\'s on this plate; log drinks '
+                'separately.',
                 style: text.bodySmall,
               ),
               const Divider(),
@@ -611,10 +631,12 @@ class _ItemRow extends StatelessWidget {
               children: [
                 Text(
                   item.grams > 0
-                      ? '${item.name} · ~${item.grams.round()} g'
+                      ? '${item.name} · ${item.added ? '' : '~'}'
+                            '${item.grams.round()} g'
                       : item.name,
                   style: text.titleSmall,
                 ),
+                if (item.added) const _AddedTag(),
                 Text(
                   '${kcal(item.macros.kcal)} · '
                   '${grams(item.macros.proteinG)} protein',
@@ -629,6 +651,49 @@ class _ItemRow extends StatelessWidget {
             onPressed: onRemove,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Marks a food the user added: its numbers come from their food list, not
+/// Gemini's guess. Icon and text, so it doesn't rely on colour.
+class _AddedTag extends StatelessWidget {
+  const _AddedTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: scheme.onPrimaryContainer,
+      fontWeight: FontWeight.w600,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 3,
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                Icons.playlist_add_check,
+                size: MediaQuery.textScalerOf(context).scale(13),
+                color: scheme.onPrimaryContainer,
+              ),
+            ),
+            Text(
+              'Added',
+              style: style,
+              semanticsLabel: 'Added by you, from your foods',
+            ),
+          ],
+        ),
       ),
     );
   }
