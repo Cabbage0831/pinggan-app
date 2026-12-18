@@ -15,6 +15,8 @@ typedef Amount = ({double grams, bool cooked});
 /// [price] is the food's resolved price; [onSetPrice] lets the user enter
 /// their own and returns the new price (FR-COST-7, 8). With [mealPaid] the
 /// item is costed from the price paid for its meal instead (FR-COST-14).
+/// With [showCost] false there's no cost at all (a food added to a snapped
+/// meal, whose price is the meal's).
 Future<Amount?> showAmountSheet(
   BuildContext context, {
   required Food food,
@@ -25,6 +27,7 @@ Future<Amount?> showAmountSheet(
   PriceQuote? price,
   Future<PriceQuote?> Function()? onSetPrice,
   bool mealPaid = false,
+  bool showCost = true,
 }) => showModalBottomSheet<Amount>(
   context: context,
   isScrollControlled: true,
@@ -39,6 +42,7 @@ Future<Amount?> showAmountSheet(
     price: price,
     onSetPrice: onSetPrice,
     mealPaid: mealPaid,
+    showCost: showCost,
   ),
 );
 
@@ -52,6 +56,7 @@ class _AmountSheet extends StatefulWidget {
     this.price,
     this.onSetPrice,
     this.mealPaid = false,
+    this.showCost = true,
   });
   final Food food;
   final List<FoodServing> servings;
@@ -61,6 +66,7 @@ class _AmountSheet extends StatefulWidget {
   final PriceQuote? price;
   final Future<PriceQuote?> Function()? onSetPrice;
   final bool mealPaid;
+  final bool showCost;
 
   @override
   State<_AmountSheet> createState() => _AmountSheetState();
@@ -102,7 +108,9 @@ class _AmountSheetState extends State<_AmountSheet> {
       cooked: _cooked,
       cookedYieldFactor: f.cookedYieldFactor,
     );
-    final cost = widget.mealPaid ? null : _price?.costFor(raw);
+    final cost = widget.mealPaid || !widget.showCost
+        ? null
+        : _price?.costFor(raw);
     final dish = f.kind == FoodKind.dish;
     final source = switch (f.source) {
       FoodSource.usda => 'USDA FoodData Central',
@@ -265,12 +273,13 @@ class _AmountSheetState extends State<_AmountSheet> {
                 stat(grams(m.fatG), 'fat'),
               ],
             ),
-            _CostBox(
-              price: _price,
-              cost: cost,
-              mealPaid: widget.mealPaid,
-              onSetPrice: widget.onSetPrice == null ? null : _setPrice,
-            ),
+            if (widget.showCost)
+              _CostBox(
+                price: _price,
+                cost: cost,
+                mealPaid: widget.mealPaid,
+                onSetPrice: widget.onSetPrice == null ? null : _setPrice,
+              ),
             FilledButton(
               onPressed: _grams > 0
                   ? () =>

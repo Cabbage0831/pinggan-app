@@ -174,4 +174,22 @@ void main() {
     expect(v.kcal * dishPlateGrams / 100, closeTo(600, 1e-9));
     expect(v.proteinG * dishPlateGrams / 100, closeTo(30, 1e-9));
   });
+
+  group('startGrams', () {
+    FoodServing serving(double g) =>
+        FoodServing(id: 1, foodId: 'f', name: 'Bowl', grams: g);
+    Food make({FoodKind kind = FoodKind.ingredient, FoodSource? source}) =>
+        food().copyWith(kind: kind, source: source ?? FoodSource.usda);
+
+    test('a dish starts at a Regular plate', () {
+      expect(startGrams(make(kind: FoodKind.dish), const []), dishPlateGrams);
+    });
+    test("the user's own food starts at its first serving", () {
+      expect(startGrams(make(source: FoodSource.custom), [serving(250)]), 250);
+    });
+    test('anything else starts at 100 g', () {
+      expect(startGrams(make(), [serving(250)]), 100);
+      expect(startGrams(make(source: FoodSource.custom), const []), 100);
+    });
+  });
 }

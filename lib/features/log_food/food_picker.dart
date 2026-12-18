@@ -50,6 +50,7 @@ class FoodPicker extends ConsumerStatefulWidget {
     this.onAddFromLabel,
     this.searchHint,
     this.initialShow = FoodShow.all,
+    this.showBestValue = true,
   });
 
   /// The search text, from a [FoodSearchField].
@@ -75,6 +76,9 @@ class FoodPicker extends ConsumerStatefulWidget {
   final String? searchHint;
 
   final FoodShow initialShow;
+
+  /// Offer the Best Value chip.
+  final bool showBestValue;
 
   @override
   ConsumerState<FoodPicker> createState() => _FoodPickerState();
@@ -187,7 +191,7 @@ class _FoodPickerState extends ConsumerState<FoodPicker> {
                 (FoodShow.all, 'All'),
                 (FoodShow.myFoods, 'My Foods'),
                 (FoodShow.recent, 'Recent'),
-                (FoodShow.bestValue, 'Best Value'),
+                if (widget.showBestValue) (FoodShow.bestValue, 'Best Value'),
                 if (onSaved != null) (FoodShow.savedMeals, 'Saved Meals'),
               ])
                 ChoiceChip(

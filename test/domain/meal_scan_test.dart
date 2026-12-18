@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/domain/meal_scan.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
 
@@ -83,5 +84,63 @@ void main() {
     expect(matchDish('Chicken-Rice!', dishes, id), 'Chicken rice');
     expect(matchDish('Char kuey teow', dishes, id), isNull);
     expect(matchDish('', dishes, id), isNull);
+  });
+
+  group('a food the user adds', () {
+    Food egg({double? yieldFactor}) => Food(
+      id: 'myfcd:egg',
+      name: 'Egg, chicken',
+      source: FoodSource.myfcd,
+      kind: FoodKind.ingredient,
+      kcal100g: 144,
+      protein100g: 12.6,
+      carb100g: 0.7,
+      fat100g: 9.9,
+      ediblePortionPct: 88,
+      cookedYieldFactor: yieldFactor,
+      macrosEstimated: false,
+      updatedAt: DateTime(2026),
+      deleted: false,
+    );
+
+    test('takes its numbers from the food, not a guess', () {
+      final item = MealScanItem.fromFood(egg(), grams: 50);
+      expect(item.name, 'Egg, chicken');
+      expect(item.grams, 50);
+      expect(item.added, isTrue);
+      expect(item.macros.kcal, closeTo(72, 1e-9));
+      expect(item.macros.proteinG, closeTo(6.3, 1e-9));
+    });
+
+    test('a cooked weight goes through the yield factor', () {
+      // 120 g cooked at 0.6 = 200 g raw.
+      final item = MealScanItem.fromFood(
+        egg(yieldFactor: 0.6),
+        grams: 120,
+        cooked: true,
+      );
+      expect(item.grams, 120);
+      expect(item.macros.kcal, closeTo(288, 1e-9));
+    });
+
+    test('a new weight stays added and matches the food at that weight', () {
+      final food = egg(yieldFactor: 0.6);
+      final item = MealScanItem.fromFood(food, grams: 120, cooked: true);
+      final more = item.withGrams(180);
+      expect(more.added, isTrue);
+      expect(
+        more.macros.kcal,
+        closeTo(macrosFor(food, grams: 180, cooked: true).kcal, 1e-9),
+      );
+    });
+
+    test('adds up with the scanned items', () {
+      final items = [
+        ...nasiLemakScan().items,
+        MealScanItem.fromFood(egg(), grams: 50),
+      ];
+      expect(items.where((i) => i.added), hasLength(1));
+      expect(totalOfItems(items).kcal, closeTo(785 + 72, 1e-9));
+    });
   });
 }

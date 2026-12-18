@@ -9,7 +9,10 @@ import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/meal_scan_queries.dart';
 import 'package:pinggan_app/data/meal_scanner.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/data/seed/bundled_foods.dart';
+import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
+import 'package:pinggan_app/features/meals/add_plate_food_screen.dart';
 import 'package:pinggan_app/features/meals/meal_scan_flow.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
@@ -129,6 +132,11 @@ void main() {
     expect(find.text('Pick Ate Out or Home-Cooked.'), findsOneWidget);
 
     // Saved to My Dishes unless switched off.
+    await tester.dragUntilVisible(
+      find.byType(Switch),
+      _reviewList,
+      const Offset(0, 150),
+    );
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     await tapIn(tester, find.text('Ate Out'));
     await tester.enterText(
@@ -202,6 +210,132 @@ void main() {
     await tester.tap(find.text('Take Photo'));
     await waitFor(tester, find.textContaining('used up for today'));
     expect(find.text('Check Your Meal'), findsNothing);
+    await close(tester);
+  });
+
+  /// Loads the bundled foods (the app does it at start-up), then Snap Meal
+  /// from Log Food's bar, up to the review screen.
+  Future<void> snapToReview(WidgetTester tester) async {
+    await tester.runAsync(() => ensureBundledFoods(db));
+    await tester.tap(find.text('Snap Meal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take Photo'));
+    await waitFor(tester, find.text('Check Your Meal'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Add Food on the review: picks [query]'s [food] at [serving].
+  Future<void> addFood(
+    WidgetTester tester, {
+    required String query,
+    required String food,
+    required String serving,
+    required String button,
+  }) async {
+    await tapIn(tester, find.text('Add Food'));
+    await waitFor(tester, find.text('Search foods'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AddPlateFoodScreen),
+        matching: find.byType(TextField),
+      ),
+      query,
+    );
+    await waitFor(tester, find.text(food));
+    await tester.tap(find.text(food).first);
+    await waitFor(tester, find.text(serving));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(serving));
+    await tester.pumpAndSettle();
+    // No cost here: the meal's own price covers the plate.
+    expect(find.text('No price for this food yet.'), findsNothing);
+    expect(find.textContaining('RM'), findsNothing);
+    await tester.tap(find.textContaining(button));
+    await waitFor(tester, find.text('Check Your Meal'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a food Gemini missed is added from your foods and saved', (
+    tester,
+  ) async {
+    await open(tester, FakeMealScanner(result: nasiLemakScan()));
+    await snapToReview(tester);
+    expect(find.text('785'), findsOneWidget);
+
+    // The picker: no Best Value, no Saved Meals, no cost on the amount.
+    await tapIn(tester, find.text('Add Food'));
+    await waitFor(tester, find.text('Search foods'));
+    expect(find.text('Best Value'), findsNothing);
+    expect(find.text('Saved Meals'), findsNothing);
+    expect(find.text('My Foods'), findsOneWidget);
+    expect(find.text('Recent'), findsOneWidget);
+    // Back without picking adds nothing.
+    await tester.tap(find.byTooltip('Back').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Added'), findsNothing);
+    expect(find.text('785'), findsOneWidget);
+
+    await addFood(
+      tester,
+      query: 'egg',
+      food: 'Eggs',
+      serving: '1 large egg · 50 g',
+      button: 'Add 50 g',
+    );
+    expect(find.text('Eggs · 50 g'), findsOneWidget);
+    expect(find.text('Added'), findsOneWidget);
+    expect(find.text('857'), findsOneWidget);
+    // Picking logs nothing by itself.
+    expect(
+      await tester.runAsync(() => db.watchEntriesForDay(today).first),
+      isEmpty,
+    );
+
+    // An added food's weight can be changed like the others.
+    await tapIn(tester, find.text('Eggs · 50 g'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Weight'), '100');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eggs · 100 g'), findsOneWidget);
+    expect(find.text('928'), findsOneWidget);
+
+    await tapIn(tester, find.text('Home-Cooked'));
+    await tester.tap(find.text('Save Meal'));
+    await waitFor(tester, find.textContaining('Added Nasi lemak'));
+
+    final e = (await tester.runAsync(() => db.watchEntriesForDay(today).first))!
+        .single;
+    expect(e.kcal, closeTo(928, 1));
+    // The dish's Regular plate is this (only) photo's plate, egg included.
+    final dish = (await tester.runAsync(db.myDishes))!.single;
+    expect(macrosFor(dish, grams: dishPlateGrams).kcal, closeTo(e.kcal, 1e-6));
+    await close(tester);
+  });
+
+  testWidgets('every scanned item can be swapped for your own foods', (
+    tester,
+  ) async {
+    await open(tester, FakeMealScanner(result: nasiLemakScan()));
+    await snapToReview(tester);
+    for (final name in ['Sambal', 'Coconut rice', 'Fried chicken drumstick']) {
+      await tapIn(tester, find.byTooltip('Remove $name'));
+    }
+    await addFood(
+      tester,
+      query: 'egg',
+      food: 'Eggs',
+      serving: '1 large egg · 50 g',
+      button: 'Add 50 g',
+    );
+    expect(find.text('72'), findsOneWidget);
+
+    await tapIn(tester, find.text('Home-Cooked'));
+    await tester.tap(find.text('Save Meal'));
+    await waitFor(tester, find.textContaining('Added Nasi lemak'));
+    final e = (await tester.runAsync(() => db.watchEntriesForDay(today).first))!
+        .single;
+    expect(e.kcal, closeTo(72, 1));
     await close(tester);
   });
 }
