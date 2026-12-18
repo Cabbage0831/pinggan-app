@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/food_search.dart';
+import '../domain/food_value.dart';
 import '../domain/nutrition.dart';
 import '../domain/pricing.dart';
 import 'database.dart';
@@ -10,6 +11,9 @@ import 'price_queries.dart';
 
 /// What the Log food filter chips show.
 enum FoodFilter { all, myFoods, recent }
+
+/// The amount a food was last logged at (Log Food's quick-add).
+typedef LastLog = ({double grams, bool cooked});
 
 /// A saved meal with its items, for one-tap re-logging (FR-LOG-7).
 class SavedMealWithItems {
@@ -129,7 +133,8 @@ extension FoodQueries on AppDatabase {
 
   /// Logs [grams] of [food], saving its nutrition and cost as they are now
   /// (FR-COST-2, 3). Pass [book] when logging several foods at once.
-  Future<void> logFood({
+  /// Returns the new entry's ID, e.g. for Undo.
+  Future<String> logFood({
     required Food food,
     required String day,
     required MealSlot slot,
@@ -145,7 +150,7 @@ extension FoodQueries on AppDatabase {
       grams: grams,
       cooked: cooked,
     );
-    await into(mealEntries).insert(
+    final entry = await into(mealEntries).insertReturning(
       MealEntriesCompanion.insert(
         date: day,
         slot: slot,
@@ -167,7 +172,47 @@ extension FoodQueries on AppDatabase {
     );
     // A meal eaten out shares its price with the new item (FR-COST-14).
     await refreshSlotCosts(day, slot);
+    return entry.id;
   });
+
+  /// The amount the food was last logged at, for Log Food's quick-add, or
+  /// null when it was never logged (or every entry was deleted).
+  Future<LastLog?> lastLogFor(String foodId) async {
+    final e =
+        await (select(mealEntries)
+              ..where((e) => e.foodId.equals(foodId) & e.deleted.equals(false))
+              ..orderBy([(e) => OrderingTerm.desc(e.createdAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    return e == null ? null : (grams: e.grams, cooked: e.isCooked);
+  }
+
+  /// Grams of protein per ringgit for every food, priced with [book]
+  /// (Log Food's Good Value pill and Best Value list).
+  Future<FoodValues> foodValues(PriceBook book) async => FoodValues.from(
+    await (select(foods)..where((f) => f.deleted.equals(false))).get(),
+    book,
+  );
+
+  /// Priced protein sources matching [query], best value first (the Best
+  /// Value chip).
+  Future<List<Food>> bestValueFoods(
+    FoodValues values, {
+    String query = '',
+    int limit = 50,
+  }) async {
+    final q = query.trim();
+    final all = await (select(
+      foods,
+    )..where((f) => f.deleted.equals(false))).get();
+    return values
+        .bestFirst([
+          for (final f in all)
+            if (q.isEmpty || matchesFood(f, q)) f,
+        ])
+        .take(limit)
+        .toList();
+  }
 
   /// Changes an entry's amount (FR-LOG-8), recomputed from its food. An
   /// item priced by hand keeps its price per gram.

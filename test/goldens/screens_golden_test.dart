@@ -103,6 +103,24 @@ void main() {
       await shot('workout');
       await tab('Log Food');
       await shot('log_food');
+      // Best Value: the most protein per ringgit first (item 18, PR 4).
+      final best = find.widgetWithText(ChoiceChip, 'Best Value');
+      await tester.ensureVisible(best);
+      await settle(3);
+      await tester.tap(best);
+      await shot('log_food_best_value');
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await shot('log_food_large_text');
+      expect(tester.takeException(), isNull);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.tap(find.widgetWithText(TextButton, 'Ate Out'));
+      await shot('ate_out');
+      await tester.tapAt(const Offset(20, 40)); // close the sheet
+      await settle(10);
+      final all = find.widgetWithText(ChoiceChip, 'All');
+      await tester.ensureVisible(all);
+      await settle(3);
+      await tester.tap(all);
       await tab('Progress');
       await shot('progress');
       await tab('Settings');
@@ -183,15 +201,37 @@ Future<void> _seed(AppDatabase db, DateTime now) async {
     await db.saveWeight(date: day(d), kg: 78 - (28 - d) * 0.06 + (d % 3) * 0.2);
   }
   final foods = await db.select(db.foods).get();
+  Food named(String n) =>
+      foods.firstWhere((f) => f.name.toLowerCase().contains(n));
+  // The logged foods keep the prices the other screens were drawn with;
+  // the rest get a rough price per kg for their group, so Log Food's
+  // Good Value and Best Value have something to tell apart.
+  final logged = {
+    for (final n in ['egg', 'oat', 'chicken', 'rice']) named(n),
+  };
   for (final f in foods.where(plannable)) {
     await db.setPersonalPrice(
       f.id,
-      priceRm: f.name == 'Eggs' ? 7.6 : 12,
+      priceRm: f.name == 'Eggs'
+          ? 7.6
+          : logged.contains(f)
+          ? 12
+          : _byName(f.name.toLowerCase()) ??
+                switch (f.foodGroup) {
+                  FoodGroup.poultryEggs => 11,
+                  FoodGroup.redMeat => 35,
+                  FoodGroup.fishSeafood => 18,
+                  FoodGroup.packagedProtein => 16,
+                  FoodGroup.plantProtein => 9,
+                  FoodGroup.dairy => 8,
+                  FoodGroup.carbs => 5,
+                  FoodGroup.vegetables => 6,
+                  FoodGroup.fruit => 8,
+                  _ => 12,
+                },
       unitGrams: 1000,
     );
   }
-  Food named(String n) =>
-      foods.firstWhere((f) => f.name.toLowerCase().contains(n));
   for (var d = 6; d >= 0; d--) {
     for (final (food, slot, g) in [
       ('egg', MealSlot.breakfast, 150.0),
@@ -207,3 +247,16 @@ Future<void> _seed(AppDatabase db, DateTime now) async {
     splitTemplates.firstWhere((t) => t.trainingDays == 4).build(),
   );
 }
+
+/// Rough RM per kg for foods that cost much more than the rest of their
+/// group, so the made-up prices don't call cheese a bargain.
+double? _byName(String name) => switch (name) {
+  _ when name.contains('parmesan') => 120,
+  _ when name.contains('cheese') => 60,
+  _ when name.contains('powder') => 35,
+  _ when name.contains('dried') => 35,
+  _ when name.contains('beancurd skin') => 30,
+  _ when name.contains('nut') || name.contains('almond') => 40,
+  _ when name.contains('whey') || name.contains('protein') => 90,
+  _ => null,
+};

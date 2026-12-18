@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/price_queries.dart';
+import '../../domain/food_value.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
@@ -301,24 +302,18 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
     final ready = est != null && name.isNotEmpty && price != null;
     void changed(String _) => setState(() {});
 
-    Widget field(
-      TextEditingController c,
-      String label, {
-      String? suffix,
-      String? helper,
-    }) => Expanded(
-      child: TextField(
-        controller: c,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-        decoration: InputDecoration(
-          labelText: label,
-          suffixText: suffix,
-          helperText: helper,
-        ),
-        onChanged: changed,
-      ),
-    );
+    Widget field(TextEditingController c, String label, {String? suffix}) =>
+        Expanded(
+          child: TextField(
+            controller: c,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
+            decoration: InputDecoration(labelText: label, suffixText: suffix),
+            onChanged: changed,
+          ),
+        );
 
     return [
       if (!hasDishes) ?_snapButton(),
@@ -350,8 +345,8 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
       Row(
         spacing: 12,
         children: [
-          field(_carbs, 'Carbs', suffix: 'g', helper: 'Optional'),
-          field(_fat, 'Fat', suffix: 'g', helper: 'Optional'),
+          field(_carbs, 'Carbs (Optional)', suffix: 'g'),
+          field(_fat, 'Fat (Optional)', suffix: 'g'),
         ],
       ),
       if (problems.isNotEmpty)
@@ -381,7 +376,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
                 price: price,
                 what: 'Regular $name',
               ),
-        child: Text(price == null ? 'Add dish' : 'Add dish · ${rm(price)}'),
+        child: Text(price == null ? 'Add Dish' : 'Add Dish · ${rm(price)}'),
       ),
       if (hasDishes)
         TextButton(
@@ -494,6 +489,8 @@ class _DishRow extends StatelessWidget {
                       kcal(m.kcal),
                       '${grams(m.proteinG)} protein',
                       if (lastPrice case final p?) 'last ${rm(p.rm)}',
+                      if (proteinPerRm(dish, lastPrice) case final v?)
+                        '${v.toStringAsFixed(1)} g per RM',
                     ].join(' · '),
                     style: text.bodySmall,
                   ),
