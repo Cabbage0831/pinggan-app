@@ -16,6 +16,9 @@ const ownShopKey = 'own_shop_name';
 /// Monday and the level), so each level alerts once a week.
 const budgetAlertKey = 'budget_alert_sent';
 
+/// AppMeta key for haptics: "off" when turned off, absent when on.
+const hapticsKey = 'haptics';
+
 extension SettingsQueries on AppDatabase {
   Stream<String?> watchMeta(String key) => (select(
     appMeta,
@@ -44,6 +47,13 @@ extension SettingsQueries on AppDatabase {
     setsRangeKey,
     r == defaultSetsRange ? null : '${r.low}-${r.high}',
   );
+
+  /// Whether the phone buzzes when a set is saved and rest ends. On until
+  /// turned off.
+  Stream<bool> watchHapticsOn() => watchMeta(hapticsKey).map((v) => v != 'off');
+
+  Future<void> saveHapticsOn(bool on) =>
+      writeMeta(hapticsKey, on ? null : 'off');
 
   Future<void> _updateProfile(ProfilesCompanion values) =>
       (update(profiles)..where((p) => p.id.equals(1))).write(

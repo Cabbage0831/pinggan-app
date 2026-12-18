@@ -341,75 +341,83 @@ class _WeekStrip extends StatelessWidget {
         border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      child: Row(
-        children: [
-          for (var w = 1; w <= 7; w++)
-            Expanded(
-              child: Semantics(
-                label: [
-                  weekdayName(w),
-                  if (w == today) 'today',
-                  week[w - 1]?.name ?? 'nothing planned',
-                  if (done.contains(w)) 'done',
-                  if (missed.contains(w)) 'missed',
-                ].join(', '),
-                excludeSemantics: true,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  decoration: w == today
-                      ? BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(10),
-                        )
-                      : null,
-                  child: Column(
-                    spacing: 6,
-                    children: [
-                      Text(
-                        w == today ? 'Today' : weekdayShort(w),
-                        style: text.labelSmall?.copyWith(
-                          color: w == today
-                              ? Theme.of(context).colorScheme.primary
-                              : context.colors.textMuted,
-                          fontWeight: w == today ? FontWeight.w600 : null,
+      // Equal-height cells, top-aligned: every dot sits on one line however
+      // many lines each day's name takes.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var w = 1; w <= 7; w++)
+              Expanded(
+                child: Semantics(
+                  label: [
+                    weekdayName(w),
+                    if (w == today) 'today',
+                    week[w - 1]?.name ?? 'nothing planned',
+                    if (done.contains(w)) 'done',
+                    if (missed.contains(w)) 'missed',
+                  ].join(', '),
+                  excludeSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: w == today
+                        ? BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          )
+                        : null,
+                    child: Column(
+                      spacing: 6,
+                      children: [
+                        Text(
+                          w == today ? 'Today' : weekdayShort(w),
+                          style: text.labelSmall?.copyWith(
+                            color: w == today
+                                ? Theme.of(context).colorScheme.primary
+                                : context.colors.textMuted,
+                            fontWeight: w == today ? FontWeight.w600 : null,
+                          ),
                         ),
-                      ),
-                      _dot(
-                        context,
-                        Theme.of(context).colorScheme.primary,
-                        week[w - 1],
-                        w == today,
-                        done.contains(w),
-                        missed.contains(w),
-                      ),
-                      Text(
-                        week[w - 1]?.name ?? '–',
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.labelSmall?.copyWith(
-                          fontWeight: week[w - 1]?.isRest == false
-                              ? FontWeight.w600
-                              : null,
-                          color: week[w - 1]?.isRest == false
-                              ? (w == today
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null)
-                              : context.colors.textMuted,
+                        _dot(
+                          context,
+                          Theme.of(context).colorScheme.primary,
+                          week[w - 1],
+                          w == today,
+                          done.contains(w),
+                          missed.contains(w),
                         ),
-                      ),
-                    ],
+                        Text(
+                          week[w - 1]?.name ?? '–',
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.labelSmall?.copyWith(
+                            fontWeight: week[w - 1]?.isRest == false
+                                ? FontWeight.w600
+                                : null,
+                            color: week[w - 1]?.isRest == false
+                                ? (w == today
+                                      ? Theme.of(context).colorScheme.primary
+                                      : null)
+                                : context.colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   /// A tick once trained; planned training days an open ring; rest and
-  /// empty days a grey dot.
+  /// empty days a grey dot; missed days a quiet grey ✗ (a note, not a
+  /// telling-off).
   Widget _dot(
     BuildContext context,
     Color accent,
@@ -423,9 +431,9 @@ class _WeekStrip extends StatelessWidget {
           height: 28,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: context.colors.warning, width: 1.5),
+            border: Border.all(color: context.colors.inputBorder),
           ),
-          child: Icon(Icons.close, size: 14, color: context.colors.warning),
+          child: Icon(Icons.close, size: 14, color: context.colors.textMuted),
         )
       : trained
       ? Container(
@@ -595,23 +603,25 @@ class _RestCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          const CardTitle(Icons.event_available, 'Rest Day'),
+          const CardTitle(Icons.bedtime_outlined, 'Rest Day'),
           Text(
             next == null
                 ? 'No training days are on the calendar. Set weekdays in '
-                      'Edit split.'
+                      'Edit Split.'
                 : 'Next: ${next.$1.name} on ${weekdayName(next.$2)}.',
             style: text.bodySmall,
           ),
-          if (trainingDays.isNotEmpty)
+          if (trainingDays.isNotEmpty) ...[
+            const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(
+              child: OutlinedButton(
                 onPressed: () => _pick(context),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                 child: const Text('Train Anyway'),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -635,7 +645,12 @@ class _SetsPerMuscle extends ConsumerWidget {
     });
     final flags = muscleFlags(sets, range);
     final flagged = {for (final (m, _) in flags) m};
-    final scale = [25.0, ...sets.values].reduce((a, b) => a > b ? a : b);
+    final scale = [
+      25.0,
+      range.high.toDouble(),
+      ...sets.values,
+    ].reduce((a, b) => a > b ? a : b);
+    final band = (start: range.low / scale, end: range.high / scale);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -651,7 +666,7 @@ class _SetsPerMuscle extends ConsumerWidget {
             Icons.stacked_bar_chart,
             'Sets per Muscle, per Week',
             trailing: Text(
-              'aim ${range.low}–${range.high}',
+              'Aim ${range.low}–${range.high}',
               style: text.bodySmall,
             ),
           ),
@@ -661,6 +676,8 @@ class _SetsPerMuscle extends ConsumerWidget {
                 name: muscleName(m),
                 sets: s,
                 share: s / scale,
+                band: band,
+                range: range,
                 flagged: flagged.contains(m),
               ),
           if (sets.isEmpty)
@@ -674,10 +691,10 @@ class _SetsPerMuscle extends ConsumerWidget {
               ),
               child: Text(
                 s.round() < range.low
-                    ? '${muscleName(m)} gets ${_n(s)} sets a week, below '
+                    ? '${muscleName(m)} gets ${setsLabel(s)} sets a week, below '
                           '${range.low}. Add an exercise for it to one of '
                           'your days.'
-                    : '${muscleName(m)} gets ${_n(s)} sets a week, above '
+                    : '${muscleName(m)} gets ${setsLabel(s)} sets a week, above '
                           '${range.high}. Fewer sets may recover better.',
                 style: text.bodySmall?.copyWith(
                   color: context.colors.userPriceText,
@@ -695,7 +712,8 @@ class _SetsPerMuscle extends ConsumerWidget {
   }
 }
 
-String _n(double s) =>
+/// Sets as a screen reader says them: "17.5", not "17½".
+String _spoken(double s) =>
     s == s.roundToDouble() ? '${s.round()}' : s.toStringAsFixed(1);
 
 class _MuscleBar extends StatelessWidget {
@@ -703,11 +721,17 @@ class _MuscleBar extends StatelessWidget {
     required this.name,
     required this.sets,
     required this.share,
+    required this.band,
+    required this.range,
     required this.flagged,
   });
   final String name;
   final double sets;
   final double share;
+
+  /// The target zone, as shares of the bar.
+  final ({double start, double end}) band;
+  final SetsRange range;
   final bool flagged;
 
   @override
@@ -720,7 +744,9 @@ class _MuscleBar extends StatelessWidget {
         ? context.colors.warning
         : Theme.of(context).colorScheme.primary;
     return Semantics(
-      label: '$name, ${_n(sets)} sets${flagged ? ', outside 10 to 20' : ''}',
+      label:
+          '$name, ${_spoken(sets)} sets'
+          '${flagged ? ', outside ${range.low} to ${range.high}' : ''}',
       excludeSemantics: true,
       child: Row(
         children: [
@@ -744,12 +770,17 @@ class _MuscleBar extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: FillBar(value: share, color: color, striped: flagged),
+            child: FillBar(
+              value: share,
+              color: color,
+              striped: flagged,
+              band: band,
+            ),
           ),
           SizedBox(
             width: 36,
             child: Text(
-              _n(sets),
+              setsLabel(sets),
               textAlign: TextAlign.right,
               style: text.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
@@ -834,7 +865,7 @@ class _BlockDoneCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          Text('$weeks-week block done', style: text.titleSmall),
+          Text('$weeks-Week Block Done', style: text.titleSmall),
           Text(
             'Start the next block this week, or change the split first.',
             style: text.bodySmall,

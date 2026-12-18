@@ -579,6 +579,7 @@ class FillBar extends StatelessWidget {
     required this.color,
     this.height = 8,
     this.striped = false,
+    this.band,
   });
   final double value;
   final Color color;
@@ -588,36 +589,88 @@ class FillBar extends StatelessWidget {
   /// A pattern, so the state doesn't rely on colour alone.
   final bool striped;
 
+  /// A target zone, as 0–1 shares of the track, shaded darker under the
+  /// fill (e.g. 10–20 sets a week).
+  final ({double start, double end})? band;
+
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(height / 2),
     child: AnimatedFill(
       value: value,
       builder: (_, v) {
+        final zone = band;
         final bar = LinearProgressIndicator(
           value: v,
           minHeight: height,
           color: color,
-          backgroundColor: context.colors.barTrack,
+          // With a band, the track is drawn underneath instead.
+          backgroundColor: zone == null
+              ? context.colors.barTrack
+              : Colors.transparent,
         );
-        if (!striped) return bar;
+        if (!striped && zone == null) return bar;
         return Stack(
           children: [
-            bar,
-            Positioned.fill(
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: v,
+            if (zone != null)
+              Positioned.fill(
                 child: CustomPaint(
-                  painter: _StripesPainter(context.colors.surface),
+                  painter: _BandPainter(
+                    track: context.colors.barTrack,
+                    band: context.colors.bandTrack,
+                    start: zone.start.clamp(0, 1).toDouble(),
+                    end: zone.end.clamp(0, 1).toDouble(),
+                  ),
                 ),
               ),
-            ),
+            bar,
+            if (striped)
+              Positioned.fill(
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: v,
+                  child: CustomPaint(
+                    painter: _StripesPainter(context.colors.surface),
+                  ),
+                ),
+              ),
           ],
         );
       },
     ),
   );
+}
+
+/// The track of a [FillBar] with a band, drawn under the fill: plain
+/// [track] with the [start]–[end] share shaded [band].
+class _BandPainter extends CustomPainter {
+  _BandPainter({
+    required this.track,
+    required this.band,
+    required this.start,
+    required this.end,
+  });
+  final Color track;
+  final Color band;
+  final double start;
+  final double end;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = track);
+    if (end <= start) return;
+    canvas.drawRect(
+      Rect.fromLTRB(size.width * start, 0, size.width * end, size.height),
+      Paint()..color = band,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BandPainter old) =>
+      old.track != track ||
+      old.band != band ||
+      old.start != start ||
+      old.end != end;
 }
 
 /// A calorie-style ring that fills from the top, clockwise. Past full it
@@ -630,11 +683,15 @@ class FillRing extends StatelessWidget {
     required this.color,
     this.strokeWidth = 12,
     this.striped = false,
+    this.track,
   });
   final double value;
   final Color color;
   final double strokeWidth;
   final bool striped;
+
+  /// The unfilled part; the brand's soft shade when null.
+  final Color? track;
 
   @override
   Widget build(BuildContext context) => AnimatedFill(
@@ -647,7 +704,7 @@ class FillRing extends StatelessWidget {
           strokeWidth: strokeWidth,
           strokeCap: StrokeCap.round,
           color: color,
-          backgroundColor: context.colors.brandSoft,
+          backgroundColor: track ?? context.colors.brandSoft,
         ),
         if (striped)
           CustomPaint(

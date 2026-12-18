@@ -25,6 +25,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
     required this.carbs,
     required this.fat,
     required this.barTrack,
+    required this.bandTrack,
     required this.warning,
     required this.danger,
     required this.highlight,
@@ -97,6 +98,9 @@ class PingganColors extends ThemeExtension<PingganColors> {
   /// The empty part of a bar or ring.
   final Color barTrack;
 
+  /// A target zone shaded on a bar's track (sets per muscle).
+  final Color bandTrack;
+
   /// Something to look at, not an error.
   final Color warning;
 
@@ -157,6 +161,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
     carbs: Color(0xFF2F64C4),
     fat: Color(0xFFB4530A),
     barTrack: Color(0xFFECECE7),
+    bandTrack: Color(0xFFD9D9D1),
     warning: Color(0xFFB4530A),
     danger: Color(0xFFB42318),
     highlight: Color(0xFF17191C),
@@ -194,6 +199,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
     carbs: Color(0xFF6B9BF0),
     fat: Color(0xFFE8893A),
     barTrack: Color(0xFF2C3331),
+    bandTrack: Color(0xFF3F4846),
     warning: Color(0xFFF2B33D),
     danger: Color(0xFFF97066),
     highlight: Color(0xFF20262A),
@@ -230,6 +236,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
     ('carbs', carbs),
     ('fat', fat),
     ('barTrack', barTrack),
+    ('bandTrack', bandTrack),
     ('warning', warning),
     ('danger', danger),
     ('highlight', highlight),
@@ -266,6 +273,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
     Color? carbs,
     Color? fat,
     Color? barTrack,
+    Color? bandTrack,
     Color? warning,
     Color? danger,
     Color? highlight,
@@ -299,6 +307,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
     carbs: carbs ?? this.carbs,
     fat: fat ?? this.fat,
     barTrack: barTrack ?? this.barTrack,
+    bandTrack: bandTrack ?? this.bandTrack,
     warning: warning ?? this.warning,
     danger: danger ?? this.danger,
     highlight: highlight ?? this.highlight,
@@ -337,6 +346,7 @@ class PingganColors extends ThemeExtension<PingganColors> {
       carbs: Color.lerp(carbs, other.carbs, t)!,
       fat: Color.lerp(fat, other.fat, t)!,
       barTrack: Color.lerp(barTrack, other.barTrack, t)!,
+      bandTrack: Color.lerp(bandTrack, other.bandTrack, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       highlight: Color.lerp(highlight, other.highlight, t)!,

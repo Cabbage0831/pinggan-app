@@ -14,10 +14,12 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_exercises.dart';
 import 'package:pinggan_app/data/session_queries.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/data/workout_queries.dart';
 import 'package:pinggan_app/domain/splits.dart';
 
 import 'support/fake_prices.dart';
+import 'support/haptics.dart';
 
 /// Records what the session asked the alarm to do.
 class FakeAlarm implements RestAlarm {
@@ -174,6 +176,7 @@ void main() {
   testWidgets('log a session: last time, increase, rest, PR, finish', (
     tester,
   ) async {
+    final haptics = recordHaptics(tester);
     final (db, alarm) = await startPush(tester);
     final today = isoDay(DateTime.now());
 
@@ -193,6 +196,17 @@ void main() {
     await settle(tester);
     expect(alarm.scheduled.last, 'Next: Bench press, set 2');
     expect(find.byTooltip('Personal record'), findsOneWidget);
+    // A PR gets the stronger buzz.
+    expect(haptics, ['HapticFeedbackType.mediumImpact']);
+    // −30 s shortens the rest and moves the alarm.
+    await tester.tap(find.text('−30 s'));
+    await settle(tester);
+    expect(find.text('of 2:30'), findsOneWidget);
+    expect(alarm.scheduled, hasLength(2));
+    expect(
+      tester.getSize(find.widgetWithText(TextButton, '−30 s')).height,
+      greaterThanOrEqualTo(48),
+    );
     await tester.tap(find.text('Skip'));
     await settle(tester);
     expect(alarm.cancels, 1);
@@ -252,6 +266,34 @@ void main() {
       [for (final s in sets!) (s.setNo, s.loadKg, s.reps)],
       [(1, 82.5, 8), (2, 82.5, 8)],
     );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('a saved set buzzes, unless haptics are off', (tester) async {
+    final haptics = recordHaptics(tester);
+    final (db, _) = await startPush(tester);
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+
+    // 80 × 6 is no PR over last time's 80 × 8: the light buzz.
+    await tester.enterText(find.byType(TextField).at(0), '80');
+    await tester.enterText(find.byType(TextField).at(1), '6');
+    await tester.tap(find.byTooltip('Set 1 done'));
+    await waitFor(tester, find.byTooltip('Set 2 done'));
+    await settle(tester);
+    expect(haptics, ['HapticFeedbackType.lightImpact']);
+
+    // Off in Settings: the next set is quiet.
+    await tester.runAsync(() => db.saveHapticsOn(false));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), '80');
+    await tester.enterText(find.byType(TextField).at(1), '6');
+    await tester.tap(find.byTooltip('Set 2 done'));
+    await waitFor(tester, find.text('Exercise 2 of 2'));
+    await settle(tester);
+    expect(haptics, ['HapticFeedbackType.lightImpact']);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);

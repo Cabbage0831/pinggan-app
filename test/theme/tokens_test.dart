@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pinggan_app/theme/tokens.dart';
+import 'package:pinggan_app/theme/app_theme.dart';
 
 /// WCAG contrast ratio between two opaque colours.
 double contrast(Color a, Color b) {
@@ -72,6 +72,13 @@ void main() {
       });
     });
   }
+
+  test('sets bars stand out from the target band at 3:1', () {
+    const c = PingganColors.light;
+    for (final fill in [TabAccent.workout.color, c.warning]) {
+      expect(contrast(fill, c.bandTrack), greaterThanOrEqualTo(3));
+    }
+  });
 
   test('both themes define every token', () {
     expect(
