@@ -8,18 +8,17 @@ import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/price_queries.dart';
 import '../../data/queries.dart';
-import '../../domain/food_search.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../meals/ate_out_sheet.dart';
+import '../meals/meal_scan_flow.dart';
 import '../prices/price_dialogs.dart';
 import '../shell/home_shell.dart';
 import 'add_from_label_screen.dart';
 import 'amount_sheet.dart';
-
-enum _Show { all, myFoods, recent, savedMeals }
+import 'food_picker.dart';
 
 /// Log food (FR-LOG-1, 2, 5, 7, 11; costs FR-COST-2 to 8, 13). Used as a tab ([pushed] false) and
 /// as a page opened from Today or Meal detail for one slot.
@@ -48,35 +47,11 @@ class LogFoodScreen extends ConsumerStatefulWidget {
 class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   late MealSlot _slot = widget.slot ?? slotForTime(clock.now());
   final _search = TextEditingController();
-  late _Show _show = widget.myFoods ? _Show.myFoods : _Show.all;
-  late Future<List<Object>> _results = _load();
-
-  /// Prices for the rows, loaded with each search.
-  PriceBook _book = PriceBook.empty(clock.now());
 
   AppDatabase get _db => ref.read(databaseProvider);
 
   /// Where food goes: the day passed in, or today.
   String get _day => widget.day ?? isoDay(clock.now());
-
-  Future<List<Object>> _load() async {
-    final q = _search.text;
-    _book = await _db.loadPriceBook();
-    return switch (_show) {
-      _Show.savedMeals => await _db.savedMealsWithItems(query: q),
-      _Show.all => _withHeader(await _db.searchFoodsRanked(q)),
-      _Show.myFoods => _withHeader(
-        await _db.searchFoodsRanked(q, filter: FoodFilter.myFoods),
-      ),
-      _Show.recent => await _db.searchFoods(q, filter: FoodFilter.recent),
-    };
-  }
-
-  /// Foods found, under a note when none matched every word (item 15).
-  List<Object> _withHeader(FoodSearchResult<Food> r) => [
-    if (r.closest && r.matches.isNotEmpty) const _ClosestHeader(),
-    ...r.items,
-  ];
 
   Future<void> _deleteMyFood(Food food) async {
     final ok = await confirmDanger(
@@ -89,15 +64,10 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     if (!ok || !mounted) return;
     await _db.deleteMyFood(food.id);
     if (!mounted) return;
-    _reload();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Deleted ${food.name}')));
   }
-
-  void _reload() => setState(() {
-    _results = _load();
-  });
 
   @override
   void dispose() {
@@ -154,13 +124,43 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       cooked: amount.cooked,
     );
     if (!mounted) return;
-    _reload();
-    final amountLabel = food.kind == FoodKind.dish
-        ? dishPortionName(amount.grams)
-        : grams(amount.grams);
     _toast(
-      'Added $amountLabel ${food.name} to ${slotName(_slot).toLowerCase()}',
+      'Added ${_amountLabel(food, amount.grams)} ${food.name} to '
+      '${slotName(_slot).toLowerCase()}',
     );
+  }
+
+  String _amountLabel(Food food, double g) =>
+      food.kind == FoodKind.dish ? dishPortionName(g) : grams(g);
+
+  /// The row's add button: the same amount as last time, with Undo.
+  Future<void> _quickAdd(Food food, LastLog last) async {
+    final id = await _db.logFood(
+      food: food,
+      day: _day,
+      slot: _slot,
+      grams: last.grams,
+      cooked: last.cooked,
+    );
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final what = '${_amountLabel(food, last.grams)} ${food.name}';
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Added $what to ${slotName(_slot).toLowerCase()}'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              await _db.deleteEntries([id]);
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text('Removed $what')));
+            },
+          ),
+        ),
+      );
   }
 
   /// Asks for the user's own price and returns the food's new price.
@@ -187,8 +187,14 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   Future<void> _ateOut() async {
     final added = await showAteOutSheet(context, ref, day: _day, slot: _slot);
     if (added == null || !mounted) return;
-    _reload();
     _toast('Added $added to ${slotName(_slot).toLowerCase()}');
+  }
+
+  /// A new dish from a photo (Snap Meal, item 11).
+  Future<void> _snapMeal() async {
+    final added = await snapMeal(context, ref, day: _day, slot: _slot);
+    if (added == null || !mounted) return;
+    _toast('Added $added');
   }
 
   Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
@@ -201,13 +207,13 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       context,
     ).push<Food>(MaterialPageRoute(builder: (_) => const AddFromLabelScreen()));
     if (food == null) return;
-    _reload();
     await _pickFood(food);
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final snap = ref.watch(mealScannerProvider).isAvailable;
 
     return Scaffold(
       // The band draws under the status bar itself.
@@ -306,259 +312,29 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: TextField(
-                      controller: _search,
-                      textInputAction: TextInputAction.search,
-                      decoration: const InputDecoration(
-                        hintText: 'Search foods',
-                        prefixIcon: Icon(Icons.search),
-                      ),
-                      onChanged: (_) => _reload(),
-                    ),
+                    child: FoodSearchField(controller: _search),
                   ),
                 ],
               ),
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Row(
-                spacing: 8,
-                children: [
-                  for (final (s, label) in const [
-                    (_Show.all, 'All'),
-                    (_Show.myFoods, 'My foods'),
-                    (_Show.recent, 'Recent'),
-                    (_Show.savedMeals, 'Saved meals'),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _show == s,
-                      showCheckmark: false,
-                      onSelected: (_) {
-                        _show = s;
-                        _reload();
-                      },
-                    ),
-                ],
-              ),
-            ),
             Expanded(
-              child: FutureBuilder(
-                future: _results,
-                builder: (context, snap) {
-                  final items = snap.data;
-                  if (items == null) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (items.isEmpty) {
-                    return _Empty(show: _show, onAddFromLabel: _addFromLabel);
-                  }
-                  // While searching, a dish may not be on the list: say
-                  // where dishes go.
-                  final hint =
-                      _show == _Show.all && _search.text.trim().isNotEmpty;
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: items.length + (hint ? 1 : 0),
-                    separatorBuilder: (_, _) => const Divider(),
-                    itemBuilder: (_, i) =>
-                        switch (i < items.length ? items[i] : null) {
-                          null => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              ateOutHint,
-                              style: Theme.of(context).textTheme.bodySmall,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          final Food f => _FoodRow(
-                            food: f,
-                            price: _book.quoteFor(f),
-                            onTap: () => _pickFood(f),
-                            onDelete: () => _deleteMyFood(f),
-                          ),
-                          final SavedMealWithItems m => _SavedMealRow(
-                            meal: m,
-                            onTap: () => _pickSavedMeal(m),
-                          ),
-                          _ClosestHeader() => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              closestHint,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                          _ => const SizedBox.shrink(),
-                        },
-                  );
-                },
+              child: FoodPicker(
+                search: _search,
+                initialShow: widget.myFoods ? FoodShow.myFoods : FoodShow.all,
+                searchHint: ateOutHint,
+                onPick: _pickFood,
+                onQuickAdd: _quickAdd,
+                onPickSavedMeal: _pickSavedMeal,
+                onDelete: _deleteMyFood,
+                onAddFromLabel: _addFromLabel,
               ),
             ),
-            DecoratedBox(
-              // Tinted in the tab's colour so it stands out from the list
-              // (new users missed it on the plain background).
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                border: Border(top: BorderSide(color: context.colors.border)),
-              ),
-              // Your dishes, a quick estimate, or Snap a New One (item 11).
-              child: TextButton.icon(
-                onPressed: _ateOut,
-                icon: const Icon(Icons.storefront_outlined),
-                label: const Text('Ate Out?'),
-              ),
-            ),
+            _MealOutBar(onAteOut: _ateOut, onSnapMeal: snap ? _snapMeal : null),
           ],
         ),
       ),
     );
   }
-}
-
-class _FoodRow extends StatelessWidget {
-  const _FoodRow({
-    required this.food,
-    required this.price,
-    required this.onTap,
-    required this.onDelete,
-  });
-  final Food food;
-  final PriceQuote? price;
-  final VoidCallback onTap;
-
-  /// Offered only for the user's own foods.
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final mine = food.source == FoodSource.custom;
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(food.name, style: text.titleSmall),
-                    const SizedBox(height: 2),
-                    Row(
-                      spacing: 6,
-                      children: [
-                        if (mine)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .primaryContainer,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'My food',
-                              style: text.labelSmall?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        Flexible(
-                          child: Text(
-                            food.kind == FoodKind.dish
-                                ? [
-                                    '${kcal(food.kcal100g * dishPlateGrams / 100)} a plate',
-                                    if (price case final p?) 'last ${rm(p.rm)}',
-                                  ].join(' · ')
-                                : [
-                                    if (food.brand != null) food.brand!,
-                                    '${food.kcal100g.round()} kcal per 100 g',
-                                    if (price case final p?)
-                                      '${rm(p.per100g)} / 100 g',
-                                  ].join(' · '),
-                            style: text.bodySmall,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (mine)
-                PopupMenuButton<String>(
-                  tooltip: 'More for ${food.name}',
-                  onSelected: (_) => onDelete(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'delete', child: Text('Delete')),
-                  ],
-                ),
-              Icon(
-                Icons.add_circle_outline,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SavedMealRow extends StatelessWidget {
-  const _SavedMealRow({required this.meal, required this.onTap});
-  final SavedMealWithItems meal;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final n = meal.items.length;
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(meal.meal.name, style: text.titleSmall),
-                  Text(
-                    '$n item${n == 1 ? '' : 's'} · tap to add all',
-                    style: text.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.playlist_add,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown above the results when no food matched every word (item 15).
-const closestHint = 'No food matches every word. Closest matches:';
-
-class _ClosestHeader {
-  const _ClosestHeader();
 }
 
 /// Prepared dishes aren't on the food list (item 13): they're logged with
@@ -566,38 +342,47 @@ class _ClosestHeader {
 const ateOutHint =
     'A dish like nasi lemak or chicken rice? Log it with Ate Out below.';
 
-class _Empty extends StatelessWidget {
-  const _Empty({required this.show, required this.onAddFromLabel});
-  final _Show show;
-  final VoidCallback onAddFromLabel;
+/// Ate Out and Snap Meal, pinned under the list. Tinted in the tab's colour
+/// so it stands out from the list (new users missed it on the plain
+/// background).
+class _MealOutBar extends StatelessWidget {
+  const _MealOutBar({required this.onAteOut, required this.onSnapMeal});
+  final VoidCallback onAteOut;
+
+  /// Null when the build has no scan Worker.
+  final VoidCallback? onSnapMeal;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final (title, body) = switch (show) {
-      _Show.savedMeals => (
-        'No saved meals yet',
-        'Open a meal on Home and tap "Save as a Meal".',
+    final onSnap = onSnapMeal;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        border: Border(top: BorderSide(color: context.colors.border)),
       ),
-      _Show.recent => ('Nothing logged yet', 'Foods you log show up here.'),
-      _ => (
-        'No match',
-        'Packaged food? Copy its nutrition label.\n$ateOutHint',
-      ),
-    };
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        spacing: 8,
-        children: [
-          Text(title, style: text.titleSmall),
-          Text(body, style: text.bodySmall, textAlign: TextAlign.center),
-          if (show == _Show.all || show == _Show.myFoods)
-            OutlinedButton(
-              onPressed: onAddFromLabel,
-              child: const Text('Add From Label'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: onAteOut,
+                icon: const Icon(Icons.storefront_outlined),
+                label: const Text('Ate Out'),
+              ),
             ),
-        ],
+            if (onSnap != null)
+              Expanded(
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                  onPressed: onSnap,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Snap Meal'),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

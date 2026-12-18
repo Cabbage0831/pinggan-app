@@ -167,6 +167,58 @@ void main() {
     });
   });
 
+  group('quick-add (item 18)', () {
+    test('the last amount logged, newest first, skipping deleted', () async {
+      final egg = (await db.foodById('usda:171287'))!;
+      expect(await db.lastLogFor(egg.id), isNull);
+
+      await db.logFood(food: egg, day: day, slot: MealSlot.lunch, grams: 50);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final id = await db.logFood(
+        food: egg,
+        day: day,
+        slot: MealSlot.dinner,
+        grams: 100,
+      );
+      expect((await db.lastLogFor(egg.id))?.grams, 100);
+
+      // Undo deletes the new entry: the amount before it is used again.
+      await db.deleteEntries([id]);
+      expect((await db.lastLogFor(egg.id))?.grams, 50);
+    });
+  });
+
+  group('best value (item 18)', () {
+    Future<Food> priced(String name, double protein, double rmPerKg) async {
+      final f = await db.addLabelFood(
+        name: name,
+        values: Per100g(kcal: 150, proteinG: protein, carbG: 5, fatG: 5),
+        packGrams: 1000,
+        priceRm: rmPerKg,
+      );
+      return f;
+    }
+
+    test('priced protein sources, best first, filtered by search', () async {
+      await priced('Test tofu', 12, 8); // 15 g per RM
+      await priced('Test fish', 20, 20); // 10 g per RM
+      await priced('Test bun', 2, 1); // 5% protein: not a protein source
+      final values = await db.foodValues(await db.loadPriceBook());
+
+      final all = await db.bestValueFoods(values, query: 'test');
+      expect(all.map((f) => f.name), ['Test tofu', 'Test fish']);
+      final fish = await db.bestValueFoods(values, query: 'fish');
+      expect(fish.map((f) => f.name), ['Test fish']);
+    });
+
+    test('a deleted food is left out', () async {
+      final tofu = await priced('Test tofu', 12, 8);
+      await db.deleteMyFood(tofu.id);
+      final values = await db.foodValues(await db.loadPriceBook());
+      expect(await db.bestValueFoods(values, query: 'test'), isEmpty);
+    });
+  });
+
   test('saved meals re-log all their items (FR-LOG-7)', () async {
     final egg = (await db.foodById('usda:171287'))!;
     final oats = (await db.foodById('usda:173904'))!;

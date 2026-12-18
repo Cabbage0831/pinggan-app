@@ -199,7 +199,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Protein'), '20');
     await settle();
     expect(find.text('carbs (est.)'), findsOneWidget);
-    await tapText('Add dish · RM 6.00');
+    await tapText('Add Dish · RM 6.00');
     await waitFor(find.text('Mee goreng · Regular'));
     await settle();
     // The meal had a price paid, so the dish's price joins it.

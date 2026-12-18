@@ -8,7 +8,11 @@ import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/domain/nutrition.dart';
+import 'package:pinggan_app/features/log_food/food_picker.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
+
+import 'package:pinggan_app/theme/app_theme.dart';
 
 import 'support/fake_prices.dart';
 
@@ -94,7 +98,7 @@ void main() {
     expect(find.text('Rice, white'), findsWidgets);
     expect(find.textContaining(ateOutHint), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'zzzz');
-    await waitFor(find.text('No match'));
+    await waitFor(find.text('No Match'));
 
     await tester.enterText(find.byType(TextField), 'egg');
     await waitFor(find.text('Eggs'));
@@ -145,5 +149,143 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
+  });
+
+  group('value and quick-add (item 18)', () {
+    late AppDatabase db;
+
+    Future<void> waitFor(WidgetTester tester, Finder finder) async {
+      for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        // Fake time moves too, so snack bars can slide in and out.
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(finder, findsWidgets);
+    }
+
+    Future<void> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
+      // Label foods with the user's own price for 1 kg, so their value is
+      // known without price downloads.
+      Future<Food> priced(String name, double protein, double rmPerKg) =>
+          db.addLabelFood(
+            name: name,
+            values: Per100g(kcal: 150, proteinG: protein, carbG: 5, fatG: 5),
+            packGrams: 1000,
+            priceRm: rmPerKg,
+          );
+      await tester.runAsync(() async {
+        final tofu = await priced('Test tofu', 30, 1); // 300 g per RM
+        await priced('Test fish', 20, 20); // 10 g per RM
+        await priced('Test tempe', 20, 10); // 20 g per RM
+        await priced('Test chicken', 25, 15); // 16.7 g per RM
+        await priced('Test bun', 2, 1); // not a protein source
+        await db.logFood(
+          food: tofu,
+          day: isoDay(DateTime.now()),
+          slot: MealSlot.lunch,
+          grams: 150,
+        );
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            httpClientProvider.overrideWithValue(FakePriceServer().client),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(accent: TabAccent.logFood),
+            home: const LogFoodScreen(slot: MealSlot.lunch, pushed: true),
+          ),
+        ),
+      );
+      await waitFor(tester, find.byType(FoodRow));
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(db.close);
+    }
+
+    testWidgets('Best Value lists protein for the money, best first', (
+      tester,
+    ) async {
+      await open(tester);
+      for (final chip in ['All', 'My Foods', 'Recent', 'Saved Meals']) {
+        expect(find.widgetWithText(ChoiceChip, chip), findsOneWidget);
+      }
+      final best = find.widgetWithText(ChoiceChip, 'Best Value');
+      await tester.ensureVisible(best);
+      await tester.pumpAndSettle();
+      await tester.tap(best);
+      await tester.enterText(find.byType(TextField), 'test');
+      // Only the Best Value list shows g per RM.
+      await waitFor(tester, find.textContaining(RegExp(r'g\sper\sRM')));
+
+      // The bun is cheap but mostly carbs: not on the list.
+      expect(find.text('Test bun'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Test tofu')).dy,
+        lessThan(tester.getTopLeft(find.text('Test fish')).dy),
+      );
+      expect(
+        find.textContaining(RegExp(r'300\.0\sg\sper\sRM')),
+        findsOneWidget,
+      );
+      // Tofu is the best value of all; the pill is announced in words.
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Test tofu'),
+            matching: find.byType(FoodRow),
+          ),
+          matching: find.text('Good Value'),
+        ),
+        findsOneWidget,
+      );
+      final semantics = tester.ensureSemantics();
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(RegExp('Good value for protein')),
+        findsWidgets,
+      );
+      semantics.dispose();
+      await close(tester);
+    });
+
+    testWidgets('quick-add logs the last amount, with Undo', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byType(TextField), 'test');
+      await waitFor(tester, find.text('Test tofu'));
+
+      Future<int> entries() async => (await tester.runAsync(
+        () => db.watchEntriesForDay(isoDay(DateTime.now())).first,
+      ))!.length;
+
+      await tester.tap(find.byTooltip('Add Test tofu'));
+      await waitFor(tester, find.text('Added 150 g Test tofu to lunch'));
+      expect(await entries(), 2);
+
+      await tester.pump(const Duration(seconds: 1)); // let the bar slide in
+      await tester.tap(find.text('Undo'));
+      await waitFor(tester, find.text('Removed 150 g Test tofu'));
+      expect(await entries(), 1);
+
+      // Never logged: the button asks how much, like tapping the row.
+      await tester.tap(find.byTooltip('Add Test fish'));
+      await waitFor(tester, find.byType(BottomSheet));
+      expect(await entries(), 1);
+      await close(tester);
+    });
   });
 }

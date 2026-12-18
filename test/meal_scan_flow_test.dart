@@ -86,7 +86,8 @@ void main() {
 
   testWidgets('hidden when the build has no scan Worker', (tester) async {
     await open(tester, FakeMealScanner(isAvailable: false));
-    await tester.tap(find.text('Ate Out?'));
+    expect(find.text('Snap Meal'), findsNothing);
+    await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
     expect(find.text('Snap a New One'), findsNothing);
     await close(tester);
@@ -95,9 +96,11 @@ void main() {
   testWidgets('snap, check, change, save as a dish eaten out', (tester) async {
     final scanner = FakeMealScanner(result: nasiLemakScan());
     await open(tester, scanner);
+    // Log Food's bar has both ways in.
+    expect(find.text('Snap Meal'), findsOneWidget);
 
     // Ate Out offers Snap a New One next to your dishes.
-    await tester.tap(find.text('Ate Out?'));
+    await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Snap a New One'));
     await tester.pumpAndSettle();
@@ -163,7 +166,7 @@ void main() {
     );
 
     // Ate Out offers Snap a New One next to your dishes.
-    await tester.tap(find.text('Ate Out?'));
+    await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Snap a New One'));
     await tester.pumpAndSettle();
@@ -192,7 +195,7 @@ void main() {
       FakeMealScanner(error: const MealScanException(MealScanFailure.busy)),
     );
     // Ate Out offers Snap a New One next to your dishes.
-    await tester.tap(find.text('Ate Out?'));
+    await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Snap a New One'));
     await tester.pumpAndSettle();
