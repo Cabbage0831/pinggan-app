@@ -140,6 +140,20 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
+/// This phone's daily scan count (scan_quota.dart), shared by both
+/// scanners so label scans and meal scans use the same Flash-Lite count.
+final scanQuotaProvider = Provider<ScanQuota>(
+  (ref) => ScanQuota(ref.watch(databaseProvider)),
+);
+
+/// Scans left today, read fresh each time a scan screen opens (so it's
+/// right again after midnight). It only reads the count; booking stays in
+/// the scanners.
+final scansLeftProvider = FutureProvider.autoDispose.family<int, ScanKind>(
+  (ref, kind) async =>
+      scansLeft(await ref.watch(scanQuotaProvider).today(), kind),
+);
+
 /// Reads nutrition labels from photos through the pinggan-scan Worker, or
 /// says it isn't set up when the build has no Worker. Tests override it.
 final labelScannerProvider = Provider<LabelScanner>((ref) {
@@ -152,7 +166,7 @@ final labelScannerProvider = Provider<LabelScanner>((ref) {
       url: _scanRoute('scan'),
       token: scanAppToken,
     ),
-    ScanQuota(ref.watch(databaseProvider)),
+    ref.watch(scanQuotaProvider),
   );
 });
 
@@ -175,7 +189,7 @@ final mealScannerProvider = Provider<MealScanner>((ref) {
       url: _scanRoute('meal'),
       token: scanAppToken,
     ),
-    ScanQuota(ref.watch(databaseProvider)),
+    ref.watch(scanQuotaProvider),
   );
 });
 

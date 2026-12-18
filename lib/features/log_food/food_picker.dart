@@ -338,13 +338,13 @@ class FoodRow extends StatelessWidget {
             .join(' · ');
     final pills = [
       if (food.source == FoodSource.custom)
-        _Pill(
+        TagPill(
           label: dish ? 'My Dish' : 'My Food',
           background: scheme.primaryContainer,
           foreground: scheme.onPrimaryContainer,
         ),
       if (goodValue)
-        _Pill(
+        TagPill(
           semanticsLabel: 'Good value for protein',
           label: 'Good Value',
           icon: Icons.savings_outlined,
@@ -389,51 +389,6 @@ class FoodRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A small label under a food's name. It has text (and maybe an icon), so
-/// it never relies on colour alone.
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.icon,
-    this.semanticsLabel,
-  });
-  final String label;
-  final String? semanticsLabel;
-  final Color background;
-  final Color foreground;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: foreground, fontWeight: FontWeight.w600);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 3,
-        children: [
-          if (icon case final i?)
-            ExcludeSemantics(
-              child: Icon(
-                i,
-                size: MediaQuery.textScalerOf(context).scale(13),
-                color: foreground,
-              ),
-            ),
-          Text(label, style: style, semanticsLabel: semanticsLabel),
-        ],
       ),
     );
   }

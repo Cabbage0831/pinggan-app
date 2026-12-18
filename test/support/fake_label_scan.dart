@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:pinggan_app/data/label_photo_picker.dart';
@@ -6,10 +7,13 @@ import 'package:pinggan_app/domain/label_scan.dart';
 
 /// Answers every scan with [result], or throws [error].
 class FakeLabelScanner implements LabelScanner {
-  FakeLabelScanner({this.result, this.error});
+  FakeLabelScanner({this.result, this.error, this.gate});
 
   final LabelScan? result;
   final LabelScanException? error;
+
+  /// When set, each scan waits for it, to see the screen while it reads.
+  final Completer<void>? gate;
   int scans = 0;
 
   @override
@@ -18,6 +22,7 @@ class FakeLabelScanner implements LabelScanner {
   @override
   Future<LabelScan> scan(Uint8List jpeg) async {
     scans++;
+    if (gate case final g?) await g.future;
     if (error case final e?) throw e;
     return result!;
   }

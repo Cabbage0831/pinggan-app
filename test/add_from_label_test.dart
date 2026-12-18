@@ -82,7 +82,7 @@ void main() {
     await type('Carbs', '15');
     await type('Fat', '4');
 
-    final summary = find.text('Saved per 100 g');
+    final summary = find.text('Saved Per 100 g');
     await tester.ensureVisible(summary);
     expect(find.text('400 kcal'), findsOneWidget);
     expect(find.text('Protein 20 g · Carbs 50 g · Fat 13 g'), findsOneWidget);

@@ -806,3 +806,86 @@ class SwitchRow extends StatelessWidget {
     );
   }
 }
+
+/// A small tag under a name or a box: "My Food", "Good Value", "From
+/// Photo". It has text (and maybe an icon), so it never relies on colour
+/// alone.
+class TagPill extends StatelessWidget {
+  const TagPill({
+    super.key,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.icon,
+    this.semanticsLabel,
+    this.iconOnly = false,
+  });
+  final String label;
+  final String? semanticsLabel;
+  final Color background;
+  final Color foreground;
+  final IconData? icon;
+
+  /// Just the [icon], for a box too narrow for words. [label] becomes its
+  /// tooltip, and screen readers still hear the words.
+  final bool iconOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    if (iconOnly && icon != null) {
+      return Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Semantics(
+          label: semanticsLabel ?? label,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Icon(
+              icon,
+              size: MediaQuery.textScalerOf(context).scale(15),
+              color: foreground,
+            ),
+          ),
+        ),
+      );
+    }
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: foreground, fontWeight: FontWeight.w600);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 3,
+        children: [
+          if (icon case final i?)
+            ExcludeSemantics(
+              child: Icon(
+                i,
+                size: MediaQuery.textScalerOf(context).scale(13),
+                color: foreground,
+              ),
+            ),
+          // Cut short rather than overflow in a narrow box (three number
+          // boxes in a row, or large text).
+          Flexible(
+            child: Text(
+              label,
+              style: style,
+              semanticsLabel: semanticsLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

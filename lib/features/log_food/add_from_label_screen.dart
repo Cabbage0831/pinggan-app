@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/food_queries.dart';
 import '../../data/label_scanner.dart';
+import '../../data/scan_quota.dart';
 import '../../domain/label_scan.dart';
 import '../../domain/nutrition.dart';
 import '../../theme/app_theme.dart';
+import '../common/skeleton.dart';
 import '../common/widgets.dart';
 
 /// Add a packaged food from its nutrition label (FR-LOG-10). Pops with the
 /// saved Food. Scan (FR-LOG-12, roadmap item 10) fills the form in from a
-/// photo of the label, read by Gemini; it never saves by itself.
+/// photo of the label, read by Gemini; it never saves by itself. The scan
+/// card comes first, since most people will scan (SCAN_REDESIGN_PLAN.md).
 class AddFromLabelScreen extends ConsumerStatefulWidget {
   const AddFromLabelScreen({super.key});
 
@@ -46,6 +52,10 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
   /// Boxes the last scan filled, with what it put there. A box drops out
   /// once its text is changed, so the "From photo" mark goes.
   final Map<String, String> _fromPhoto = {};
+
+  /// Boxes the form needs that the last scan couldn't fill: marked "Not
+  /// Read" until something is typed in.
+  Set<String> _notRead = {};
   LabelFormFill? _lastFill;
   bool _filling = false;
   bool _scanning = false;
@@ -144,43 +154,9 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     if (mounted) Navigator.of(context).pop(food);
   }
 
-  /// Scan: camera or gallery, ask before replacing typed boxes (Q6), send
-  /// the photo, fill in what was read. The photo isn't kept.
-  Future<void> _scan() async {
-    final text = Theme.of(context).textTheme;
-    final camera = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take Photo'),
-              onTap: () => Navigator.of(context).pop(true),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose From Gallery'),
-              onTap: () => Navigator.of(context).pop(false),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Text(
-                'Get the whole nutrition panel in, flat and without glare. '
-                'The photo is sent to Google Gemini to read the label, then '
-                'thrown away.',
-                style: text.bodySmall,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (camera == null || !mounted) return;
-
+  /// Scan: ask before replacing typed boxes (Q6), take or pick the photo,
+  /// send it, fill in what was read. The photo isn't kept.
+  Future<void> _scan({required bool camera}) async {
     final typed = _c.entries.any(
       (e) => e.key != 'price' && e.value.text.trim().isNotEmpty,
     );
@@ -229,10 +205,16 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
       final scan = await ref.read(labelScannerProvider).scan(photo);
       if (!mounted || run != _scanRun) return;
       _apply(labelScanToForm(scan));
+      // Not awaited: the buzz mustn't hold up the form.
+      unawaited(ref.read(hapticsProvider).play(Buzz.scanDone));
     } on LabelScanException catch (e) {
       if (mounted && run == _scanRun) _snack(e.message);
     } finally {
-      if (mounted && run == _scanRun) setState(() => _scanning = false);
+      if (mounted) {
+        // Booked, or given back after a failure: count again either way.
+        ref.invalidate(scansLeftProvider(ScanKind.label));
+        if (run == _scanRun) setState(() => _scanning = false);
+      }
     }
   }
 
@@ -254,6 +236,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
         ..clear()
         ..addAll(fill.fields);
       _lastFill = fill;
+      _notRead = missingAfterScan(fill);
     });
   }
 
@@ -267,6 +250,9 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     final perServing = _basis == LabelBasis.perServing;
     final v = _per100g;
     final pack = _n('pack'), price = _n('price');
+    final canScan = ref.watch(labelScannerProvider).isAvailable;
+    // Loaded now, so the first buzz knows whether haptics are on.
+    ref.watch(hapticsProvider);
 
     return Scaffold(
       // As on Log Food: the header sits on the tab's tinted band, which
@@ -298,20 +284,6 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                             ),
                           ),
                         ),
-                        // Hidden when the build has no scan Worker.
-                        if (ref.watch(labelScannerProvider).isAvailable)
-                          OutlinedButton.icon(
-                            // White, to stand out on the tinted band.
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: context.colors.surface,
-                            ),
-                            onPressed: _scanning || _saving ? null : _scan,
-                            icon: const Icon(
-                              Icons.document_scanner_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('Scan'),
-                          ),
                       ],
                     ),
                     Padding(
@@ -322,29 +294,6 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                         style: text.bodySmall,
                       ),
                     ),
-                    if (_scanning)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: Row(
-                          spacing: 10,
-                          children: [
-                            const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            Expanded(
-                              child: Text(
-                                'Reading the label…',
-                                style: text.bodySmall,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: _cancelScan,
-                              child: const Text('Cancel'),
-                            ),
-                          ],
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -352,177 +301,189 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   children: [
-                    if (_lastFill case final fill?) ...[
+                    // Hidden when the build has no scan Worker.
+                    if (canScan) ...[
+                      _ScanCard(
+                        left: ref.watch(scansLeftProvider(ScanKind.label)),
+                        scanning: _scanning,
+                        fill: _lastFill,
+                        onScan: _saving
+                            ? null
+                            : (camera) => _scan(camera: camera),
+                        onCancel: _cancelScan,
+                      ),
+                      if (_lastFill == null && !_scanning)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'Or type it in below',
+                            textAlign: TextAlign.center,
+                            style: text.labelMedium,
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 12),
+                    ],
+                    if (_scanning) ...[
+                      // The boxes the scan will fill, as placeholders, so
+                      // nothing is typed only to be replaced. Price stays:
+                      // no label shows it.
+                      for (final (i, rows) in const [2, 2, 4].indexed) ...[
+                        if (i > 0) const SizedBox(height: 12),
+                        SkeletonCard(
+                          semanticsLabel: 'Reading the label',
+                          rows: rows,
+                        ),
+                      ],
+                    ] else ...[
                       SectionCard(
-                        gap: 4,
+                        gap: 14,
                         children: [
-                          const CardTitle(
-                            Icons.document_scanner_outlined,
-                            'Filled In From the Photo',
+                          const CardTitle(Icons.restaurant, 'Food'),
+                          _field('Name', 'name', number: false, required: true),
+                          _field(
+                            'Brand (Optional)',
+                            'brand',
+                            number: false,
+                            hint: 'Who makes it',
                           ),
-                          Text(
-                            'Check each number against the pack before '
-                            'saving.',
-                            style: text.bodySmall,
-                          ),
-                          if (fill.unreadable.isNotEmpty)
-                            Text(
-                              'Couldn\'t read: ${fill.unreadable.join(', ')}.',
-                              style: text.bodySmall,
-                            ),
-                          if (fill.inMl)
-                            Text(
-                              'This label is in ml. Pinggan counts 1 ml as '
-                              '1 g.',
-                              style: text.bodySmall,
-                            ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                    ],
-                    SectionCard(
-                      gap: 14,
-                      children: [
-                        const CardTitle(Icons.restaurant, 'Food'),
-                        _field('Name', 'name', number: false, required: true),
-                        _field(
-                          'Brand (Optional)',
-                          'brand',
-                          number: false,
-                          hint: 'Who makes it',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SectionCard(
-                      gap: 12,
-                      children: [
-                        // The icon shows the column picked: weighed per
-                        // 100 g, or a serving of food.
-                        if (perServing)
-                          CardTitle.glyph(
-                            (color, size) =>
-                                SteamingPlateIcon(color: color, size: size),
-                            'Label Column',
-                          )
-                        else
-                          CardTitle.glyph(
-                            (color, size) =>
-                                KitchenScaleIcon(color: color, size: size),
-                            'Label Column',
+                      SectionCard(
+                        gap: 12,
+                        children: [
+                          // The icon shows the column picked: weighed per
+                          // 100 g, or a serving of food.
+                          if (perServing)
+                            CardTitle.glyph(
+                              (color, size) =>
+                                  SteamingPlateIcon(color: color, size: size),
+                              'Label Column',
+                            )
+                          else
+                            CardTitle.glyph(
+                              (color, size) =>
+                                  KitchenScaleIcon(color: color, size: size),
+                              'Label Column',
+                            ),
+                          Text(
+                            'Which column of the panel are you copying?',
+                            style: text.bodySmall,
                           ),
-                        Text(
-                          'Which column of the panel are you copying?',
-                          style: text.bodySmall,
-                        ),
-                        _chips<LabelBasis>(
-                          {
-                            LabelBasis.per100g: 'Per 100 g',
-                            LabelBasis.perServing: 'Per Serving',
-                          },
-                          _basis,
-                          (b) => setState(() => _basis = b),
-                        ),
-                        // Per 100 g labels can still name a serving: kept
-                        // as a quick amount when its size is given.
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 10,
-                          children: [
-                            Expanded(
-                              child: _field(
-                                'Serving Name',
-                                'servingName',
-                                number: false,
-                                hint: '1 slice',
+                          _chips<LabelBasis>(
+                            {
+                              LabelBasis.per100g: 'Per 100 g',
+                              LabelBasis.perServing: 'Per Serving',
+                            },
+                            _basis,
+                            (b) => setState(() => _basis = b),
+                          ),
+                          // Per 100 g labels can still name a serving: kept
+                          // as a quick amount when its size is given.
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 10,
+                            children: [
+                              Expanded(
+                                child: _field(
+                                  'Serving Name',
+                                  'servingName',
+                                  number: false,
+                                  hint: '1 slice',
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: _field(
-                                perServing
-                                    ? 'Serving Size'
-                                    : 'Serving Size (Optional)',
-                                'servingGrams',
-                                unit: 'g',
-                                required: perServing,
+                              Expanded(
+                                child: _field(
+                                  perServing
+                                      ? 'Serving Size'
+                                      : 'Serving Size (Optional)',
+                                  'servingGrams',
+                                  unit: 'g',
+                                  required: perServing,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SectionCard(
-                      gap: 14,
-                      children: [
-                        CardTitle(
-                          Icons.donut_large,
-                          perServing ? 'Per Serving' : 'Per 100 g',
-                        ),
-                        Row(
-                          spacing: 10,
-                          children: [
-                            Expanded(
-                              child: _field('Energy', 'energy', required: true),
-                            ),
-                            _chips<bool>(
-                              {false: 'kcal', true: 'kJ'},
-                              _kj,
-                              (k) => setState(() => _kj = k),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 10,
-                          children: [
-                            Expanded(
-                              child: _field(
-                                'Protein',
-                                'protein',
-                                unit: 'g',
-                                required: true,
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SectionCard(
+                        gap: 14,
+                        children: [
+                          CardTitle(
+                            Icons.donut_large,
+                            perServing ? 'Per Serving' : 'Per 100 g',
+                          ),
+                          Row(
+                            spacing: 10,
+                            children: [
+                              Expanded(
+                                child: _field(
+                                  'Energy',
+                                  'energy',
+                                  required: true,
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: _field(
-                                'Carbs',
-                                'carb',
-                                unit: 'g',
-                                required: true,
+                              _chips<bool>(
+                                {false: 'kcal', true: 'kJ'},
+                                _kj,
+                                (k) => setState(() => _kj = k),
                               ),
-                            ),
-                            Expanded(
-                              child: _field(
-                                'Fat',
-                                'fat',
-                                unit: 'g',
-                                required: true,
+                            ],
+                          ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 10,
+                            children: [
+                              Expanded(
+                                child: _field(
+                                  'Protein',
+                                  'protein',
+                                  unit: 'g',
+                                  required: true,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          'Also on the Label (Optional)',
-                          style: text.labelMedium,
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 10,
-                          children: [
-                            Expanded(
-                              child: _field('Sugar', 'sugar', unit: 'g'),
-                            ),
-                            Expanded(
-                              child: _field('Fibre', 'fibre', unit: 'g'),
-                            ),
-                            Expanded(
-                              child: _field('Sodium', 'sodium', unit: 'mg'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                              Expanded(
+                                child: _field(
+                                  'Carbs',
+                                  'carb',
+                                  unit: 'g',
+                                  required: true,
+                                ),
+                              ),
+                              Expanded(
+                                child: _field(
+                                  'Fat',
+                                  'fat',
+                                  unit: 'g',
+                                  required: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            'Also on the Label (Optional)',
+                            style: text.labelMedium,
+                          ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 10,
+                            children: [
+                              Expanded(
+                                child: _field('Sugar', 'sugar', unit: 'g'),
+                              ),
+                              Expanded(
+                                child: _field('Fibre', 'fibre', unit: 'g'),
+                              ),
+                              Expanded(
+                                child: _field('Sodium', 'sodium', unit: 'mg'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     SectionCard(
                       gap: 12,
@@ -577,7 +538,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                         gap: 4,
                         children: [
                           Text(
-                            'Saved per 100 g',
+                            'Saved Per 100 g',
                             style: text.bodySmall?.copyWith(
                               color: Colors.white,
                             ),
@@ -605,7 +566,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
       ),
       bottomNavigationBar: BottomAction(
         label: 'Save to My Foods',
-        onPressed: _saving ? null : _save,
+        onPressed: _saving || _scanning ? null : _save,
       ),
     );
   }
@@ -624,6 +585,42 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
             ),
         ],
       );
+
+  /// "From Photo" on a box the scan filled, "Not Read" on a needed box it
+  /// couldn't. Both go once the box is changed.
+  Widget? _scanMark(String key) {
+    final colors = context.colors;
+    // Three boxes to a row are too narrow for words: icon only there.
+    final narrow = const {
+      'protein',
+      'carb',
+      'fat',
+      'sugar',
+      'fibre',
+      'sodium',
+    }.contains(key);
+    if (_fromPhoto.containsKey(key)) {
+      return TagPill(
+        label: 'From Photo',
+        icon: Icons.photo_camera_outlined,
+        semanticsLabel: 'Filled in from the photo. Check it against the pack.',
+        iconOnly: narrow,
+        background: colors.brandSoft,
+        foreground: colors.brandSoftText,
+      );
+    }
+    if (_notRead.contains(key) && _c[key]!.text.trim().isEmpty) {
+      return TagPill(
+        label: 'Not Read',
+        icon: Icons.help_outline,
+        semanticsLabel: 'Not read from the photo. Type it in from the pack.',
+        iconOnly: narrow,
+        background: colors.cautionBg,
+        foreground: colors.text,
+      );
+    }
+    return null;
+  }
 
   Widget _field(
     String label,
@@ -648,7 +645,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
         suffixText: unit,
         prefixText: prefix,
         hintText: hint,
-        helperText: _fromPhoto.containsKey(key) ? 'From photo' : null,
+        helper: _scanMark(key),
       ),
       validator: (raw) {
         final v = raw?.trim() ?? '';
@@ -670,3 +667,162 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     );
   }
 }
+
+/// The first card when scanning is set up: Take Photo and Choose From
+/// Gallery, then "Reading the label…" with Cancel, then what the scan
+/// filled in, with Scan Again. Shows the scans left only when few are.
+class _ScanCard extends StatelessWidget {
+  const _ScanCard({
+    required this.left,
+    required this.scanning,
+    required this.fill,
+    required this.onScan,
+    required this.onCancel,
+  });
+
+  final AsyncValue<int> left;
+  final bool scanning;
+  final LabelFormFill? fill;
+
+  /// Null while saving.
+  final void Function(bool camera)? onScan;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final n = left.value;
+    final usedUp = n == 0;
+    final scan = usedUp ? null : onScan;
+    const tall = Size.fromHeight(48);
+
+    if (scanning) {
+      return SectionCard(
+        gap: 4,
+        children: [
+          const CardTitle(Icons.document_scanner_outlined, 'Scan the Label'),
+          Row(
+            spacing: 10,
+            children: [
+              const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              Expanded(
+                child: Text('Reading the label…', style: text.bodyMedium),
+              ),
+              TextButton(onPressed: onCancel, child: const Text('Cancel')),
+            ],
+          ),
+        ],
+      );
+    }
+
+    final leftLine = switch (n) {
+      0 => 'Today\'s scans are used up. They reset at midnight.',
+      1 => '1 scan left today.',
+      final k? when k <= fewScansLeft => '$k scans left today.',
+      _ => null,
+    };
+
+    if (fill case final f?) {
+      return SectionCard(
+        gap: 4,
+        children: [
+          const CardTitle(
+            Icons.document_scanner_outlined,
+            'Filled In From the Photo',
+          ),
+          Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(
+                  text: 'Check each number against the pack before saving. ',
+                ),
+                _inlineIcon(context, Icons.photo_camera_outlined),
+                const TextSpan(text: ' came from the photo, '),
+                _inlineIcon(context, Icons.help_outline),
+                const TextSpan(text: ' couldn\'t be read.'),
+              ],
+            ),
+            style: text.bodySmall,
+          ),
+          if (f.unreadable.isNotEmpty)
+            Text(
+              'Couldn\'t read: ${f.unreadable.join(', ')}.',
+              style: text.bodySmall,
+            ),
+          if (f.inMl)
+            Text(
+              'This label is in ml. Pinggan counts 1 ml as 1 g.',
+              style: text.bodySmall,
+            ),
+          if (leftLine != null) Text(leftLine, style: text.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: scan == null ? null : () => scan(true),
+                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: const Text('Scan Again'),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: scan == null ? null : () => scan(false),
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: const Text('From Gallery'),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return SectionCard(
+      gap: 8,
+      children: [
+        const CardTitle(Icons.document_scanner_outlined, 'Scan the Label'),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: tall),
+          onPressed: scan == null ? null : () => scan(true),
+          icon: const Icon(Icons.photo_camera_outlined),
+          label: const Text('Take Photo'),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: tall),
+          onPressed: scan == null ? null : () => scan(false),
+          icon: const Icon(Icons.photo_library_outlined),
+          label: const Text('Choose From Gallery'),
+        ),
+        Text(
+          'Get the whole nutrition panel in, flat and without glare. The '
+          'photo is sent to Google Gemini to read the label, then thrown '
+          'away.',
+          style: text.bodySmall,
+        ),
+        if (leftLine != null)
+          Text(
+            leftLine,
+            style: usedUp
+                ? text.bodySmall?.copyWith(fontWeight: FontWeight.w600)
+                : text.bodySmall,
+          ),
+      ],
+    );
+  }
+}
+
+/// A small icon inside a line of text, matching the text's size.
+WidgetSpan _inlineIcon(BuildContext context, IconData icon) => WidgetSpan(
+  alignment: PlaceholderAlignment.middle,
+  child: ExcludeSemantics(
+    child: Icon(
+      icon,
+      size: MediaQuery.textScalerOf(context).scale(14),
+      color: context.colors.textMuted,
+    ),
+  ),
+);

@@ -17,6 +17,26 @@ const scanQuotaKey = 'scan_quota';
 const flashScansPerDay = 2;
 const liteScansPerDay = 20;
 
+/// "N scans left today" only shows at this many or fewer
+/// (SCAN_REDESIGN_PLAN.md Q3), so most days stay quiet.
+const fewScansLeft = 5;
+
+/// Which scan is asking how many are left.
+enum ScanKind { label, meal }
+
+/// Scans this phone can still make today. A label scan only uses
+/// Flash-Lite. A meal scan uses any Flash left, then Flash-Lite, so it can
+/// still go after the Flash-Lite count runs out if Flash hasn't.
+int scansLeft(ScanUse use, ScanKind kind) {
+  final lite = liteScansPerDay - use.lite;
+  final flash = flashScansPerDay - use.flash;
+  final left = switch (kind) {
+    ScanKind.label => lite,
+    ScanKind.meal => lite + (flash > 0 ? flash : 0),
+  };
+  return left > 0 ? left : 0;
+}
+
 /// Which model a scan was booked against.
 enum ScanTier { flash, lite }
 

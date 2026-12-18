@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/meal_scan_queries.dart';
 import '../../data/meal_scanner.dart';
 import '../../data/price_queries.dart';
+import '../../data/scan_quota.dart';
 import '../../domain/meal_scan.dart';
 import '../../domain/nutrition.dart';
 import '../../theme/app_theme.dart';
@@ -51,6 +55,7 @@ Future<String?> snapMeal(
     context: context,
     barrierDismissible: false,
     builder: (_) => _ScanningDialog(
+      photo: photo!,
       run: () => ref
           .read(mealScannerProvider)
           .scan(
@@ -80,14 +85,14 @@ void _snack(BuildContext context, String message) =>
         .showSnackBar(SnackBar(content: Text(message)));
 
 /// Camera or gallery, and an optional note that helps with portions.
-class _StartSheet extends StatefulWidget {
+class _StartSheet extends ConsumerStatefulWidget {
   const _StartSheet();
 
   @override
-  State<_StartSheet> createState() => _StartSheetState();
+  ConsumerState<_StartSheet> createState() => _StartSheetState();
 }
 
-class _StartSheetState extends State<_StartSheet> {
+class _StartSheetState extends ConsumerState<_StartSheet> {
   final _note = TextEditingController();
 
   @override
@@ -102,6 +107,14 @@ class _StartSheetState extends State<_StartSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final left = ref.watch(scansLeftProvider(ScanKind.meal)).value;
+    final usedUp = left == 0;
+    final leftLine = switch (left) {
+      0 => 'Today\'s scans are used up. They reset at midnight.',
+      1 => '1 scan left today.',
+      final k? when k <= fewScansLeft => '$k scans left today.',
+      _ => null,
+    };
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -121,25 +134,36 @@ class _StartSheetState extends State<_StartSheet> {
                 maxLength: 120,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  labelText: 'Note (optional)',
+                  labelText: 'Note (Optional)',
                   hintText: 'e.g. half rice, extra egg, shared with 2',
                 ),
               ),
               FilledButton.icon(
-                onPressed: () => _go(true),
+                onPressed: usedUp ? null : () => _go(true),
                 icon: const Icon(Icons.photo_camera_outlined),
                 label: const Text('Take Photo'),
               ),
               OutlinedButton.icon(
-                onPressed: () => _go(false),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: usedUp ? null : () => _go(false),
                 icon: const Icon(Icons.photo_library_outlined),
                 label: const Text('Choose From Gallery'),
               ),
               Text(
                 'Get the whole plate in, from above. The photo is sent to '
-                'Google Gemini to estimate the meal.',
+                'Google Gemini to estimate the meal, and kept on this phone '
+                'with the meal (see Auto-Delete Meal Photos in Settings).',
                 style: text.bodySmall,
               ),
+              if (leftLine != null)
+                Text(
+                  leftLine,
+                  style: usedUp
+                      ? text.bodySmall?.copyWith(fontWeight: FontWeight.w600)
+                      : text.bodySmall,
+                ),
             ],
           ),
         ),
@@ -150,15 +174,18 @@ class _StartSheetState extends State<_StartSheet> {
 
 /// "Looking at your meal…" with Cancel. Pops the scan, or null after an
 /// error (shown as a snack bar) or Cancel.
-class _ScanningDialog extends StatefulWidget {
-  const _ScanningDialog({required this.run});
+class _ScanningDialog extends ConsumerStatefulWidget {
+  const _ScanningDialog({required this.photo, required this.run});
+
+  /// Shown while it works, so you know which photo it's looking at.
+  final Uint8List photo;
   final Future<MealScan> Function() run;
 
   @override
-  State<_ScanningDialog> createState() => _ScanningDialogState();
+  ConsumerState<_ScanningDialog> createState() => _ScanningDialogState();
 }
 
-class _ScanningDialogState extends State<_ScanningDialog> {
+class _ScanningDialogState extends ConsumerState<_ScanningDialog> {
   bool _done = false;
 
   @override
@@ -176,6 +203,9 @@ class _ScanningDialogState extends State<_ScanningDialog> {
       }
       if (!mounted || _done) return;
       _done = true;
+      if (scan != null) {
+        unawaited(ref.read(hapticsProvider).play(Buzz.scanDone));
+      }
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(scan);
       if (problem != null) {
@@ -187,6 +217,8 @@ class _ScanningDialogState extends State<_ScanningDialog> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // Loaded now, so the buzz at the end knows whether haptics are on.
+    ref.watch(hapticsProvider);
     return AlertDialog(
       // 2 px lower than Flutter's centre (4 px more inset on top than the
       // default 24 below), which looked a touch high on the phone.
@@ -195,6 +227,21 @@ class _ScanningDialogState extends State<_ScanningDialog> {
         mainAxisSize: MainAxisSize.min,
         spacing: 16,
         children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            child: SizedBox(
+              height: 120,
+              width: double.infinity,
+              child: Image.memory(
+                widget.photo,
+                fit: BoxFit.cover,
+                cacheWidth: 480,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) =>
+                    ColoredBox(color: context.colors.background),
+              ),
+            ),
+          ),
           const SizedBox.square(
             dimension: 44,
             child: CircularProgressIndicator(strokeWidth: 4),
@@ -413,7 +460,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
                   items: [
                     const DropdownMenuItem(
                       value: null,
-                      child: Text('A new dish'),
+                      child: Text('A New Dish'),
                     ),
                     for (final d in widget.dishes)
                       DropdownMenuItem(
@@ -529,7 +576,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
                   decoration: const InputDecoration(
-                    labelText: 'Price You Paid (optional)',
+                    labelText: 'Price You Paid (Optional)',
                     prefixText: 'RM ',
                   ),
                 ),
@@ -563,7 +610,8 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
   }
 }
 
-/// The accuracy note, with how sure Gemini was.
+/// The accuracy note. How sure Gemini was shows as words with an icon,
+/// never colour alone (SCAN_REDESIGN_PLAN.md M3, Q4).
 class _Note extends StatelessWidget {
   const _Note({required this.scan});
   final MealScan scan;
@@ -571,42 +619,74 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final colors = context.colors;
     final low = scan.confidence == ScanConfidence.low;
-    final sure = switch (scan.confidence) {
-      ScanConfidence.high => 'Fairly sure',
-      ScanConfidence.medium => 'Somewhat sure',
-      ScanConfidence.low => 'Not sure',
+    final (sure, icon) = switch (scan.confidence) {
+      ScanConfidence.high => ('Fairly Sure', Icons.check_circle_outline),
+      ScanConfidence.medium => ('Rough Guess', Icons.help_outline),
+      ScanConfidence.low => ('Hard to Tell', Icons.warning_amber_rounded),
     };
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: low ? context.colors.cautionBg : context.colors.background,
+        color: low ? colors.cautionBg : colors.background,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
-          Text('Estimate · $sure', style: text.titleSmall),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      icon,
+                      size: MediaQuery.textScalerOf(context).scale(18),
+                      color: colors.text,
+                    ),
+                  ),
+                  Flexible(
+                    child: Text('Estimate · $sure', style: text.titleSmall),
+                  ),
+                ],
+              ),
+              if (scan.byLiteModel)
+                Tooltip(
+                  message: _liteNote,
+                  child: TagPill(
+                    label: 'Lighter Model',
+                    icon: Icons.bolt_outlined,
+                    semanticsLabel: _liteNote,
+                    background: colors.surface,
+                    foreground: colors.text,
+                  ),
+                ),
+            ],
+          ),
           Text(
             low
-                ? 'Hard to tell from this photo. Check the amounts.'
+                ? 'This photo was hard to read. Check the amounts.'
                 : 'A guess from the photo. Portions and oil are hard to see; '
                       'change anything you know better.',
             style: text.bodySmall,
           ),
           if (scan.notes case final n?) Text(n, style: text.bodySmall),
-          if (scan.byLiteModel)
-            Text(
-              'Made with the lighter model (the main one is used up for '
-              'today), so it may be rougher.',
-              style: text.bodySmall,
-            ),
         ],
       ),
     );
   }
 }
+
+const _liteNote =
+    'Made with the lighter model (the main one is used up for today), so '
+    'it may be rougher.';
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({
@@ -621,6 +701,7 @@ class _ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onEdit,
       child: Row(
@@ -636,7 +717,35 @@ class _ItemRow extends StatelessWidget {
                       : item.name,
                   style: text.titleSmall,
                 ),
-                if (item.added) const _AddedTag(),
+                if (item.added || item.grams <= 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        // Its numbers come from your food list, not
+                        // Gemini's guess.
+                        if (item.added)
+                          TagPill(
+                            label: 'Added',
+                            icon: Icons.playlist_add_check,
+                            semanticsLabel: 'Added by you, from your foods',
+                            background: scheme.primaryContainer,
+                            foreground: scheme.onPrimaryContainer,
+                          ),
+                        if (item.grams <= 0)
+                          TagPill(
+                            label: 'No Weight',
+                            icon: Icons.scale_outlined,
+                            semanticsLabel:
+                                'No weight guessed. Tap to add one.',
+                            background: context.colors.cautionBg,
+                            foreground: context.colors.text,
+                          ),
+                      ],
+                    ),
+                  ),
                 Text(
                   '${kcal(item.macros.kcal)} · '
                   '${grams(item.macros.proteinG)} protein',
@@ -651,49 +760,6 @@ class _ItemRow extends StatelessWidget {
             onPressed: onRemove,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Marks a food the user added: its numbers come from their food list, not
-/// Gemini's guess. Icon and text, so it doesn't rely on colour.
-class _AddedTag extends StatelessWidget {
-  const _AddedTag();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: scheme.onPrimaryContainer,
-      fontWeight: FontWeight.w600,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 3,
-          children: [
-            ExcludeSemantics(
-              child: Icon(
-                Icons.playlist_add_check,
-                size: MediaQuery.textScalerOf(context).scale(13),
-                color: scheme.onPrimaryContainer,
-              ),
-            ),
-            Text(
-              'Added',
-              style: style,
-              semanticsLabel: 'Added by you, from your foods',
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -723,7 +789,7 @@ class _Totals extends StatelessWidget {
     );
     return Row(
       children: [
-        stat('${total.kcal.round()}', 'kcal'),
+        stat('${total.kcal.round()}', 'kcal', color: context.colors.kcal),
         stat(grams(total.proteinG), 'protein', color: context.colors.protein),
         stat(grams(total.carbG), 'carbs'),
         stat(grams(total.fatG), 'fat'),
