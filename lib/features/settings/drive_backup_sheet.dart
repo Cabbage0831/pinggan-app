@@ -204,7 +204,7 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
             ref.read(driveStoreProvider),
             ref.read(mealPhotoStoreProvider),
           );
-    } catch (_) {}
+    } on Object catch (_) {}
     if (mounted) Navigator.of(context).pop();
   }
 }

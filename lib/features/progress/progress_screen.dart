@@ -382,7 +382,7 @@ class _WeightChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kgs = points.map((p) => p.kg);
-    var lo = (kgs.reduce((a, b) => a < b ? a : b) - 0.5).floorToDouble();
+    final lo = (kgs.reduce((a, b) => a < b ? a : b) - 0.5).floorToDouble();
     var hi = (kgs.reduce((a, b) => a > b ? a : b) + 0.5).ceilToDouble();
     if (hi - lo < 2) hi = lo + 2;
     final step = ((hi - lo) / 2).ceilToDouble();
@@ -600,7 +600,7 @@ class _IntakeCard extends StatelessWidget {
                 BarChartData(
                   maxY: top,
                   minY: 0,
-                  barTouchData: BarTouchData(enabled: false),
+                  barTouchData: const BarTouchData(enabled: false),
                   borderData: FlBorderData(
                     show: true,
                     border: Border(

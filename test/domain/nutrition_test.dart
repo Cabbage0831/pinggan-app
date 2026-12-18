@@ -116,7 +116,7 @@ void main() {
     test('blank carbs and fat split what protein leaves 50:35', () {
       final r = estimateDish(kcal: 600, proteinG: 30);
       expect(r.estimated, isTrue);
-      final rest = 600 - 4 * 30;
+      const rest = 600 - 4 * 30;
       expect(r.plate.carbG, closeTo(rest * 50 / 85 / 4, 1e-9));
       expect(r.plate.fatG, closeTo(rest * 35 / 85 / 9, 1e-9));
       // The filled-in macros add back up to the calories.

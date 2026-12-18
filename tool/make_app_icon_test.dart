@@ -45,17 +45,26 @@ void _dumbbell(Canvas c, Paint p) {
   c.save();
   c.translate(54, 54);
   c.rotate(-math.pi / 4);
-  c.drawRRect(
-    RRect.fromLTRBR(-17, -2.2, 17, 2.2, const Radius.circular(2)),
-    p,
-  );
+  c.drawRRect(RRect.fromLTRBR(-17, -2.2, 17, 2.2, const Radius.circular(2)), p);
   for (final s in [-1.0, 1.0]) {
     c.drawRRect(
-      RRect.fromLTRBR(s * 11 - 3, -9, s * 11 + 3, 9, const Radius.circular(2.4)),
+      RRect.fromLTRBR(
+        s * 11 - 3,
+        -9,
+        s * 11 + 3,
+        9,
+        const Radius.circular(2.4),
+      ),
       p,
     );
     c.drawRRect(
-      RRect.fromLTRBR(s * 16 - 2, -5.5, s * 16 + 2, 5.5, const Radius.circular(1.6)),
+      RRect.fromLTRBR(
+        s * 16 - 2,
+        -5.5,
+        s * 16 + 2,
+        5.5,
+        const Radius.circular(1.6),
+      ),
       p,
     );
   }
@@ -120,7 +129,7 @@ const _adaptiveXml = '''<?xml version="1.0" encoding="utf-8"?>
 
 void main() {
   test('write the launcher icons', () async {
-    final res = 'android/app/src';
+    const res = 'android/app/src';
     for (final MapEntry(key: variant, value: colors) in _variants.entries) {
       final ink = colors.first;
       final well = _well[variant]!;
@@ -129,15 +138,13 @@ void main() {
           ..createSync(recursive: true);
         final layer = (108 * scale).round();
         final legacy = (48 * scale).round();
-        File('${dir.path}/ic_launcher_background.png').writeAsBytesSync(
-          await _png(layer, (c) => _background(c, colors)),
-        );
-        File('${dir.path}/ic_launcher_foreground.png').writeAsBytesSync(
-          await _png(layer, (c) => _foreground(c, well, ink)),
-        );
+        File('${dir.path}/ic_launcher_background.png')
+            .writeAsBytesSync(await _png(layer, (c) => _background(c, colors)));
         File(
-          '${dir.path}/ic_launcher_monochrome.png',
-        ).writeAsBytesSync(await _png(layer, _monochrome));
+          '${dir.path}/ic_launcher_foreground.png',
+        ).writeAsBytesSync(await _png(layer, (c) => _foreground(c, well, ink)));
+        File('${dir.path}/ic_launcher_monochrome.png')
+            .writeAsBytesSync(await _png(layer, _monochrome));
         File('${dir.path}/ic_launcher.png').writeAsBytesSync(
           await _png(
             legacy,

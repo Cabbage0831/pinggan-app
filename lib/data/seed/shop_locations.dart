@@ -19,7 +19,7 @@ typedef ShopLocation = ({
 
 Map<int, ShopLocation> parseShopLocations(Map<String, dynamic> data) => {
   for (final MapEntry(:key, :value)
-      in (data['shops'] as Map).cast<String, dynamic>().entries)
+      in (data['shops'] as Map).cast<String, Map<String, dynamic>>().entries)
     int.parse(key): (
       name: value['name'] as String,
       type: value['type'] as String?,

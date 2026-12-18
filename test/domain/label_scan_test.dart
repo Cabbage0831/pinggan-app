@@ -116,8 +116,10 @@ void main() {
   });
 
   test('isNutritionLabel and hasValues', () {
-    expect(LabelScan.fromJson({'isNutritionLabel': false}).isNutritionLabel,
-        isFalse);
+    expect(
+      LabelScan.fromJson({'isNutritionLabel': false}).isNutritionLabel,
+      isFalse,
+    );
     expect(LabelScan.fromJson({}).isNutritionLabel, isTrue);
     expect(LabelScan.fromJson({}).hasValues, isFalse);
     expect(

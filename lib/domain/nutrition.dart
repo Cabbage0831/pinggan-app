@@ -168,7 +168,7 @@ String dishPortionName(double grams) {
 
 /// Per 100 g of the nominal plate, from a whole plate's totals.
 Per100g dishPer100g(Macros plate) {
-  final f = 100 / dishPlateGrams;
+  const f = 100 / dishPlateGrams;
   return Per100g(
     kcal: plate.kcal * f,
     proteinG: plate.proteinG * f,

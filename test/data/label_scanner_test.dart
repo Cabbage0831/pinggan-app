@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pinggan_app/data/label_scanner.dart';
 
+import '../support/json_path.dart';
+
 /// A Gemini generateContent answer whose text is [json].
 String geminiAnswer(Object json) => jsonEncode({
   'candidates': [
@@ -61,15 +63,15 @@ void main() {
     expect(sent.url.toString(), 'https://scan.example/scan');
     expect(sent.headers['X-Pinggan-Token'], 'secret');
     final body = jsonDecode(sent.body) as Map<String, dynamic>;
-    final parts = body['contents'][0]['parts'] as List;
-    expect(parts[0]['inline_data']['mime_type'], 'image/jpeg');
-    expect(parts[0]['inline_data']['data'], base64Encode(photo));
-    expect(parts[1]['text'], contains('Karbohidrat'));
+    final parts = jsonAt(body, ['contents', 0, 'parts']);
+    expect(jsonAt(parts, [0, 'inline_data', 'mime_type']), 'image/jpeg');
+    expect(jsonAt(parts, [0, 'inline_data', 'data']), base64Encode(photo));
+    expect(jsonAt(parts, [1, 'text']), contains('Karbohidrat'));
     final config = body['generationConfig'] as Map<String, dynamic>;
     expect(config['responseMimeType'], 'application/json');
     expect(config['temperature'], 0);
     expect(
-      (config['responseSchema']['properties'] as Map).keys,
+      (jsonAt(config, ['responseSchema', 'properties'])! as Map).keys,
       containsAll(['isNutritionLabel', 'per100', 'perServing']),
     );
 
@@ -89,9 +91,8 @@ void main() {
         },
       ],
     });
-    final scan = await scanner(
-      (_) async => http.Response(body, 200),
-    ).scan(photo);
+    final scan = await scanner((_) async => http.Response(body, 200))
+        .scan(photo);
     expect(scan.per100g?.proteinG, 20);
   });
 
@@ -175,9 +176,6 @@ void main() {
   test('the stub says it is not set up', () async {
     const stub = UnavailableLabelScanner();
     expect(stub.isAvailable, isFalse);
-    await expectLater(
-      stub.scan(photo),
-      throwsA(isA<LabelScanException>()),
-    );
+    await expectLater(stub.scan(photo), throwsA(isA<LabelScanException>()));
   });
 }

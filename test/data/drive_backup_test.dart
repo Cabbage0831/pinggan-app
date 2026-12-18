@@ -64,7 +64,10 @@ void main() {
       final (name, bytes, _) = drive.files.values.single;
       expect(name, 'pinggan-backup-2026-11-28T22-20-05.json.gz');
       final json = utf8.decode(gzip.decode(bytes));
-      expect(jsonDecode(json)['format'], backupFormat);
+      expect(
+        (jsonDecode(json) as Map<String, dynamic>)['format'],
+        backupFormat,
+      );
       final s = await db.readDriveStatus();
       expect(s.account, 'me@example.com');
       expect(s.lastOk, now);

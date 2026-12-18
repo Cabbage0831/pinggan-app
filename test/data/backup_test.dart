@@ -144,7 +144,7 @@ void main() {
     }
     // An entry pointing at a food that isn't in the file.
     final broken = (jsonDecode(json) as Map<String, dynamic>);
-    (broken['tables'] as Map)['foods'] = [];
+    (broken['tables'] as Map)['foods'] = <Object>[];
     await expectLater(db.restoreBackup(jsonEncode(broken)), throwsA(anything));
     expect((await db.watchProfile().first)!.weeklyBudgetRm, 150);
     expect(await db.select(db.mealEntries).get(), hasLength(1));
