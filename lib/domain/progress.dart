@@ -73,19 +73,19 @@ double plannedKgPerWeek(GoalType type, double rateKgPerWeek) {
   return type == GoalType.bulk ? rateKgPerWeek : -rateKgPerWeek;
 }
 
-/// The goal's planned line, from where the weigh-ins start: the trend's
-/// start when there is one, else the first weigh-in. Null without any
-/// weigh-ins.
+/// The goal's planned line, starting where the trend starts, to set
+/// against it. Null until there is a trend: next to bare weigh-ins, a
+/// short dashed stub from the first one reads as a broken line.
 WeightTrend? planLine(
   List<WeightPoint> points,
   GoalType type,
   double rateKgPerWeek,
 ) {
-  if (points.isEmpty) return null;
   final t = weightTrend(points);
+  if (t == null) return null;
   return (
-    from: points.first.date,
-    startKg: t?.startKg ?? points.first.kg,
+    from: t.from,
+    startKg: t.startKg,
     kgPerDay: plannedKgPerWeek(type, rateKgPerWeek) / 7,
   );
 }

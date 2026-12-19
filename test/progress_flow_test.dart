@@ -6,6 +6,7 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
@@ -516,6 +517,92 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('A few days of weigh-ins: dots only, and when they are from', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    final now = DateTime.now();
+    String daysAgo(int n) => isoDay(DateTime(now.year, now.month, now.day - n));
+
+    // Six weigh-ins over five days, the last 10 days ago: too short a
+    // span for a trend (as on Law's phone, 19 Dec).
+    await tester.runAsync(() async {
+      await db.saveOnboarding(
+        profile: ProfilesCompanion.insert(
+          sex: Sex.male,
+          birthYear: 2000,
+          heightCm: 170,
+          activityLevel: ActivityLevel.mostlySitting,
+          trainingDaysPerWeek: 3,
+          state: 'Selangor',
+          district: 'Petaling',
+        ),
+        goal: GoalsCompanion.insert(
+          type: GoalType.cut,
+          rateKgPerWeek: 0.5,
+          kcalTarget: 2000,
+          proteinG: 140,
+          carbG: 200,
+          fatG: 60,
+          startDate: daysAgo(15),
+        ),
+        weight: BodyMetricsCompanion.insert(date: daysAgo(15), weightKg: 72.3),
+      );
+      for (var d = 14; d >= 10; d--) {
+        await db.saveWeight(date: daysAgo(d), kg: 72.3 - (15 - d) * 0.5);
+      }
+    });
+
+    Future<void> waitFor(Finder finder) async {
+      for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(finder, findsWidgets);
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          httpClientProvider.overrideWithValue(offlineClient()),
+        ],
+        child: const PingganApp(),
+      ),
+    );
+    await waitFor(find.text('Progress'));
+    await tester.tap(find.text('Progress').last);
+    await waitFor(find.text('69.8 kg'));
+    await tester.pump(const Duration(seconds: 1));
+
+    final lastDay = DateTime(now.year, now.month, now.day - 10);
+    expect(
+      find.text('Last weighed ${DateFormat('d MMM').format(lastDay)}'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Weigh in over a week or more to see your trend.'),
+      findsOneWidget,
+    );
+    // No trend, so no plan stub to compare with, and no key for either.
+    expect(find.text('Plan'), findsNothing);
+    expect(find.text('Weigh-In'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(db.close);

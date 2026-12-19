@@ -125,14 +125,13 @@ void main() {
       expect(trendKgOn(plan, '2026-11-15'), closeTo(79, 1e-9));
     });
 
-    test('without a trend it starts at the first weigh-in', () {
-      final plan = planLine(
-        [(date: '2026-11-01', kg: 81.2)],
-        GoalType.bulk,
-        0.25,
-      )!;
-      expect(plan.startKg, 81.2);
-      expect(plan.kgPerDay * 7, closeTo(0.25, 1e-12));
+    test('no plan line until there is a trend to compare it with', () {
+      // Six weigh-ins over five days: too short for a trend.
+      final week = [
+        for (var d = 1; d <= 6; d++) (date: '2026-11-0$d', kg: 72.3 - d * 0.5),
+      ];
+      expect(weightTrend(week), isNull);
+      expect(planLine(week, GoalType.cut, 0.5), isNull);
       expect(planLine(const [], GoalType.cut, 0.5), isNull);
     });
   });

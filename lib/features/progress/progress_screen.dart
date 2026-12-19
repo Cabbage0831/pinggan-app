@@ -327,9 +327,9 @@ class _WeightCard extends StatelessWidget {
     final pace = rate == null
         ? null
         : paceFor(goal.type, goal.rateKgPerWeek, rate);
-    final plan = points.length < 2
-        ? null
-        : planLine(points, goal.type, goal.rateKgPerWeek);
+    final plan = planLine(points, goal.type, goal.rateKgPerWeek);
+    // Say when the big figure is from, unless it's today or yesterday.
+    final stale = points.isNotEmpty && daysBetween(points.last.date, to) > 1;
     final loggedToday = points.isNotEmpty && points.last.date == to;
     final allWeighIns = TextButton(
       onPressed: () => Navigator.of(
@@ -365,6 +365,11 @@ class _WeightCard extends StatelessWidget {
               if (pace != null) _PacePill(pace),
             ],
           ),
+          if (stale)
+            Text(
+              'Last weighed ${shortDate(points.last.date)}',
+              style: text.bodySmall,
+            ),
           Semantics(
             label: points.length == 1
                 ? 'One weigh-in: ${kgLabel(points.first.kg)} kg'
@@ -382,7 +387,7 @@ class _WeightCard extends StatelessWidget {
               ),
             ),
           ),
-          if (plan != null) _ChartKey(trend: trend != null),
+          if (plan != null) const _ChartKey(),
           Text(switch (rate) {
             null => 'Weigh in over a week or more to see your trend.',
             final r => paceSentence(goal.type, goal.rateKgPerWeek, r),
@@ -602,13 +607,11 @@ class _WeightChart extends StatelessWidget {
 }
 
 /// What the weight chart's lines mean: "● Weigh-In  ― Trend  - - Plan".
-/// The chart's own label already reads the numbers out, so this is left
-/// out for screen readers.
+/// Shown once there is a trend (and so a plan line). The chart's own
+/// label already reads the numbers out, so this is left out for screen
+/// readers.
 class _ChartKey extends StatelessWidget {
-  const _ChartKey({required this.trend});
-
-  /// False when there isn't a week of weigh-ins yet, so no trend line.
-  final bool trend;
+  const _ChartKey();
 
   @override
   Widget build(BuildContext context) {
@@ -628,7 +631,7 @@ class _ChartKey extends StatelessWidget {
         runSpacing: 4,
         children: [
           item(_KeySample.dot(primary, context.colors.surface), 'Weigh-In'),
-          if (trend) item(_KeySample.line(primary), 'Trend'),
+          item(_KeySample.line(primary), 'Trend'),
           item(_KeySample.dashed(context.colors.textMuted), 'Plan'),
         ],
       ),
