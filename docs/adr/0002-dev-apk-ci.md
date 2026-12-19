@@ -31,13 +31,13 @@ over the existing dev app without losing its data.
 
 ## Decision
 
-Option 1. On every push to `master` (and on demand), the workflow builds
+Option 1. When run by hand (`workflow_dispatch`, on any branch), the workflow builds
 `flutter build apk --release --flavor dev --target-platform android-arm64`
 with Flutter pinned to 3.50.1 (tarball checked against its published SHA-256)
 and updates the `dev-latest` pre-release in place: it replaces the APK,
 the notes and the tag, and never deletes the release, so a run cancelled
-by a newer push can't leave the download link without a release (BUG-030). Only GitHub's own actions are
-used; the release is made with the `gh` CLI that the runner already has.
+by a newer one can't leave the download link without a release (BUG-030).
+Only GitHub's own actions are used; the release is made with the `gh` CLI that the runner already has.
 
 - **Signing.** Android installs an update only if it's signed with the same
   key as the installed app. The dev flavor signs with the debug key, so the
@@ -50,8 +50,10 @@ used; the release is made with the `gh` CLI that the runner already has.
 - **Release mode, arm64 only.** A release-mode build is about a fifth of the
   size of a debug one and starts faster; arm64 covers the test phone.
   Release vs debug mode doesn't affect whether it installs over the app.
-- **Minutes.** Builds run only on `master`, and on PRs only when this
-  workflow changes. A newer push cancels a running build.
+- **Minutes.** Builds run only when the owner starts one (changed 20 Dec
+  2026: at first every push to `master` built, and PRs that changed this
+  workflow built without publishing). Pushes, merges and PRs cost no
+  minutes. A newer run on the same branch cancels a running one.
 
 ## Consequences
 
