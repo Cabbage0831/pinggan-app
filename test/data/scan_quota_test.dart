@@ -8,6 +8,7 @@ import 'package:pinggan_app/data/label_scanner.dart';
 import 'package:pinggan_app/data/meal_scanner.dart';
 import 'package:pinggan_app/data/scan_quota.dart';
 import 'package:pinggan_app/domain/label_scan.dart';
+import 'package:pinggan_app/domain/meal_scan.dart';
 
 import '../support/fake_label_scan.dart';
 import '../support/fake_meal_scan.dart';
@@ -124,4 +125,58 @@ void main() {
     await meals.scan(photo);
     expect(await quota.today(), (flash: 1, lite: 0));
   });
+
+  test(
+    'a scan that ends after midnight changes only the day it was booked',
+    () async {
+      // Booked on Flash at 23:59, answered by Flash-Lite after midnight.
+      final lite = QuotaMealScanner(
+        _MidnightScanner(
+          () => now = DateTime(2026, 12, 13, 0, 1),
+          result: nasiLemakScan(model: 'gemini-3.5-flash-lite'),
+        ),
+        quota,
+      );
+      now = DateTime(2026, 12, 12, 23, 59);
+      await lite.scan(photo);
+      expect(await quota.today(), (flash: 0, lite: 0));
+
+      // A new day's scan, then a failed one booked the night before.
+      final meals = QuotaMealScanner(
+        FakeMealScanner(result: nasiLemakScan()),
+        quota,
+      );
+      await meals.scan(photo);
+      final offline = QuotaMealScanner(
+        _MidnightScanner(
+          () => now = DateTime(2026, 12, 14, 0, 1),
+          error: const MealScanException(MealScanFailure.offline),
+        ),
+        quota,
+      );
+      now = DateTime(2026, 12, 13, 23, 59);
+      await meals.scan(photo); // 13 Dec: both Flash scans used
+      await expectLater(offline.scan(photo), throwsA(isA<MealScanException>()));
+      await meals.scan(photo); // 14 Dec's first
+      expect(await quota.today(), (flash: 1, lite: 0));
+    },
+  );
+}
+
+/// A meal scan that runs past midnight: [crossMidnight] moves the clock
+/// while it's in flight.
+class _MidnightScanner extends FakeMealScanner {
+  _MidnightScanner(this.crossMidnight, {super.result, super.error});
+  final void Function() crossMidnight;
+
+  @override
+  Future<MealScan> scan(
+    Uint8List jpeg, {
+    String? note,
+    List<String> myDishes = const [],
+    bool liteOnly = false,
+  }) {
+    crossMidnight();
+    return super.scan(jpeg, note: note, myDishes: myDishes, liteOnly: liteOnly);
+  }
 }

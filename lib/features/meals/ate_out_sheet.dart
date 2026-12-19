@@ -115,13 +115,33 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
 
   String get _meal => slotName(widget.slot).toLowerCase();
 
+  /// The price filled in for the picked portion, so it can follow portion
+  /// changes until the user types their own.
+  String _filledPrice = '';
+
   void _pick(Food dish) => setState(() {
     _dish = dish;
     _share = 1;
     _mode = _Mode.picked;
-    final last = _book.quoteFor(dish);
-    _price.text = last == null ? '' : last.rm.toStringAsFixed(2);
+    _fillPrice();
   });
+
+  void _setShare(double share) => setState(() {
+    final typed = _price.text != _filledPrice;
+    _share = share;
+    if (!typed) _fillPrice();
+  });
+
+  /// What the last price paid for this dish works out to for the chosen
+  /// portion: prices are kept per gram, so a Large plate's price is not
+  /// what a Regular one costs.
+  void _fillPrice() {
+    final last = _book.quoteFor(_dish!);
+    _filledPrice = last == null
+        ? ''
+        : roundSen(last.costFor(_share * dishPlateGrams)).toStringAsFixed(2);
+    _price.text = _filledPrice;
+  }
 
   void _startEstimate() => setState(() {
     _mode = _Mode.estimate;
@@ -164,6 +184,8 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
     required String what,
   }) async {
     setState(() => _saving = true);
+    // Prices change even if the sheet is closed meanwhile.
+    final providers = ProviderScope.containerOf(context, listen: false);
     try {
       final food = await dish();
       await _db.logDishEatenOut(
@@ -176,7 +198,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-    ref.invalidate(priceBookProvider);
+    providers.invalidate(priceBookProvider);
     if (mounted) Navigator.of(context).pop(_Added(what));
   }
 
@@ -235,7 +257,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         icon: const Icon(Icons.add),
         label: const Text('New Dish: Quick Estimate'),
       ),
-      _wholeMealLink(),
+      ?_wholeMealLink(),
     ];
   }
 
@@ -249,10 +271,19 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         )
       : null;
 
-  Widget _wholeMealLink() => TextButton(
-    onPressed: () => Navigator.of(context).pop(_WholeMeal()),
-    child: const Text('Logged it already? One price for the whole meal'),
-  );
+  /// Only once the meal has items: a price paid is split across them, so a
+  /// price with nothing logged has nowhere to show.
+  Widget? _wholeMealLink() {
+    final logged =
+        (ref.watch(entriesForDayProvider(widget.day)).value ??
+                const <MealEntry>[])
+            .any((e) => e.slot == widget.slot);
+    if (!logged) return null;
+    return TextButton(
+      onPressed: () => Navigator.of(context).pop(_WholeMeal()),
+      child: const Text('Logged it already? One price for the whole meal'),
+    );
+  }
 
   List<Widget> _picked(TextTheme text, Food dish) {
     final grams = _share * dishPlateGrams;
@@ -274,7 +305,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         ],
         selected: {_share},
         showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => _share = s.single),
+        onSelectionChanged: (s) => _setShare(s.single),
       ),
       _Macros(macros: m, estimated: dish.macrosEstimated),
       _PriceField(controller: _price, onChanged: () => setState(() {})),
@@ -384,7 +415,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
           child: const Text('Back to My Dishes'),
         )
       else
-        _wholeMealLink(),
+        ?_wholeMealLink(),
     ];
   }
 }

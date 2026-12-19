@@ -77,6 +77,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   /// Confirms what was added, with a shortcut to the meals on Home.
   void _toast(String message) {
+    // Called after a save: the screen may have closed meanwhile.
+    if (!mounted) return;
     final navigator = Navigator.of(context);
     final tabs = ref.read(homeTabProvider.notifier);
     ScaffoldMessenger.of(context)
@@ -174,9 +176,10 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
               ? servings.last.grams
               : 1000),
     );
-    if (p == null) return null;
+    if (p == null || !mounted) return null;
+    final providers = ProviderScope.containerOf(context, listen: false);
     await _db.setPersonalPrice(food.id, priceRm: p.rm, unitGrams: p.grams);
-    ref.invalidate(priceBookProvider);
+    providers.invalidate(priceBookProvider);
     return (await _db.loadPriceBook()).quoteFor(food);
   }
 
@@ -202,7 +205,9 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     final food = await Navigator.of(
       context,
     ).push<Food>(MaterialPageRoute(builder: (_) => const AddFromLabelScreen()));
-    if (food == null) return;
+    if (food == null || !mounted) return;
+    // The label may have come with a price: the list shows it.
+    ref.invalidate(priceBookProvider);
     await _pickFood(food);
   }
 

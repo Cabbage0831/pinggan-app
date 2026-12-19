@@ -89,10 +89,23 @@ class _FoodPickerState extends ConsumerState<FoodPicker> {
 
   /// The list, with the chip it was loaded for: while the next one loads,
   /// the old list stays up and must keep drawing as what it is.
-  late Future<(FoodShow, List<Object>)> _results = _load(prices: true);
+  late Future<(FoodShow, List<Object>)> _results = _listed(_load());
+
+  /// [load], whose error the list shows. Marked as handled now, because a
+  /// load that fails before the list draws it (or is replaced first) would
+  /// otherwise count as an uncaught error.
+  Future<(FoodShow, List<Object>)> _listed(
+    Future<(FoodShow, List<Object>)> load,
+  ) {
+    load.then<void>((_) {}, onError: (Object _) {});
+    return load;
+  }
 
   /// Prices and values for the rows. Loaded when the picker opens and
   /// after each callback (a price may have been set), not on every key.
+  /// Every list load waits for the newest one, so a chip tapped or a key
+  /// typed before prices arrive still lists (and ranks) with them.
+  late Future<void> _prices = _loadPrices();
   PriceBook _book = PriceBook.empty(clock.now());
   FoodValues _values = FoodValues.empty;
 
@@ -119,13 +132,18 @@ class _FoodPickerState extends ConsumerState<FoodPicker> {
     super.dispose();
   }
 
+  Future<void> _loadPrices() async {
+    final book = await _db.loadPriceBook();
+    final values = await _db.foodValues(book);
+    _book = book;
+    _values = values;
+  }
+
   Future<(FoodShow, List<Object>)> _load({bool prices = false}) async {
     final show = _show;
     final q = widget.search.text;
-    if (prices) {
-      _book = await _db.loadPriceBook();
-      _values = await _db.foodValues(_book);
-    }
+    if (prices) _prices = _loadPrices();
+    await _prices;
     return (show, await _items(show, q));
   }
 
@@ -150,7 +168,7 @@ class _FoodPickerState extends ConsumerState<FoodPicker> {
   void _reload({bool prices = false}) {
     if (!mounted) return;
     setState(() {
-      _results = _load(prices: prices);
+      _results = _listed(_load(prices: prices));
     });
   }
 
@@ -210,6 +228,9 @@ class _FoodPickerState extends ConsumerState<FoodPicker> {
           child: FutureBuilder(
             future: _results,
             builder: (context, snap) {
+              if (snap.hasError) {
+                return _LoadFailed(onRetry: () => _reload(prices: true));
+              }
               final data = snap.data;
               if (data == null) {
                 return const Center(child: CircularProgressIndicator());
@@ -285,6 +306,27 @@ class _FoodPickerState extends ConsumerState<FoodPicker> {
       ],
     );
   }
+}
+
+/// The list couldn't be read, e.g. the prices failed to load.
+class _LoadFailed extends StatelessWidget {
+  const _LoadFailed({required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        Text(
+          'Couldn\'t load your foods.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        TextButton(onPressed: onRetry, child: const Text('Try Again')),
+      ],
+    ),
+  );
 }
 
 /// Above the food rows: what their numbers are for.

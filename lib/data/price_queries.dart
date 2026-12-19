@@ -125,7 +125,7 @@ extension PriceQueries on AppDatabase {
       cookedYieldFactor: food.cookedYieldFactor,
     );
     return MealEntriesCompanion(
-      costRm: Value(quote == null ? null : _sen(quote.costFor(raw))),
+      costRm: Value(quote == null ? null : roundSen(quote.costFor(raw))),
       priceLevel: Value(quote?.level),
       priceDate: Value(quote?.date),
       costMethod: const Value(CostMethod.ingredients),
@@ -183,9 +183,13 @@ extension PriceQueries on AppDatabase {
 
   /// Sets what was paid for a meal eaten out and splits it across the
   /// meal's items by calories (FR-COST-13, 14). Items logged later join
-  /// the split.
+  /// the split. The meal must have items: log a food or snap the meal
+  /// first.
   Future<void> setMealPrice(String day, MealSlot slot, double priceRm) =>
       transaction(() async {
+        if ((await _slotEntries(day, slot)).isEmpty) {
+          throw StateError('No items in $day ${slot.name} to share a price');
+        }
         final existing = await paymentFor(day, slot);
         if (existing == null) {
           await into(mealPayments).insert(
@@ -247,6 +251,7 @@ extension PriceQueries on AppDatabase {
     for (final (i, e) in entries.indexed) {
       await (update(mealEntries)..where((x) => x.id.equals(e.id))).write(
         MealEntriesCompanion(
+          updatedAt: Value(clock.now()),
           costRm: Value(shares[i]),
           priceLevel: const Value(PriceLevel.mealPrice),
           priceDate: Value(payment.date),
@@ -254,6 +259,17 @@ extension PriceQueries on AppDatabase {
           mealPaymentId: Value(payment.id),
         ),
       );
+    }
+  }
+
+  /// Call after items leave a meal. A meal with no items left loses its
+  /// price paid.
+  Future<void> refreshAfterItemsLeft(String day, MealSlot slot) async {
+    final entries = await _slotEntries(day, slot);
+    if (entries.isEmpty) {
+      await removeMealPrice(day, slot);
+    } else {
+      await refreshSlotCosts(day, slot);
     }
   }
 
@@ -270,4 +286,4 @@ extension PriceQueries on AppDatabase {
 }
 
 /// Rounds to whole sen.
-double _sen(double rm) => (rm * 100).roundToDouble() / 100;
+double roundSen(double rm) => (rm * 100).roundToDouble() / 100;

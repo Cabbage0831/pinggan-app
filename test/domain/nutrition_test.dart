@@ -156,6 +156,23 @@ void main() {
       expect(() => estimateDish(kcal: 300, proteinG: 90), throwsArgumentError);
       expect(() => estimateDish(kcal: 300, proteinG: -1), throwsArgumentError);
     });
+
+    test('rejects a plate with more of a nutrient than fits on it', () {
+      // Fat 0 leaves 1,800 kcal to carbs: 450 g, over 100 g per 100 g.
+      expect(
+        () => estimateDish(kcal: 2000, proteinG: 50, fatG: 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => estimateDish(kcal: 2500, proteinG: 500, carbG: 0, fatG: 0),
+        throwsArgumentError,
+      );
+      // At the limit is fine.
+      expect(
+        estimateDish(kcal: 1800, proteinG: 50, fatG: 0).plate.carbG,
+        maxDishMacroG,
+      );
+    });
   });
 
   test('dish portions are named, other amounts counted in plates', () {

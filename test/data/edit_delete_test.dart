@@ -81,6 +81,29 @@ void main() {
       expect(moved.mealPaymentId, isNull);
       expect(moved.costRm, isNull);
     });
+
+    test('moving every item out of a meal drops its price paid', () async {
+      for (final g in [200.0, 100.0]) {
+        await db.logFood(
+          food: rice,
+          day: '2026-11-27',
+          slot: MealSlot.dinner,
+          grams: g,
+        );
+      }
+      await db.setMealPrice('2026-11-27', MealSlot.dinner, 9);
+      final [big, small] = (await entries('2026-11-27'))
+        ..sort((a, b) => b.grams.compareTo(a.grams));
+
+      await db.moveEntries(
+        [big.id, small.id],
+        day: '2026-11-27',
+        slot: MealSlot.lunch,
+      );
+
+      expect(await db.paymentFor('2026-11-27', MealSlot.dinner), isNull);
+      expect(await db.paymentFor('2026-11-27', MealSlot.lunch), isNull);
+    });
   });
 
   group('weigh-ins', () {

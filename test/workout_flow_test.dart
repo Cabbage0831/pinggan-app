@@ -102,6 +102,16 @@ void main() {
     await settle();
     await tester.tap(find.byTooltip('One set more'));
     await settle();
+    // 0 kg on a barbell: a session wouldn't log it, so it can't be the plan.
+    final load = find.widgetWithText(TextField, 'Load');
+    await tester.enterText(load, '0');
+    await settle();
+    expect(
+      find.text('Enter a load above 0 kg, or leave it blank.'),
+      findsOneWidget,
+    );
+    await tester.enterText(load, '');
+    await settle();
     await tester.tap(find.text('Save · 5 × 6–8'));
     await settle();
     expect(find.text('5 × 6–8 · RPE 8 · rest 3:00'), findsOneWidget);

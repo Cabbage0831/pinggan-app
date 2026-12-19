@@ -43,6 +43,9 @@ enum ScanTier { flash, lite }
 /// Today's use, from [ScanQuota].
 typedef ScanUse = ({int flash, int lite});
 
+/// A scan booked against [tier] on [day] ('yyyy-mm-dd').
+typedef ScanBooking = ({ScanTier tier, String day});
+
 /// Counts this phone's scans per local day, in AppMeta.
 class ScanQuota {
   ScanQuota(this.db, {DateTime Function()? now}) : _now = now ?? DateTime.now;
@@ -73,31 +76,36 @@ class ScanQuota {
 
   /// Books one scan before it's sent: Flash while [wantFlash] and any are
   /// left, else Flash-Lite. Null when the day's scans are used up.
-  Future<ScanTier?> book({required bool wantFlash}) => db.transaction(() async {
-    final use = await today();
-    if (wantFlash && use.flash < flashScansPerDay) {
-      await _write((flash: use.flash + 1, lite: use.lite));
-      return ScanTier.flash;
-    }
-    if (use.lite < liteScansPerDay) {
-      await _write((flash: use.flash, lite: use.lite + 1));
-      return ScanTier.lite;
-    }
-    return null;
-  });
+  Future<ScanBooking?> book({required bool wantFlash}) =>
+      db.transaction(() async {
+        final use = await today();
+        if (wantFlash && use.flash < flashScansPerDay) {
+          await _write((flash: use.flash + 1, lite: use.lite));
+          return (tier: ScanTier.flash, day: _today);
+        }
+        if (use.lite < liteScansPerDay) {
+          await _write((flash: use.flash, lite: use.lite + 1));
+          return (tier: ScanTier.lite, day: _today);
+        }
+        return null;
+      });
 
-  /// Gives a booked scan back, when it never reached Gemini.
-  Future<void> refund(ScanTier tier) => db.transaction(() async {
+  /// Gives a booked scan back, when it never reached Gemini. A scan booked
+  /// before midnight was counted on a day that's over, so the new day's
+  /// count is left alone.
+  Future<void> refund(ScanBooking booking) => db.transaction(() async {
+    if (booking.day != _today) return;
     final use = await today();
-    await _write(switch (tier) {
+    await _write(switch (booking.tier) {
       ScanTier.flash => (flash: use.flash - 1, lite: use.lite),
       ScanTier.lite => (flash: use.flash, lite: use.lite - 1),
     });
   });
 
   /// A Flash booking that the Worker answered with Flash-Lite (Flash was
-  /// busy): it counts as Flash-Lite instead.
-  Future<void> movedToLite() => db.transaction(() async {
+  /// busy): it counts as Flash-Lite instead, on the day it was booked.
+  Future<void> movedToLite(ScanBooking booking) => db.transaction(() async {
+    if (booking.day != _today) return;
     final use = await today();
     await _write((flash: use.flash - 1, lite: use.lite + 1));
   });
@@ -132,8 +140,8 @@ class QuotaMealScanner implements MealScanner {
     List<String> myDishes = const [],
     bool liteOnly = false,
   }) async {
-    final tier = await quota.book(wantFlash: !liteOnly);
-    if (tier == null) {
+    final booking = await quota.book(wantFlash: !liteOnly);
+    if (booking == null) {
       throw const MealScanException(MealScanFailure.limitReached);
     }
     try {
@@ -141,14 +149,14 @@ class QuotaMealScanner implements MealScanner {
         jpeg,
         note: note,
         myDishes: myDishes,
-        liteOnly: tier == ScanTier.lite,
+        liteOnly: booking.tier == ScanTier.lite,
       );
-      if (tier == ScanTier.flash && scan.byLiteModel) {
-        await quota.movedToLite();
+      if (booking.tier == ScanTier.flash && scan.byLiteModel) {
+        await quota.movedToLite(booking);
       }
       return scan;
     } on MealScanException catch (e) {
-      if (_notCounted(e.kind)) await quota.refund(tier);
+      if (_notCounted(e.kind)) await quota.refund(booking);
       rethrow;
     }
   }
@@ -166,14 +174,14 @@ class QuotaLabelScanner implements LabelScanner {
 
   @override
   Future<LabelScan> scan(Uint8List jpeg) async {
-    final tier = await quota.book(wantFlash: false);
-    if (tier == null) {
+    final booking = await quota.book(wantFlash: false);
+    if (booking == null) {
       throw const LabelScanException(LabelScanFailure.limitReached);
     }
     try {
       return await inner.scan(jpeg);
     } on LabelScanException catch (e) {
-      if (_notCounted(e.kind)) await quota.refund(tier);
+      if (_notCounted(e.kind)) await quota.refund(booking);
       rethrow;
     }
   }

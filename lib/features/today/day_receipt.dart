@@ -19,6 +19,7 @@ class DayReceipt extends StatelessWidget {
     required this.week,
     required this.budgetRm,
     required this.isToday,
+    this.weekOf,
     this.onAddPrices,
   });
 
@@ -31,6 +32,10 @@ class DayReceipt extends StatelessWidget {
   /// Today, rather than an earlier day: "left" only makes sense while the
   /// day is still being eaten.
   final bool isToday;
+
+  /// The Monday ('YYYY-MM-DD') of the day's week when it isn't this week,
+  /// so the week's spend isn't called "This Week".
+  final String? weekOf;
 
   /// Opens a meal with unpriced foods; null when there's none.
   final VoidCallback? onAddPrices;
@@ -100,7 +105,10 @@ class DayReceipt extends StatelessWidget {
           _AddPrices(count: today.unpriced, onTap: onAddPrices),
         const DashedRule(),
         ReceiptLine(
-          'This Week',
+          switch (weekOf) {
+            final monday? => 'Week of ${shortDate(monday)}',
+            null => 'This Week',
+          },
           budget != null && budget > 0
               ? '${rm(week.rm)} of ${rm(budget)}'
               : rm(week.rm),

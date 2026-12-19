@@ -97,9 +97,10 @@ extension FoodQueries on AppDatabase {
         f.id: f,
     };
     final q = query.trim();
+    final matches = foodMatcher(q);
     return [
       for (final id in ids)
-        if (byId[id] case final f? when q.isEmpty || matchesFood(f, q)) f,
+        if (byId[id] case final f? when q.isEmpty || matches(f)) f,
     ].take(limit).toList();
   }
 
@@ -202,20 +203,22 @@ extension FoodQueries on AppDatabase {
     int limit = 50,
   }) async {
     final q = query.trim();
+    final matches = foodMatcher(q);
     final all = await (select(
       foods,
     )..where((f) => f.deleted.equals(false))).get();
     return values
         .bestFirst([
           for (final f in all)
-            if (q.isEmpty || matchesFood(f, q)) f,
+            if (q.isEmpty || matches(f)) f,
         ])
         .take(limit)
         .toList();
   }
 
   /// Changes an entry's amount (FR-LOG-8), recomputed from its food. An
-  /// item priced by hand keeps its price per gram.
+  /// item priced by hand keeps its price per raw gram, so switching between
+  /// raw and cooked weights doesn't change what the food cost.
   Future<void> updateEntryAmount(
     MealEntry entry, {
     required double grams,
@@ -229,7 +232,21 @@ extension FoodQueries on AppDatabase {
             entry.costRm != null &&
             entry.costMethod == CostMethod.ingredients
         ? MealEntriesCompanion(
-            costRm: Value(entry.costRm! * grams / entry.grams),
+            costRm: Value(
+              roundSen(
+                entry.costRm! *
+                    rawGrams(
+                      grams: grams,
+                      cooked: cooked,
+                      cookedYieldFactor: food.cookedYieldFactor,
+                    ) /
+                    rawGrams(
+                      grams: entry.grams,
+                      cooked: entry.isCooked,
+                      cookedYieldFactor: food.cookedYieldFactor,
+                    ),
+              ),
+            ),
           )
         : costColumns(
             await loadPriceBook(),
@@ -307,7 +324,7 @@ extension FoodQueries on AppDatabase {
       for (final e in moving) (e.date, e.slot),
       (day, slot),
     }) {
-      await refreshSlotCosts(d, s);
+      await refreshAfterItemsLeft(d, s);
     }
   });
 
@@ -342,7 +359,7 @@ extension FoodQueries on AppDatabase {
       ),
     );
     for (final (day, slot) in {for (final e in gone) (e.date, e.slot)}) {
-      await refreshSlotCosts(day, slot);
+      await refreshAfterItemsLeft(day, slot);
     }
     // A deleted scan no longer counts in its dish's average (Snap Meal).
     for (final id in {
@@ -541,12 +558,10 @@ extension FoodQueries on AppDatabase {
   });
 }
 
-/// Whether [food] matches every word of the search [q], as
-/// [FoodQueries.searchFoods] does.
-bool matchesFood(Food food, String q) {
-  final r = rankFoods([food], q, text: searchableFood);
-  return r.matches.isNotEmpty && !r.closest;
-}
+/// Whether a food matches every word of the search [q], as
+/// [FoodQueries.searchFoods] does. Build it once per search.
+bool Function(Food) foodMatcher(String q) =>
+    fullMatcher(q, text: searchableFood);
 
 /// The text of [food] that search looks at.
 SearchableFood searchableFood(Food food) => SearchableFood(
@@ -554,3 +569,9 @@ SearchableFood searchableFood(Food food) => SearchableFood(
   brand: food.brand,
   searchNames: food.searchNames,
 );
+
+/// Longest food name, brand and serving name the foods and food_servings
+/// tables accept, for forms to check before saving.
+const maxFoodNameLength = 120;
+const maxBrandLength = 60;
+const maxServingNameLength = 60;

@@ -79,6 +79,30 @@ void main() {
     expect(exact.closest, isFalse);
   });
 
+  test('one matcher per search agrees with ranking each food alone', () {
+    for (final q in [
+      'ayam',
+      'chicken zzzz',
+      'fillet chicken',
+      'noodle',
+      'teh',
+      'ikan bilis',
+      '85%',
+      'zzzz',
+      '',
+    ]) {
+      final matches = fullMatcher<SearchableFood>(q, text: (f) => f);
+      for (final f in foods) {
+        final alone = rankFoods([f], q, text: (x) => x);
+        expect(
+          matches(f),
+          alone.matches.isNotEmpty && !alone.closest,
+          reason: '"$q" on ${f.name}',
+        );
+      }
+    }
+  });
+
   test('% is a plain character', () {
     expect(search('85%'), ['Minced beef (85% lean)']);
     expect(search('%'), ['Minced beef (85% lean)']);

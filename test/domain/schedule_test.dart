@@ -122,6 +122,55 @@ void main() {
     });
   });
 
+  group('the next training day, for a rest day', () {
+    test('later this week: the day planned for it', () {
+      final next = nextTrainingDay(ppl(), today: d(17), finished: []);
+      expect((next!.day.name, next.date), ('Pull', d(18)));
+    });
+
+    test('on Sunday, rolling: next week carries the queue on', () {
+      // Push and Pull done, Legs missed on Friday: it rolls to Monday,
+      // which this week's plan (Push) would have got wrong.
+      final next = nextTrainingDay(
+        ppl(roll: true),
+        today: d(22),
+        finished: [
+          (date: '2026-11-16', dayId: 'push'),
+          (date: '2026-11-18', dayId: 'pull'),
+        ],
+      );
+      expect((next!.day.name, next.date), ('Legs', d(23)));
+    });
+
+    test(
+      'on Sunday, rolling with no start date: the queue still carries on',
+      () {
+        final next = nextTrainingDay(
+          ppl(roll: true, start: null),
+          today: d(22),
+          finished: [
+            (date: '2026-11-16', dayId: 'push'),
+            (date: '2026-11-18', dayId: 'pull'),
+          ],
+        );
+        expect((next!.day.name, next.date), ('Legs', d(23)));
+      },
+    );
+
+    test('on Sunday, not rolling: next Monday\'s own day', () {
+      final next = nextTrainingDay(ppl(), today: d(22), finished: []);
+      expect((next!.day.name, next.date), ('Push', d(23)));
+    });
+
+    test('no training days on the calendar: none', () {
+      final split = SplitDraft(
+        name: 'None',
+        days: [DayDraft(name: 'Push')],
+      );
+      expect(nextTrainingDay(split, today: d(17), finished: []), isNull);
+    });
+  });
+
   group('blocks (FR-SPLIT-7)', () {
     SplitDraft block({int? deload = 6}) => ppl()
       ..weeks = 6

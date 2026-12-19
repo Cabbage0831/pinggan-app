@@ -189,11 +189,7 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
     });
     final backup = json;
     if (backup == null || !mounted) return;
-    final restored = await SettingsScreen.confirmAndRestore(
-      context,
-      ref,
-      backup,
-    );
+    final restored = await SettingsScreen.confirmAndRestore(context, backup);
     if (!restored) return;
     // Meals with photos get them back from Drive (best effort: the meals
     // are restored either way).

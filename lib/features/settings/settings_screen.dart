@@ -380,14 +380,13 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
     if (json == null || !context.mounted) return;
-    await confirmAndRestore(context, ref, json);
+    await confirmAndRestore(context, json);
   }
 
   /// Asks first, then replaces everything on the phone with [json] (a
   /// backup from a file or from Google Drive). True if it was restored.
   static Future<bool> confirmAndRestore(
     BuildContext context,
-    WidgetRef ref,
     String json,
   ) async {
     final when = _exportedAt(json);
@@ -400,8 +399,10 @@ class SettingsScreen extends ConsumerWidget {
       action: 'Restore',
     );
     if (!ok || !context.mounted) return false;
+    // Used after the restore, when this page may have closed.
+    final providers = ProviderScope.containerOf(context, listen: false);
     try {
-      await ref.read(databaseProvider).restoreBackup(json);
+      await providers.read(databaseProvider).restoreBackup(json);
     } on BackupException catch (e) {
       if (context.mounted) _say(context, e.message);
       return false;
@@ -412,8 +413,9 @@ class SettingsScreen extends ConsumerWidget {
       return false;
     }
     // Loads the bundled foods and exercises again over the restored data.
-    ref.invalidate(startupProvider);
-    ref.invalidate(priceBookProvider);
+    providers
+      ..invalidate(startupProvider)
+      ..invalidate(priceBookProvider);
     if (context.mounted) _say(context, 'Backup restored.');
     return true;
   }

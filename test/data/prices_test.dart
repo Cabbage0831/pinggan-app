@@ -431,6 +431,32 @@ void main() {
       final override = (await db.priceOverrideFor(tuna))!;
       expect(override.priceRm / override.unitGrams * 100, closeTo(3, 1e-9));
     });
+
+    test(
+      'a price set by hand follows raw grams, not the weight typed',
+      () async {
+        const chicken = 'usda:171077'; // cooked yield 0.725
+        await db.logFood(
+          food: await food(chicken),
+          day: day,
+          slot: MealSlot.lunch,
+          grams: 200,
+        );
+        var e = (await db.watchEntriesForDay(day).first).single;
+        await db.setEntryPrice(e, priceRm: 3);
+        e = (await db.watchEntriesForDay(day).first).single;
+
+        // 200 g cooked is 275.9 g raw: more chicken, so more money, in sen.
+        await db.updateEntryAmount(e, grams: 200, cooked: true);
+        e = (await db.watchEntriesForDay(day).first).single;
+        expect(e.costRm, 4.14);
+
+        // And back to raw gives the price the user set.
+        await db.updateEntryAmount(e, grams: 200, cooked: false);
+        e = (await db.watchEntriesForDay(day).first).single;
+        expect(e.costRm, 3);
+      },
+    );
   });
 
   group('ate out (FR-COST-13, 14)', () {
@@ -499,13 +525,35 @@ void main() {
       },
     );
 
-    test('a price paid before logging counts in the day\'s spend', () async {
-      await db.setMealPrice(day, MealSlot.dinner, 9);
+    test('deleting every item drops the price paid', () async {
+      await sync();
+      final rice = (await db.searchFoods('rice')).first;
+      final chicken = await food('usda:171077');
+      await db.logFood(food: rice, day: day, slot: MealSlot.lunch, grams: 250);
+      await db.logFood(
+        food: chicken,
+        day: day,
+        slot: MealSlot.lunch,
+        grams: 150,
+      );
+      await db.setMealPrice(day, MealSlot.lunch, 12);
+
+      final ids = (await lunch()).map((e) => e.id);
+
+      await db.deleteEntries(ids);
       final payments = await db.watchPaymentsBetween(day, day).first;
-      final spend = spendOf(await db.watchEntriesForDay(day).first, payments);
-      expect(spend.rm, 9);
-      expect(spend.per10gProtein, isNull);
-      expect(spend.proteinPerRm, isNull);
+      expect(spendOf(await db.watchEntriesForDay(day).first, payments).rm, 0);
+      expect(await db.paymentFor(day, MealSlot.lunch), isNull);
+    });
+
+    test('a meal with nothing logged can\'t take a price paid', () async {
+      // It would have nowhere to show on Today: log a food or snap the
+      // meal first.
+      await expectLater(
+        db.setMealPrice(day, MealSlot.dinner, 9),
+        throwsStateError,
+      );
+      expect(await db.paymentFor(day, MealSlot.dinner), isNull);
     });
   });
 
