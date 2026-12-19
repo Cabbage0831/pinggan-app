@@ -183,9 +183,13 @@ extension PriceQueries on AppDatabase {
 
   /// Sets what was paid for a meal eaten out and splits it across the
   /// meal's items by calories (FR-COST-13, 14). Items logged later join
-  /// the split.
+  /// the split. The meal must have items: log a food or snap the meal
+  /// first.
   Future<void> setMealPrice(String day, MealSlot slot, double priceRm) =>
       transaction(() async {
+        if ((await _slotEntries(day, slot)).isEmpty) {
+          throw StateError('No items in $day ${slot.name} to share a price');
+        }
         final existing = await paymentFor(day, slot);
         if (existing == null) {
           await into(mealPayments).insert(
@@ -259,8 +263,7 @@ extension PriceQueries on AppDatabase {
   }
 
   /// Call after items leave a meal. A meal with no items left loses its
-  /// price paid. A price set before any item is logged is kept, because
-  /// nothing calls this then.
+  /// price paid.
   Future<void> refreshAfterItemsLeft(String day, MealSlot slot) async {
     final entries = await _slotEntries(day, slot);
     if (entries.isEmpty) {

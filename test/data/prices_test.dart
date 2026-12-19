@@ -520,13 +520,14 @@ void main() {
       expect(await db.paymentFor(day, MealSlot.lunch), isNull);
     });
 
-    test('a price paid before logging counts in the day\'s spend', () async {
-      await db.setMealPrice(day, MealSlot.dinner, 9);
-      final payments = await db.watchPaymentsBetween(day, day).first;
-      final spend = spendOf(await db.watchEntriesForDay(day).first, payments);
-      expect(spend.rm, 9);
-      expect(spend.per10gProtein, isNull);
-      expect(spend.proteinPerRm, isNull);
+    test('a meal with nothing logged can\'t take a price paid', () async {
+      // It would have nowhere to show on Today: log a food or snap the
+      // meal first.
+      await expectLater(
+        db.setMealPrice(day, MealSlot.dinner, 9),
+        throwsStateError,
+      );
+      expect(await db.paymentFor(day, MealSlot.dinner), isNull);
     });
   });
 

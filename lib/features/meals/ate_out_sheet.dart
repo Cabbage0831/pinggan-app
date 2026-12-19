@@ -235,7 +235,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         icon: const Icon(Icons.add),
         label: const Text('New Dish: Quick Estimate'),
       ),
-      _wholeMealLink(),
+      ?_wholeMealLink(),
     ];
   }
 
@@ -249,10 +249,19 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         )
       : null;
 
-  Widget _wholeMealLink() => TextButton(
-    onPressed: () => Navigator.of(context).pop(_WholeMeal()),
-    child: const Text('Logged it already? One price for the whole meal'),
-  );
+  /// Only once the meal has items: a price paid is split across them, so a
+  /// price with nothing logged has nowhere to show.
+  Widget? _wholeMealLink() {
+    final logged =
+        (ref.watch(entriesForDayProvider(widget.day)).value ??
+                const <MealEntry>[])
+            .any((e) => e.slot == widget.slot);
+    if (!logged) return null;
+    return TextButton(
+      onPressed: () => Navigator.of(context).pop(_WholeMeal()),
+      child: const Text('Logged it already? One price for the whole meal'),
+    );
+  }
 
   List<Widget> _picked(TextTheme text, Food dish) {
     final grams = _share * dishPlateGrams;
@@ -384,7 +393,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
           child: const Text('Back to My Dishes'),
         )
       else
-        _wholeMealLink(),
+        ?_wholeMealLink(),
     ];
   }
 }

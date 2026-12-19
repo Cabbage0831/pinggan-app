@@ -180,47 +180,36 @@ void main() {
     },
   );
 
-  test(
-    'only priced meals count as eaten out',
-    () async {
-      final today = DateTime(2026, 12, 19);
-      for (final (i, day) in [
-        '2026-12-16',
-        '2026-12-17',
-        '2026-12-18',
-      ].indexed) {
-        await db.logScannedMeal(
-          day: day,
-          slot: MealSlot.lunch,
-          name: 'Dish $i',
-          plate: Macros(kcal: 600 + i * 100, proteinG: 30, carbG: 70, fatG: 20),
-        );
-      }
+  test('only priced meals count as eaten out', () async {
+    final today = DateTime(2026, 12, 19);
+    for (final (i, day) in ['2026-12-16', '2026-12-17', '2026-12-18'].indexed) {
+      await db.logScannedMeal(
+        day: day,
+        slot: MealSlot.lunch,
+        name: 'Dish $i',
+        plate: Macros(kcal: 600 + i * 100, proteinG: 30, carbG: 70, fatG: 20),
+      );
+    }
 
-      for (final (i, day) in [
-        '2026-12-10',
-        '2026-12-11',
-        '2026-12-12',
-      ].indexed) {
-        final dish = await db.addDish(
-          name: 'Dish $i',
-          plate: Macros(kcal: 600 + i * 100, proteinG: 30, carbG: 70, fatG: 20),
-        );
-        await db.logDishEatenOut(
-          dish: dish,
-          day: day,
-          slot: MealSlot.lunch,
-          grams: dishPlateGrams,
-          priceRm: 9 + i.toDouble(),
-        );
-      }
+    for (final (i, day) in ['2026-12-10', '2026-12-11', '2026-12-12'].indexed) {
+      final dish = await db.addDish(
+        name: 'Dish $i',
+        plate: Macros(kcal: 600 + i * 100, proteinG: 30, carbG: 70, fatG: 20),
+      );
+      await db.logDishEatenOut(
+        dish: dish,
+        day: day,
+        slot: MealSlot.lunch,
+        grams: dishPlateGrams,
+        priceRm: 9 + i.toDouble(),
+      );
+    }
 
-      final avg = await db.eatingOutAverage(today: today);
-      expect(avg.kcal, 700);
-      expect(avg.proteinG, 30);
-      expect(avg.priceRm, 10);
-    },
-  );
+    final avg = await db.eatingOutAverage(today: today);
+    expect(avg.kcal, 700);
+    expect(avg.proteinG, 30);
+    expect(avg.priceRm, 10);
+  });
 
   test('leave-out foods are a setting kept in backups', () async {
     await db.setPlanLeaveOut({'usda:171287'});
