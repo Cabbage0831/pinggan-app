@@ -421,6 +421,21 @@ double _conceptScore(List<String> alts, List<_Field> fields) {
 
 /// Ranks [items] against [query], best first. [own] marks the user's own
 /// foods, which always come before bundled ones. Ties are by name.
+/// Whether an item matches every word of [query], as a full (not closest)
+/// match of [rankFoods] would. The query is expanded once, so a long list
+/// can be filtered without expanding it per item.
+bool Function(T) fullMatcher<T>(
+  String query, {
+  required SearchableFood Function(T) text,
+}) {
+  final concepts = expandQuery(query);
+  return (item) {
+    if (concepts.isEmpty) return false;
+    final fields = _fields(text(item));
+    return concepts.every((c) => _conceptScore(c, fields) > 0);
+  };
+}
+
 FoodSearchResult<T> rankFoods<T>(
   Iterable<T> items,
   String query, {

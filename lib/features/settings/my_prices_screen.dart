@@ -61,10 +61,14 @@ class MyPricesScreen extends ConsumerWidget {
                             'Remove your price for ${f.name.split(',').first}',
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
+                          final providers = ProviderScope.containerOf(
+                            context,
+                            listen: false,
+                          );
                           await ref
                               .read(databaseProvider)
                               .removePersonalPrice(o.foodId);
-                          ref.invalidate(priceBookProvider);
+                          providers.invalidate(priceBookProvider);
                         },
                       ),
                     ),

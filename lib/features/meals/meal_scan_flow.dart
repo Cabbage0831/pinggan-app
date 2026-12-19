@@ -334,16 +334,18 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
       _problem = null;
     });
 
+    // Used after awaits, when this screen may have closed.
+    final providers = ProviderScope.containerOf(context, listen: false);
     // The photo is kept on the phone with the meal (M9). If it can't be
     // written, the meal is still saved, without it.
     String? photo = '${newId()}.jpg';
     try {
-      await ref.read(mealPhotoStoreProvider).save(photo, widget.photo);
+      await providers.read(mealPhotoStoreProvider).save(photo, widget.photo);
     } on Object catch (_) {
       photo = null;
     }
     try {
-      await ref
+      await providers
           .read(databaseProvider)
           .logScannedMeal(
             day: widget.day,
@@ -356,7 +358,9 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
             keepDish: _keepDish,
           );
     } on Object catch (_) {
-      if (photo != null) await ref.read(mealPhotoStoreProvider).delete(photo);
+      if (photo != null) {
+        await providers.read(mealPhotoStoreProvider).delete(photo);
+      }
       if (mounted) {
         setState(() {
           _saving = false;
@@ -365,7 +369,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
       }
       return;
     }
-    ref.invalidate(priceBookProvider);
+    providers.invalidate(priceBookProvider);
     if (mounted) {
       Navigator.of(context).pop('$name to ${slotName(_slot).toLowerCase()}');
     }

@@ -11,6 +11,7 @@ import '../../data/queries.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
+import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
@@ -68,9 +69,10 @@ class TodayScreen extends ConsumerWidget {
     final day = isoDay(now);
     final entries =
         ref.watch(entriesForDayProvider(day)).value ?? const <MealEntry>[];
+    final monday = mondayOf(now);
     final week = (
-      isoDay(now.subtract(Duration(days: now.weekday - 1))), // Monday
-      isoDay(now.add(Duration(days: DateTime.sunday - now.weekday))),
+      isoDay(monday),
+      isoDay(DateTime(monday.year, monday.month, monday.day + 6)), // Sunday
     );
     final weekEntries =
         ref.watch(entriesBetweenProvider(week)).value ?? const <MealEntry>[];
@@ -189,6 +191,7 @@ class TodayScreen extends ConsumerWidget {
           week: spendOf(weekEntries, weekPayments),
           budgetRm: profile?.weeklyBudgetRm,
           isToday: offset == 0,
+          weekOf: monday == mondayOf(today) ? null : isoDay(monday),
           onAddPrices: switch (firstUnpricedSlot(
             slots,
             entries,
