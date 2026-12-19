@@ -15,6 +15,7 @@ import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../common/empty_state.dart';
 import '../common/widgets.dart';
 import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
@@ -66,8 +67,28 @@ String _weekRange(DateTime monday) {
   return '${f.format(monday)} – ${f.format(sunday)}';
 }
 
-/// Progress (FR-DASH-2, 3): body weight over 4 weeks, calories this week,
-/// food spend and the cheapest protein, and a lift's estimated 1RM.
+/// "This Week", "Last Week", "3 Weeks Ago": the week the weekly cards show.
+String _weekTitle(int offset) => switch (offset) {
+  0 => 'This Week',
+  -1 => 'Last Week',
+  _ => '${-offset} Weeks Ago',
+};
+
+/// "12 Dec · 76.6 kg": the tooltip on a weigh-in.
+String weighInTip(WeightPoint p) =>
+    '${shortDate(p.date)} · ${kgLabel(p.kg)} kg';
+
+/// "Fri · 1,950 kcal": the tooltip on a day's bar.
+String intakeTip(DayIntake d, Nutrient n) {
+  final day = DateFormat('EEE').format(DateTime.parse(d.date));
+  final v = n.of(d);
+  return '$day · ${n == Nutrient.kcal ? kcal(v) : grams(v)}';
+}
+
+/// Progress (FR-DASH-2, 3), in two parts. Over Time: body weight (4
+/// weeks), protein per ringgit (4 weeks) and a lift's estimated 1RM (12
+/// weeks). Then the chosen week, with the switcher right above the cards
+/// it moves: calories, food spend and workouts.
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
@@ -118,42 +139,24 @@ class ProgressScreen extends ConsumerWidget {
 
     final history = oneRmHistory(sets);
     final lift = history.containsKey(picked) ? picked : mainLift(history);
+    final spent = spendOf(weekEntries, weekPayments).rm;
+    void showTab(int tab) => ref.read(homeTabProvider.notifier).show(tab);
 
     return TabPage(
       shown: ref.watch(homeTabProvider) == HomeShell.progressTab,
-      header: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // As on Workout: the plan is the title ("Cut"), shrunk
-                // if the week switcher leaves too little room, and the
-                // week of it goes under.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(_goalName(goal.type), style: text.headlineLarge),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Week ${goalWeek(goal.startDate, today)}',
-                  style: text.titleMedium,
-                ),
-              ],
-            ),
-          ),
-          _WeekSwitcher(
-            label: _weekRange(monday),
-            onBack: ref.read(_weekOffsetProvider.notifier).back,
-            onForward: thisWeek
-                ? null
-                : ref.read(_weekOffsetProvider.notifier).forward,
+          Text(_goalName(goal.type), style: text.headlineLarge),
+          const SizedBox(height: 2),
+          Text(
+            'Week ${goalWeek(goal.startDate, today)}',
+            style: text.titleMedium,
           ),
         ],
       ),
       children: [
+        const _SectionHeader(title: 'Over Time'),
         _WeightCard(
           points: [for (final w in weights) (date: w.date, kg: w.weightKg)],
           from: window.$1,
@@ -162,6 +165,29 @@ class ProgressScreen extends ConsumerWidget {
           onLog: () => _logWeight(context, ref, today, latest?.weightKg),
         ),
         const SizedBox(height: 12),
+        _ProteinValueCard(
+          values: proteinPerRinggit(windowEntries, windowPayments),
+          onLogFood: () => showTab(HomeShell.logFoodTab),
+        ),
+        const SizedBox(height: 12),
+        _StrengthCard(
+          lift: lift,
+          history: history,
+          exercises: exercises,
+          onPick: ref.read(_pickedLiftProvider.notifier).pick,
+          onStart: () => showTab(HomeShell.workoutTab),
+        ),
+        const SizedBox(height: 24),
+        _SectionHeader(
+          title: _weekTitle(offset),
+          trailing: _WeekSwitcher(
+            label: _weekRange(monday),
+            onBack: ref.read(_weekOffsetProvider.notifier).back,
+            onForward: thisWeek
+                ? null
+                : ref.read(_weekOffsetProvider.notifier).forward,
+          ),
+        ),
         _IntakeCard(
           week: weekIntake(monday, weekEntries),
           today: today,
@@ -175,10 +201,9 @@ class ProgressScreen extends ConsumerWidget {
         const SizedBox(height: 12),
         _SpendCard(
           thisWeek: thisWeek,
-          spent: spendOf(weekEntries, weekPayments).rm,
-          pace: spendPace(spendOf(weekEntries, weekPayments).rm, monday, now),
+          spent: spent,
+          pace: spendPace(spent, monday, now),
           budgetRm: profile?.weeklyBudgetRm,
-          cheapest: cheapestProtein(windowEntries, windowPayments),
           onPlan: () => openMealPlans(context, ref),
         ),
         const SizedBox(height: 12),
@@ -191,22 +216,8 @@ class ProgressScreen extends ConsumerWidget {
                 l,
           ],
           library: exercises,
-        ),
-        const SizedBox(height: 12),
-        _StrengthCard(
-          lift: lift,
-          history: history,
-          exercises: exercises,
-          onPick: ref.read(_pickedLiftProvider.notifier).pick,
-        ),
-        const SizedBox(height: 4),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () =>
-                ref.read(homeTabProvider.notifier).show(HomeShell.workoutTab),
-            child: const Text('Weekly Sets per Muscle'),
-          ),
+          onStart: () => showTab(HomeShell.workoutTab),
+          onSets: () => showTab(HomeShell.workoutTab),
         ),
       ],
     );
@@ -241,14 +252,59 @@ TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
       fontWeight: FontWeight.w600,
     );
 
+/// Chart labels: small, muted, and with digits all one width.
 TextStyle _axisStyle(BuildContext context) => TextStyle(
   fontFamily: AppFonts.body,
   fontSize: 12,
   color: context.colors.textMuted,
+  fontFeatures: const [FontFeature.tabularFigures()],
 );
 
-/// Body weight, last 4 weeks (FR-DASH-2), with a way to weigh in
-/// (FR-ACC-8).
+/// Room for chart labels, grown with the phone's text size so large text
+/// isn't cut off.
+double _scaled(BuildContext context, double size) =>
+    MediaQuery.textScalerOf(context).scale(size);
+
+/// White text on the dark tooltip bubble of a chart.
+TextStyle _tipStyle(BuildContext context) =>
+    _axisStyle(context)
+        .copyWith(color: Colors.white, fontWeight: FontWeight.w600);
+
+/// A heading over a group of cards, with an optional control at the right
+/// (the week switcher). It wraps under large text instead of clipping.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.trailing});
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ConstrainedBox(
+          // One row with the switcher when it fits: as tall as its buttons.
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Semantics(
+              header: true,
+              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// Body weight, last 4 weeks (FR-DASH-2): each weigh-in as a dot, the
+/// fitted trend as a line and the goal's planned pace dashed, with a way
+/// to weigh in (FR-ACC-8).
 class _WeightCard extends StatelessWidget {
   const _WeightCard({
     required this.points,
@@ -266,37 +322,49 @@ class _WeightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final rate = kgPerWeek(points);
+    final trend = weightTrend(points);
+    final rate = trend == null ? null : trend.kgPerDay * 7;
     final pace = rate == null
         ? null
         : paceFor(goal.type, goal.rateKgPerWeek, rate);
+    final plan = points.length < 2
+        ? null
+        : planLine(points, goal.type, goal.rateKgPerWeek);
     final loggedToday = points.isNotEmpty && points.last.date == to;
+    final allWeighIns = TextButton(
+      onPressed: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const WeighInsScreen())),
+      child: const Text('All Weigh-Ins'),
+    );
     return SectionCard(
       gap: 10,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const CardTitle(
-                    Icons.monitor_weight_outlined,
-                    'Body Weight · Last 4 Weeks',
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    points.isEmpty ? '–' : '${kgLabel(points.last.kg)} kg',
-                    style: _bigFigure(text),
-                  ),
-                ],
-              ),
-            ),
-            if (pace != null) _PacePill(pace),
-          ],
+        CardTitle(
+          Icons.monitor_weight_outlined,
+          'Body Weight',
+          trailing: Text('4 Weeks', style: text.bodySmall),
         ),
-        if (points.isNotEmpty)
+        if (points.isEmpty) ...[
+          EmptyState(
+            icon: Icons.scale_outlined,
+            message: 'Weigh in to see your trend.',
+            action: 'Log Weight',
+            onAction: onLog,
+          ),
+          Align(alignment: Alignment.centerLeft, child: allWeighIns),
+        ] else ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${kgLabel(points.last.kg)} kg',
+                  style: _bigFigure(text),
+                ),
+              ),
+              if (pace != null) _PacePill(pace),
+            ],
+          ),
           Semantics(
             label: points.length == 1
                 ? 'One weigh-in: ${kgLabel(points.first.kg)} kg'
@@ -304,39 +372,42 @@ class _WeightCard extends StatelessWidget {
                       '${kgLabel(points.last.kg)} kg',
             excludeSemantics: true,
             child: SizedBox(
-              height: 128,
-              child: _WeightChart(points: points, from: from, to: to),
+              height: 136,
+              child: _WeightChart(
+                points: points,
+                from: from,
+                to: to,
+                trend: trend,
+                plan: plan,
+              ),
             ),
           ),
-        Text(switch (rate) {
-          null when points.isEmpty => 'No weigh-ins in the last 4 weeks.',
-          null => 'Weigh in over a week or more to see your trend.',
-          final r => paceSentence(goal.type, goal.rateKgPerWeek, r),
-        }, style: text.bodySmall),
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            OutlinedButton(
-              onPressed: onLog,
-              child: Text(
-                loggedToday ? 'Change Today\'s Weight' : 'Log Weight',
+          if (plan != null) _ChartKey(trend: trend != null),
+          Text(switch (rate) {
+            null => 'Weigh in over a week or more to see your trend.',
+            final r => paceSentence(goal.type, goal.rateKgPerWeek, r),
+          }, style: text.bodySmall),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton(
+                onPressed: onLog,
+                child: Text(
+                  loggedToday ? 'Change Today\'s Weight' : 'Log Weight',
+                ),
               ),
-            ),
-            // Every weigh-in, to fix or delete one.
-            TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const WeighInsScreen()),
-              ),
-              child: const Text('All Weigh-Ins'),
-            ),
-          ],
-        ),
+              // Every weigh-in, to fix or delete one.
+              allWeighIns,
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
+/// "On Track", with an icon so it doesn't rely on its colour.
 class _PacePill extends StatelessWidget {
   const _PacePill(this.pace);
   final Pace pace;
@@ -344,6 +415,14 @@ class _PacePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onTrack = pace == Pace.onTrack;
+    final fg = onTrack
+        ? Theme.of(context).colorScheme.primary
+        : context.colors.userPriceText;
+    final (icon, label) = switch (pace) {
+      Pace.onTrack => (Icons.check_circle_outline, 'On Track'),
+      Pace.tooSlow => (Icons.trending_flat, 'Slower Than Planned'),
+      Pace.tooFast => (Icons.bolt, 'Faster Than Planned'),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -352,18 +431,23 @@ class _PacePill extends StatelessWidget {
             : context.colors.userPriceBg,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        switch (pace) {
-          Pace.onTrack => 'On track',
-          Pace.tooSlow => 'Slower than planned',
-          Pace.tooFast => 'Faster than planned',
-        },
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          fontSize: 12,
-          color: onTrack
-              ? Theme.of(context).colorScheme.primary
-              : context.colors.userPriceText,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              icon,
+              size: MediaQuery.textScalerOf(context).scale(15),
+              color: fg,
+            ),
+          ),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(fontSize: 12, color: fg),
+          ),
+        ],
       ),
     );
   }
@@ -374,35 +458,92 @@ class _WeightChart extends StatelessWidget {
     required this.points,
     required this.from,
     required this.to,
+    required this.trend,
+    required this.plan,
   });
   final List<WeightPoint> points;
   final String from;
   final String to;
+  final WeightTrend? trend;
+  final WeightTrend? plan;
 
   @override
   Widget build(BuildContext context) {
-    final kgs = points.map((p) => p.kg);
-    final lo = (kgs.reduce((a, b) => a < b ? a : b) - 0.5).floorToDouble();
-    var hi = (kgs.reduce((a, b) => a > b ? a : b) + 0.5).ceilToDouble();
-    if (hi - lo < 2) hi = lo + 2;
-    final step = ((hi - lo) / 2).ceilToDouble();
-    hi = lo + step * 2;
-    final lastX = daysBetween(from, to).toDouble();
-    final spots = [
-      for (final p in points)
-        FlSpot(daysBetween(from, p.date).toDouble(), p.kg),
+    final primary = Theme.of(context).colorScheme.primary;
+    final first = points.first.date;
+    final last = points.last.date;
+    double x(String date) => daysBetween(from, date).toDouble();
+    List<FlSpot> line(WeightTrend t) => [
+      FlSpot(x(first), trendKgOn(t, first)),
+      FlSpot(x(last), trendKgOn(t, last)),
     ];
+    final trendSpots = trend == null ? null : line(trend!);
+    final planSpots = plan == null ? null : line(plan!);
+    final axis = weightAxis([
+      for (final p in points) p.kg,
+      for (final s in [...?trendSpots, ...?planSpots]) s.y,
+    ]);
+    final lastX = x(to);
+
+    // The weigh-ins as dots only: the line through them is the trend.
+    final dots = LineChartBarData(
+      spots: [for (final p in points) FlSpot(x(p.date), p.kg)],
+      barWidth: 0,
+      color: Colors.transparent,
+      dotData: FlDotData(
+        getDotPainter: (spot, _, bar, i) => i == bar.spots.length - 1
+            ? FlDotCirclePainter(radius: 4.5, color: primary, strokeWidth: 0)
+            : FlDotCirclePainter(
+                radius: 3,
+                color: context.colors.surface,
+                strokeColor: primary,
+                strokeWidth: 1.5,
+              ),
+      ),
+    );
     return LineChart(
       LineChartData(
         minX: 0,
         maxX: lastX,
-        minY: lo,
-        maxY: hi,
-        lineTouchData: const LineTouchData(enabled: false),
+        minY: axis.lo,
+        maxY: axis.hi,
+        clipData: const FlClipData.none(),
+        lineTouchData: LineTouchData(
+          touchSpotThreshold: 24,
+          getTouchedSpotIndicator: (bar, indexes) => [
+            for (final _ in indexes)
+              bar == dots
+                  ? TouchedSpotIndicatorData(
+                      FlLine(color: context.colors.divider, strokeWidth: 1),
+                      FlDotData(
+                        getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                          radius: 5,
+                          color: primary,
+                          strokeWidth: 0,
+                        ),
+                      ),
+                    )
+                  : null,
+          ],
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => context.colors.highlight,
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            getTooltipItems: (spots) => [
+              for (final s in spots)
+                s.bar == dots
+                    ? LineTooltipItem(
+                        weighInTip(points[s.spotIndex]),
+                        _tipStyle(context),
+                      )
+                    : null,
+            ],
+          ),
+        ),
         borderData: FlBorderData(show: false),
         gridData: FlGridData(
           drawVerticalLine: false,
-          horizontalInterval: step,
+          horizontalInterval: axis.step,
           getDrawingHorizontalLine: (_) =>
               FlLine(color: context.colors.divider, strokeWidth: 1),
         ),
@@ -412,8 +553,8 @@ class _WeightChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 28,
-              interval: step,
+              reservedSize: _scaled(context, 36),
+              interval: axis.step,
               getTitlesWidget: (v, meta) => SideTitleWidget(
                 meta: meta,
                 child: Text(kgLabel(v), style: _axisStyle(context)),
@@ -423,7 +564,7 @@ class _WeightChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 22,
+              reservedSize: _scaled(context, 22),
               interval: lastX,
               getTitlesWidget: (v, meta) => SideTitleWidget(
                 meta: meta,
@@ -437,26 +578,115 @@ class _WeightChart extends StatelessWidget {
           ),
         ),
         lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            color: Theme.of(context).colorScheme.primary,
-            barWidth: 2.5,
-            isStrokeCapRound: true,
-            isStrokeJoinRound: true,
-            dotData: FlDotData(
-              checkToShowDot: (spot, bar) => spot == bar.spots.last,
-              getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                radius: 4.5,
-                color: Theme.of(context).colorScheme.primary,
-                strokeWidth: 0,
-              ),
+          if (planSpots != null)
+            LineChartBarData(
+              spots: planSpots,
+              color: context.colors.textMuted,
+              barWidth: 1.5,
+              dashArray: const [5, 4],
+              dotData: const FlDotData(show: false),
             ),
-          ),
+          if (trendSpots != null)
+            LineChartBarData(
+              spots: trendSpots,
+              color: primary,
+              barWidth: 2.5,
+              isStrokeCapRound: true,
+              dotData: const FlDotData(show: false),
+            ),
+          dots,
         ],
       ),
     );
   }
 }
+
+/// What the weight chart's lines mean: "● Weigh-In  ― Trend  - - Plan".
+/// The chart's own label already reads the numbers out, so this is left
+/// out for screen readers.
+class _ChartKey extends StatelessWidget {
+  const _ChartKey({required this.trend});
+
+  /// False when there isn't a week of weigh-ins yet, so no trend line.
+  final bool trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final style = Theme.of(context).textTheme.bodySmall;
+    Widget item(CustomPainter sample, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        CustomPaint(size: const Size(18, 10), painter: sample),
+        Text(label, style: style),
+      ],
+    );
+    return ExcludeSemantics(
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          item(_KeySample.dot(primary, context.colors.surface), 'Weigh-In'),
+          if (trend) item(_KeySample.line(primary), 'Trend'),
+          item(_KeySample.dashed(context.colors.textMuted), 'Plan'),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small sample of a chart mark for [_ChartKey].
+class _KeySample extends CustomPainter {
+  _KeySample.dot(this.color, Color this.fill) : kind = _Mark.dot;
+  _KeySample.line(this.color) : kind = _Mark.line, fill = null;
+  _KeySample.dashed(this.color) : kind = _Mark.dashed, fill = null;
+
+  final Color color;
+  final Color? fill;
+  final _Mark kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mid = size.height / 2;
+    final paint = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round;
+    switch (kind) {
+      case _Mark.dot:
+        final c = Offset(size.width / 2, mid);
+        canvas.drawCircle(c, 3, Paint()..color = fill!);
+        canvas.drawCircle(
+          c,
+          3,
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+      case _Mark.line:
+        canvas.drawLine(
+          Offset(0, mid),
+          Offset(size.width, mid),
+          paint..strokeWidth = 2.5,
+        );
+      case _Mark.dashed:
+        paint.strokeWidth = 1.5;
+        for (var x = 0.0; x < size.width; x += 9) {
+          canvas.drawLine(
+            Offset(x, mid),
+            Offset((x + 5).clamp(0, size.width), mid),
+            paint,
+          );
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_KeySample old) =>
+      old.color != color || old.fill != fill || old.kind != kind;
+}
+
+enum _Mark { dot, line, dashed }
 
 /// "‹ 24–30 Nov ›": steps the weekly cards back and forth. [onForward] is
 /// null on the current week, as there's nothing after it.
@@ -478,14 +708,14 @@ class _WeekSwitcher extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'Previous week',
-          iconSize: 30,
+          iconSize: 28,
           icon: const Icon(Icons.chevron_left),
           onPressed: onBack,
         ),
         Text(label, style: text.titleMedium),
         IconButton(
           tooltip: 'Next week',
-          iconSize: 30,
+          iconSize: 28,
           icon: const Icon(Icons.chevron_right),
           onPressed: onForward,
         ),
@@ -557,10 +787,10 @@ class _IntakeCard extends StatelessWidget {
       children: [
         CardTitle(
           Icons.bar_chart,
-          thisWeek ? '${_name(n)} This Week' : _name(n),
+          _name(n),
           trailing: avg == null
               ? null
-              : Text('avg ${_amount(avg)}', style: text.bodySmall),
+              : Text('Avg ${_amount(avg)}', style: text.bodySmall),
         ),
         Wrap(
           spacing: 6,
@@ -570,7 +800,8 @@ class _IntakeCard extends StatelessWidget {
               ChoiceChip(
                 label: Text(_name(m)),
                 selected: m == n,
-                showCheckmark: false,
+                // A tick as well as the fill: not colour alone.
+                showCheckmark: true,
                 visualDensity: VisualDensity.compact,
                 onSelected: (_) => onPick(m),
               ),
@@ -600,7 +831,17 @@ class _IntakeCard extends StatelessWidget {
                 BarChartData(
                   maxY: top,
                   minY: 0,
-                  barTouchData: const BarTouchData(enabled: false),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => context.colors.highlight,
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipItem: (group, _, _, _) => BarTooltipItem(
+                        intakeTip(week[group.x], n),
+                        _tipStyle(context),
+                      ),
+                    ),
+                  ),
                   borderData: FlBorderData(
                     show: true,
                     border: Border(
@@ -626,8 +867,8 @@ class _IntakeCard extends StatelessWidget {
                             final word =
                                 cycling &&
                                     (n == Nutrient.kcal || n == Nutrient.carbs)
-                                ? 'avg target'
-                                : 'target';
+                                ? 'Avg Target'
+                                : 'Target';
                             return n == Nutrient.kcal
                                 ? '$word ${groupDigits(goal.kcalTarget)}'
                                 : '$word ${grams(n.targetOf(goal))}';
@@ -643,7 +884,7 @@ class _IntakeCard extends StatelessWidget {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 22,
+                        reservedSize: _scaled(context, 22),
                         getTitlesWidget: (v, meta) {
                           final i = v.toInt();
                           final isToday = week[i].date == today;
@@ -721,15 +962,15 @@ extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
 }
 
-/// Food spend this week against the budget, and the cheapest protein of
-/// the last 4 weeks (FR-DASH-2, FR-COST-10, 12).
+/// Food spend in the chosen week against the budget (FR-DASH-2,
+/// FR-COST-10). Over budget is orange with stripes and says by how much,
+/// like the calorie ring: a tracker, not a judge.
 class _SpendCard extends StatelessWidget {
   const _SpendCard({
     required this.thisWeek,
     required this.spent,
     required this.pace,
     required this.budgetRm,
-    required this.cheapest,
     required this.onPlan,
   });
   final VoidCallback onPlan;
@@ -737,92 +978,62 @@ class _SpendCard extends StatelessWidget {
   final double spent;
   final double pace;
   final double? budgetRm;
-  final List<ProteinCost> cheapest;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final budget = budgetRm != null && budgetRm! > 0 ? budgetRm : null;
+    final over = budget != null && spent > budget;
+    final heading = budget != null && thisWeek && !over && pace > budget;
+    final warning = context.colors.warning;
     return SectionCard(
       gap: 12,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const CardTitle(Icons.payments_outlined, 'Food Spend'),
+        // Side by side when there's room; under large text the budget
+        // lines go below the total instead of breaking it over two lines.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 16,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CardTitle(
-                    Icons.payments_outlined,
-                    thisWeek ? 'Food Spend This Week' : 'Food Spend',
+            Text(rm(spent), style: _bigFigure(text)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (budget != null)
+                  Text('Budget ${rm(budget)}', style: text.bodySmall),
+                if (over)
+                  Text(
+                    '${rm(spent - budget)} Over',
+                    style: text.bodySmall?.copyWith(
+                      color: warning,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else if (thisWeek && spent > 0)
+                  Text(
+                    'On pace for ${rm(pace)}',
+                    style: heading
+                        ? text.bodySmall?.copyWith(
+                            color: warning,
+                            fontWeight: FontWeight.w600,
+                          )
+                        : text.bodySmall,
                   ),
-                  const SizedBox(height: 2),
-                  Text(rm(spent), style: _bigFigure(text)),
-                ],
-              ),
-            ),
-            Text(
-              [
-                if (budget != null) 'Budget ${rm(budget)}',
-                if (thisWeek && spent > 0) 'on pace for ${rm(pace)}',
-              ].join('\n'),
-              textAlign: TextAlign.right,
-              style: text.bodySmall,
+              ],
             ),
           ],
         ),
         if (budget != null)
           FillBar(
             value: spent / budget,
-            color: spent >= budget
-                ? context.colors.danger
-                : thisWeek && pace > budget
-                ? context.colors.warning
-                : context.colors.text,
+            color: over || heading
+                ? warning
+                : Theme.of(context).colorScheme.primary,
+            striped: over,
           ),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: context.colors.background,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 6,
-            children: [
-              Text(
-                'Cheapest Protein You Logged · 4 Weeks',
-                style: text.labelMedium,
-              ),
-              if (cheapest.isEmpty)
-                Text(
-                  'Log foods with a price to compare what 10 g of protein '
-                  'costs.',
-                  style: text.bodySmall,
-                ),
-              for (final c in cheapest)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        c.eatenOut ? '${c.name}, eaten out' : c.name,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyMedium,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${rm(c.per10gRm)} per 10 g',
-                      style: text.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
         // The cheapest week that meets the targets (item 14).
         OutlinedButton.icon(
           onPressed: onPlan,
@@ -834,17 +1045,129 @@ class _SpendCard extends StatelessWidget {
   }
 }
 
-/// The selected week's finished workouts, each with its exercises and top
-/// sets, and a way into the full history.
+/// The foods and meals out that gave the most protein for each ringgit
+/// over the last 4 weeks (FR-COST-12): the same g per RM as Today and
+/// Log Food, higher is better.
+class _ProteinValueCard extends StatelessWidget {
+  const _ProteinValueCard({required this.values, required this.onLogFood});
+  final List<ProteinValue> values;
+  final VoidCallback onLogFood;
+
+  static const _places = ['1st', '2nd', '3rd'];
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SectionCard(
+      gap: 8,
+      children: [
+        CardTitle(
+          Icons.egg_alt_outlined,
+          'Protein per Ringgit',
+          trailing: Text('4 Weeks', style: text.bodySmall),
+        ),
+        if (values.isEmpty)
+          EmptyState(
+            icon: Icons.sell_outlined,
+            message:
+                'Log foods with a price to see which give you the most '
+                'protein for your money.',
+            action: 'Log Food',
+            onAction: onLogFood,
+          )
+        else ...[
+          Text(
+            'Grams of protein for each RM 1. Higher is better.',
+            style: text.bodySmall,
+          ),
+          for (final (i, v) in values.indexed)
+            Semantics(
+              label:
+                  '${i < _places.length ? _places[i] : '${i + 1}th'}, '
+                  '${v.name}${v.eatenOut ? ', eaten out' : ''}, '
+                  '${v.gPerRm.toStringAsFixed(1)} grams of protein per ringgit',
+              excludeSemantics: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    _Rank(i + 1),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            v.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium,
+                          ),
+                          if (v.eatenOut)
+                            Text('Eaten out', style: text.bodySmall),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '${v.gPerRm.toStringAsFixed(1)} g per RM',
+                      style: text.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A place on a list, "1", in a small circle in the tab's colour. Drawn
+/// with a number, not a medal emoji, so it looks the same on every phone.
+class _Rank extends StatelessWidget {
+  const _Rank(this.place);
+  final int place;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: place == 1 ? scheme.primary : scheme.primaryContainer,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        '$place',
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: place == 1 ? scheme.onPrimary : scheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// The chosen week's finished workouts, each with its exercises and top
+/// sets, and ways into the full history and the weekly sets per muscle.
 class _WorkoutsCard extends StatelessWidget {
   const _WorkoutsCard({
     required this.thisWeek,
     required this.logs,
     required this.library,
+    required this.onStart,
+    required this.onSets,
   });
   final bool thisWeek;
   final List<SessionLog> logs;
   final Map<String, Exercise> library;
+  final VoidCallback onStart;
+  final VoidCallback onSets;
 
   @override
   Widget build(BuildContext context) {
@@ -854,7 +1177,7 @@ class _WorkoutsCard extends StatelessWidget {
       children: [
         CardTitle(
           Icons.fitness_center,
-          thisWeek ? 'Workouts This Week' : 'Workouts',
+          'Workouts',
           trailing: logs.isEmpty
               ? null
               : Text(
@@ -864,64 +1187,91 @@ class _WorkoutsCard extends StatelessWidget {
         ),
         if (logs.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
-              thisWeek
-                  ? 'No workouts finished this week yet.'
-                  : 'No workouts that week.',
-              style: text.bodySmall,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: thisWeek
+                ? EmptyState(
+                    icon: Icons.directions_run,
+                    message: 'No workouts finished this week yet.',
+                    action: 'Start a Workout',
+                    onAction: onStart,
+                  )
+                : const EmptyState(
+                    icon: Icons.directions_run,
+                    message: 'No workouts that week.',
+                  ),
           ),
         for (final (i, l) in logs.indexed) ...[
           if (i > 0) const Divider(),
           SessionTile(log: l, library: library, maxExercises: 3),
         ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 44),
-            ),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const WorkoutHistoryScreen(),
+        Wrap(
+          spacing: 16,
+          children: [
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 48),
               ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const WorkoutHistoryScreen(),
+                ),
+              ),
+              child: const Text('All Workouts'),
             ),
-            child: const Text('All Workouts'),
-          ),
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 48),
+              ),
+              onPressed: onSets,
+              child: const Text('Sets per Muscle'),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-/// A lift's estimated 1RM over the last 12 weeks (FR-DASH-3).
+/// A lift's estimated 1RM over the last 12 weeks (FR-DASH-3). The lift is
+/// picked with a button showing its name, so a long name never squeezes
+/// the card's title.
 class _StrengthCard extends StatelessWidget {
   const _StrengthCard({
     required this.lift,
     required this.history,
     required this.exercises,
     required this.onPick,
+    required this.onStart,
   });
   final String? lift;
   final Map<String, List<OneRmPoint>> history;
   final Map<String, Exercise> exercises;
   final ValueChanged<String> onPick;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final primary = Theme.of(context).colorScheme.primary;
+    final title = CardTitle(
+      Icons.trending_up,
+      'Strength',
+      trailing: Text('12 Weeks', style: text.bodySmall),
+    );
     final id = lift;
     if (id == null) {
       return SectionCard(
-        gap: 4,
+        gap: 10,
         children: [
-          const CardTitle(Icons.trending_up, 'Strength · Est. 1RM'),
-          Text(
-            'Finish a workout session with weights to see your strength '
-            'trend.',
-            style: text.bodySmall,
+          title,
+          EmptyState(
+            icon: Icons.emoji_events_outlined,
+            message:
+                'Finish a workout with weights to see your strength trend.',
+            action: 'Start a Workout',
+            onAction: onStart,
           ),
         ],
       );
@@ -931,48 +1281,16 @@ class _StrengthCard extends StatelessWidget {
     final change = oneRmChange(points);
     final ids = history.keys.toList()
       ..sort((a, b) => name(a).compareTo(name(b)));
+    final liftName = Text(
+      name(id),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: text.titleSmall?.copyWith(color: ids.length > 1 ? primary : null),
+    );
     return SectionCard(
       gap: 4,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CardTitle(Icons.trending_up, '${name(id)} · Est. 1RM'),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${kgLabel((points.last.kg * 10).round() / 10)} kg',
-                    style: _bigFigure(text, size: 24),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    change ?? 'First logged ${shortDate(points.first.date)}',
-                    style: text.bodySmall?.copyWith(
-                      color: change != null && change.startsWith('Up')
-                          ? Theme.of(context).colorScheme.primary
-                          : context.colors.textMuted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (points.length >= 2)
-              Semantics(
-                label:
-                    'Estimated 1RM from ${kgLabel(points.first.kg.roundToDouble())} '
-                    'to ${kgLabel(points.last.kg.roundToDouble())} kg',
-                excludeSemantics: true,
-                child: SizedBox(
-                  width: 120,
-                  height: 40,
-                  child: _Sparkline(points),
-                ),
-              ),
-          ],
-        ),
+        title,
         if (ids.length > 1)
           Align(
             alignment: Alignment.centerLeft,
@@ -984,25 +1302,52 @@ class _StrengthCard extends StatelessWidget {
                   PopupMenuItem(value: i, child: Text(name(i))),
               ],
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Show Another Lift',
-                      style: text.labelLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_drop_down,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                    Flexible(child: liftName),
+                    Icon(Icons.arrow_drop_down, color: primary),
                   ],
                 ),
               ),
             ),
+          )
+        else
+          Padding(padding: const EdgeInsets.only(top: 8), child: liftName),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Text(
+              '${kgLabel((points.last.kg * 10).round() / 10)} kg',
+              style: _bigFigure(text, size: 24),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('Est. 1RM', style: text.bodySmall),
+            ),
+          ],
+        ),
+        Text(
+          change ?? 'First logged ${shortDate(points.first.date)}',
+          style: text.bodySmall?.copyWith(
+            color: change != null && change.startsWith('Up')
+                ? primary
+                : context.colors.textMuted,
+            fontWeight: FontWeight.w600,
           ),
+        ),
+        if (points.length >= 2) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            label:
+                'Estimated 1RM from ${kgLabel(points.first.kg.roundToDouble())} '
+                'to ${kgLabel(points.last.kg.roundToDouble())} kg',
+            excludeSemantics: true,
+            child: SizedBox(height: 56, child: _Sparkline(points)),
+          ),
+        ],
       ],
     );
   }
