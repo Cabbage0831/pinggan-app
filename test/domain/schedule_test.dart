@@ -142,6 +142,21 @@ void main() {
       expect((next!.day.name, next.date), ('Legs', d(23)));
     });
 
+    test(
+      'on Sunday, rolling with no start date: the queue still carries on',
+      () {
+        final next = nextTrainingDay(
+          ppl(roll: true, start: null),
+          today: d(22),
+          finished: [
+            (date: '2026-11-16', dayId: 'push'),
+            (date: '2026-11-18', dayId: 'pull'),
+          ],
+        );
+        expect((next!.day.name, next.date), ('Legs', d(23)));
+      },
+    );
+
     test('on Sunday, not rolling: next Monday\'s own day', () {
       final next = nextTrainingDay(ppl(), today: d(22), finished: []);
       expect((next!.day.name, next.date), ('Push', d(23)));

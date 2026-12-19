@@ -394,9 +394,11 @@ List<DayPlan?> weekSchedule(
   }
   if (queue.isEmpty) return week;
 
+  // No date to count from: the queue starts on today's week, also when
+  // planning the week after it.
   final anchor = switch (queueAnchor(split)) {
     final a? => DateTime.parse(a),
-    null => monday,
+    null => mondayOf(now),
   };
   final from = anchor.isAfter(monday) ? monday : anchor;
   final sunday = _plus(monday, 6);
