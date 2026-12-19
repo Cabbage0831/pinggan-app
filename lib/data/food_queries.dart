@@ -307,7 +307,7 @@ extension FoodQueries on AppDatabase {
       for (final e in moving) (e.date, e.slot),
       (day, slot),
     }) {
-      await refreshSlotCosts(d, s);
+      await refreshAfterItemsLeft(d, s);
     }
   });
 
@@ -342,7 +342,7 @@ extension FoodQueries on AppDatabase {
       ),
     );
     for (final (day, slot) in {for (final e in gone) (e.date, e.slot)}) {
-      await refreshSlotCosts(day, slot);
+      await refreshAfterItemsLeft(day, slot);
     }
     // A deleted scan no longer counts in its dish's average (Snap Meal).
     for (final id in {
