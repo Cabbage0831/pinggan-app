@@ -178,3 +178,15 @@ String? _text(Object? v) {
   final s = v.trim();
   return s.isEmpty || s.toLowerCase() == 'null' ? null : s;
 }
+
+/// Boxes the form needs that [fill] left empty, so the screen can mark
+/// them "Not Read" until they're typed in. Optional boxes (sugar, brand)
+/// aren't counted: many labels don't print them.
+Set<String> missingAfterScan(LabelFormFill fill) => {
+  'name',
+  'energy',
+  'protein',
+  'carb',
+  'fat',
+  if (fill.basis == LabelBasis.perServing) 'servingGrams',
+}.difference(fill.fields.keys.toSet());

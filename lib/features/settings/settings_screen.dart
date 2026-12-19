@@ -222,7 +222,9 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SwitchRow(
             title: 'Haptics',
-            subtitle: 'Buzz when a set is saved, on a PR and when rest ends.',
+            subtitle:
+                'Buzz when a set is saved, on a PR, when rest ends and when '
+                'a scan is done.',
             padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
             value: ref.watch(hapticsOnProvider).value ?? true,
             onChanged: db.saveHapticsOn,

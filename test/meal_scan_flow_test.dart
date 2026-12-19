@@ -9,6 +9,8 @@ import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/meal_scan_queries.dart';
 import 'package:pinggan_app/data/meal_scanner.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/data/scan_quota.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
@@ -19,6 +21,7 @@ import 'package:pinggan_app/theme/app_theme.dart';
 import 'support/fake_label_scan.dart';
 import 'support/fake_meal_scan.dart';
 import 'support/fake_prices.dart';
+import 'support/haptics.dart';
 
 /// The review screen's list.
 final _reviewList = find.descendant(
@@ -33,7 +36,11 @@ void main() {
   late MemoryMealPhotoStore photos;
   final today = isoDay(DateTime.now());
 
-  Future<void> open(WidgetTester tester, FakeMealScanner scanner) async {
+  Future<void> open(
+    WidgetTester tester,
+    FakeMealScanner scanner, {
+    Future<void> Function(AppDatabase db)? seed,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -44,6 +51,7 @@ void main() {
       ),
     );
     photos = MemoryMealPhotoStore();
+    if (seed != null) await tester.runAsync(() => seed(db));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -140,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(scanner.lastNote, 'extra sambal');
 
-    expect(find.text('Estimate · Somewhat sure'), findsOneWidget);
+    expect(find.text('Estimate · Rough Guess'), findsOneWidget);
     expect(find.text('785'), findsOneWidget);
     // Take the sambal off: 785 - 105.
     await tapIn(tester, find.byTooltip('Remove Sambal'));
@@ -166,7 +174,7 @@ void main() {
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     await tapIn(tester, find.text('Ate Out'));
     await tester.enterText(
-      find.widgetWithText(TextField, 'Price You Paid (optional)'),
+      find.widgetWithText(TextField, 'Price You Paid (Optional)'),
       '8.50',
     );
     await tester.tap(find.text('Save Meal'));
@@ -401,6 +409,96 @@ void main() {
     final e = (await tester.runAsync(() => db.watchEntriesForDay(today).first))!
         .single;
     expect(e.kcal, closeTo(72, 1));
+    await close(tester);
+  });
+
+  /// Today's scans so far, as the quota stores them.
+  Future<void> Function(AppDatabase) used({
+    required int flash,
+    required int lite,
+  }) =>
+      (db) => db.writeMeta(scanQuotaKey, '$today|$flash|$lite');
+
+  testWidgets('the start sheet says the photo is kept, and when few scans '
+      'are left', (tester) async {
+    await open(
+      tester,
+      FakeMealScanner(result: nasiLemakScan()),
+      seed: used(flash: flashScansPerDay, lite: liteScansPerDay - 3),
+    );
+    await tester.tap(find.text('Snap Meal'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kept on this phone'), findsOneWidget);
+    expect(find.text('3 scans left today.'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Note (Optional)'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('used up: Take Photo is off', (tester) async {
+    final scanner = FakeMealScanner(result: nasiLemakScan());
+    await open(
+      tester,
+      scanner,
+      seed: used(flash: flashScansPerDay, lite: liteScansPerDay),
+    );
+    await tester.tap(find.text('Snap Meal'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Today\'s scans are used up. They reset at midnight.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Looking at your meal…'), findsNothing);
+    expect(scanner.lastLiteOnly, isNull);
+    await close(tester);
+  });
+
+  testWidgets('how sure it is shows as words and an icon', (tester) async {
+    await open(
+      tester,
+      FakeMealScanner(result: nasiLemakScan(confidence: 'high')),
+    );
+    await snapToReview(tester);
+    expect(find.text('Estimate · Fairly Sure'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    expect(find.text('Lighter Model'), findsNothing);
+    await close(tester);
+
+    await open(
+      tester,
+      FakeMealScanner(
+        result: nasiLemakScan(
+          confidence: 'low',
+          model: 'gemini-3.5-flash-lite',
+        ),
+      ),
+    );
+    await snapToReview(tester);
+    expect(find.text('Estimate · Hard to Tell'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(find.text('Lighter Model'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Made with the lighter model')),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
+  testWidgets('an item with no weight is marked', (tester) async {
+    await open(tester, FakeMealScanner(result: nasiLemakScan(sambalGrams: 0)));
+    await snapToReview(tester);
+    final mark = find.text('No Weight');
+    await tester.dragUntilVisible(mark, _reviewList, const Offset(0, -150));
+    expect(mark, findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a finished scan buzzes once', (tester) async {
+    final calls = recordHaptics(tester);
+    await open(tester, FakeMealScanner(result: nasiLemakScan()));
+    await snapToReview(tester);
+    expect(calls, ['HapticFeedbackType.lightImpact']);
     await close(tester);
   });
 }

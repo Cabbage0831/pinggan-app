@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,12 +8,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/label_scanner.dart';
+import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/data/scan_quota.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/domain/label_scan.dart';
+import 'package:pinggan_app/features/common/skeleton.dart';
 import 'package:pinggan_app/features/common/widgets.dart';
 import 'package:pinggan_app/features/log_food/add_from_label_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
 import 'support/fake_label_scan.dart';
+import 'support/haptics.dart';
 
 final _oatBar = LabelScan.fromJson({
   'isNutritionLabel': true,
@@ -40,6 +47,7 @@ void main() {
     WidgetTester tester, {
     required FakeLabelScanner scanner,
     FakeLabelPhotoPicker? picker,
+    Future<void> Function(AppDatabase db)? seed,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -51,6 +59,7 @@ void main() {
       ),
     );
     saved = null;
+    if (seed != null) await tester.runAsync(() => seed(db));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -97,8 +106,6 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Old');
     await tester.pump();
 
-    await tester.tap(find.text('Scan'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('sent to Google Gemini'), findsOneWidget);
     await tester.tap(find.text('Choose From Gallery'));
     await tester.pumpAndSettle();
@@ -116,7 +123,7 @@ void main() {
     expect(find.text('Old'), findsNothing);
     // The per 100 g column was used.
     expect(find.byType(KitchenScaleIcon), findsOneWidget);
-    expect(find.text('From photo'), findsWidgets);
+    expect(find.text('From Photo'), findsWidgets);
 
     // The list builds lazily: the scan's note card pushes the lower boxes
     // off screen, so scroll to them.
@@ -129,16 +136,17 @@ void main() {
     // Changing a box takes its mark away.
     final protein = find.widgetWithText(TextFormField, 'Protein');
     await scrollTo(protein);
+    // Three boxes to a row: the mark is just its icon there.
     final proteinMark = find.descendant(
       of: protein,
-      matching: find.text('From photo'),
+      matching: find.byIcon(Icons.photo_camera_outlined),
     );
     expect(proteinMark, findsOneWidget);
     await tester.enterText(protein, '21');
     await tester.pump();
     expect(proteinMark, findsNothing);
 
-    final summary = find.text('Saved per 100 g');
+    final summary = find.text('Saved Per 100 g');
     await scrollTo(summary);
     expect(find.text('400 kcal'), findsOneWidget);
 
@@ -163,8 +171,6 @@ void main() {
 
   testWidgets('an empty form is filled in without asking', (tester) async {
     await open(tester, scanner: FakeLabelScanner(result: _oatBar));
-    await tester.tap(find.text('Scan'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Take Photo'));
     await tester.pumpAndSettle();
     expect(find.text('Replace What You Typed?'), findsNothing);
@@ -179,8 +185,6 @@ void main() {
         error: const LabelScanException(LabelScanFailure.offline),
       ),
     );
-    await tester.tap(find.text('Scan'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Take Photo'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No internet'), findsOneWidget);
@@ -195,11 +199,213 @@ void main() {
       scanner: scanner,
       picker: FakeLabelPhotoPicker(cancel: true),
     );
-    await tester.tap(find.text('Scan'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Take Photo'));
     await tester.pumpAndSettle();
     expect(scanner.scans, 0);
+    await close(tester);
+  });
+
+  /// Today's scans so far, as the quota stores them.
+  Future<void> Function(AppDatabase) used(int lite) =>
+      (db) => db.writeMeta(scanQuotaKey, '${isoDay(DateTime.now())}|0|$lite');
+
+  testWidgets('placeholders while it reads; Cancel drops the result', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    await open(
+      tester,
+      scanner: FakeLabelScanner(result: _oatBar, gate: gate),
+    );
+    await tester.tap(find.text('Take Photo'));
+    await tester.pump();
+
+    expect(find.text('Reading the label…'), findsOneWidget);
+    expect(find.byType(SkeletonCard), findsNWidgets(3));
+    expect(find.widgetWithText(TextFormField, 'Name'), findsNothing);
+    // No label shows a price, so that card stays usable.
+    final price = find.widgetWithText(TextFormField, 'Price Paid');
+    await tester.dragUntilVisible(
+      price,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(price, '4.50');
+    await tester.pump();
+    expect(find.text('4.50'), findsOneWidget);
+    final save = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Save to My Foods'),
+    );
+    expect(save.onPressed, isNull);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SkeletonCard), findsNothing);
+    expect(find.text('Oat Bar'), findsNothing);
+    expect(find.text('Filled In From the Photo'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('placeholders stand still with reduced motion', (tester) async {
+    final gate = Completer<void>();
+    await open(
+      tester,
+      scanner: FakeLabelScanner(result: _oatBar, gate: gate),
+    );
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.tap(find.text('Take Photo'));
+    await tester.pump();
+    expect(find.byType(SkeletonCard), findsNWidgets(3));
+    // The bars hold still: same opacity half a pulse apart.
+    double opacity() => tester
+        .widget<FadeTransition>(
+          find
+              .descendant(
+                of: find.byType(SkeletonCard).first,
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+    final before = opacity();
+    await tester.pump(const Duration(milliseconds: 375));
+    expect(opacity(), before);
+    expect(before, 1);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Oat Bar'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('needed boxes the scan missed are marked Not Read', (
+    tester,
+  ) async {
+    final noProtein = LabelScan.fromJson({
+      'isNutritionLabel': true,
+      'productName': 'Mystery Bar',
+      'per100': {
+        'energy': 400,
+        'energyUnit': 'kcal',
+        'carbohydrate': 50,
+        'fat': 13,
+      },
+    });
+    await open(tester, scanner: FakeLabelScanner(result: noProtein));
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+
+    final protein = find.widgetWithText(TextFormField, 'Protein');
+    await tester.dragUntilVisible(
+      protein,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    final mark = find.descendant(
+      of: protein,
+      matching: find.byIcon(Icons.help_outline),
+    );
+    expect(mark, findsOneWidget);
+    final carbs = find.widgetWithText(TextFormField, 'Carbs');
+    expect(
+      find.descendant(
+        of: carbs,
+        matching: find.byIcon(Icons.photo_camera_outlined),
+      ),
+      findsOneWidget,
+    );
+    // Wide boxes say it in words.
+    expect(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, 'Energy'),
+        matching: find.text('From Photo'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Not read from the photo. Type it in from the pack.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(protein, '9');
+    await tester.pump();
+    expect(mark, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('Scan Again asks before replacing what was filled in', (
+    tester,
+  ) async {
+    final scanner = FakeLabelScanner(result: _oatBar);
+    await open(tester, scanner: scanner);
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scan Again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace What You Typed?'), findsOneWidget);
+    await tester.tap(find.text('Replace'));
+    await tester.pumpAndSettle();
+    expect(scanner.scans, 2);
+    await close(tester);
+  });
+
+  testWidgets('scans left show only when few are left', (tester) async {
+    await open(tester, scanner: FakeLabelScanner(result: _oatBar));
+    expect(find.textContaining('left today'), findsNothing);
+    await close(tester);
+
+    await open(
+      tester,
+      scanner: FakeLabelScanner(result: _oatBar),
+      seed: used(liteScansPerDay - 3),
+    );
+    expect(find.text('3 scans left today.'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('used up: the buttons are off and say when they come back', (
+    tester,
+  ) async {
+    final scanner = FakeLabelScanner(result: _oatBar);
+    await open(tester, scanner: scanner, seed: used(liteScansPerDay));
+    expect(
+      find.text('Today\'s scans are used up. They reset at midnight.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(scanner.scans, 0);
+    // Typing it in still works.
+    expect(find.widgetWithText(TextFormField, 'Name'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('a finished scan buzzes once, unless haptics are off', (
+    tester,
+  ) async {
+    var calls = recordHaptics(tester);
+    await open(tester, scanner: FakeLabelScanner(result: _oatBar));
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(calls, ['HapticFeedbackType.lightImpact']);
+    await close(tester);
+
+    calls = recordHaptics(tester);
+    await open(
+      tester,
+      scanner: FakeLabelScanner(result: _oatBar),
+      seed: (db) => db.saveHapticsOn(false),
+    );
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
     await close(tester);
   });
 }

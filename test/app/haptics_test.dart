@@ -16,10 +16,12 @@ void main() {
     await on.play(Buzz.setSaved);
     await on.play(Buzz.personalRecord);
     await on.play(Buzz.restOver);
+    await on.play(Buzz.scanDone);
     expect(calls, [
       'HapticFeedbackType.lightImpact',
       'HapticFeedbackType.mediumImpact',
       null,
+      'HapticFeedbackType.lightImpact',
     ]);
   });
 

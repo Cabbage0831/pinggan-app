@@ -14,6 +14,10 @@ enum Buzz {
 
   /// Rest over, while the session screen is open.
   restOver,
+
+  /// A label or meal scan came back: you've usually looked away while it
+  /// worked.
+  scanDone,
 }
 
 /// Whether the phone buzzes on these moments (Settings, Workout). On until
@@ -35,6 +39,7 @@ class Haptics {
       Buzz.setSaved => HapticFeedback.lightImpact(),
       Buzz.personalRecord => HapticFeedback.mediumImpact(),
       Buzz.restOver => HapticFeedback.vibrate(),
+      Buzz.scanDone => HapticFeedback.lightImpact(),
     };
   }
 }
