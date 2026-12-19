@@ -55,10 +55,11 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
 /// Sets up a Push day for today (bench press 2 × 6–8, lateral raise
 /// 1 × 12–15) with yesterday's bench at 80 kg × 8 on both sets, opens the
 /// app and starts the session. With [deload], this week is the block's
-/// deload week.
+/// deload week; with [pushdown], a triceps pushdown 1 × 10–12 comes last.
 Future<(AppDatabase, FakeAlarm)> startPush(
   WidgetTester tester, {
   bool deload = false,
+  bool pushdown = false,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
@@ -124,6 +125,13 @@ Future<(AppDatabase, FakeAlarm)> startPush(
               repMin: 12,
               repMax: 15,
             ),
+            if (pushdown)
+              ExerciseTarget.forRange(
+                'ex:triceps_pushdown',
+                sets: 1,
+                repMin: 10,
+                repMax: 12,
+              ),
           ],
         ),
       ],
@@ -359,6 +367,99 @@ void main() {
     final open = await tester.runAsync(() => db.watchOpenSession().first);
     final sets = await tester.runAsync(() => db.watchSets(open!.id).first);
     expect(sets, isEmpty);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('a double tap on done logs the set once and moves on once', (
+    tester,
+  ) async {
+    final (db, _) = await startPush(tester, pushdown: true);
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+    for (final n in [1, 2]) {
+      await tester.enterText(find.byType(TextField).at(0), '80');
+      await tester.enterText(find.byType(TextField).at(1), '6');
+      final done = find.byTooltip('Set $n done');
+      await tester.tap(done);
+      if (n == 2) await tester.tap(done); // before the first save is back
+      if (n == 1) await waitFor(tester, find.byTooltip('Set 2 done'));
+      await settle(tester);
+    }
+    await waitFor(tester, find.text('Exercise 2 of 3'));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    // The lateral raise, not skipped for the pushdown.
+    expect(find.text('Exercise 2 of 3'), findsOneWidget);
+    expect(find.text('Lateral raise'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('an exercise taken off the day mid-session keeps last time', (
+    tester,
+  ) async {
+    final (db, _) = await startPush(tester);
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), '80');
+    await tester.enterText(find.byType(TextField).at(1), '6');
+    await tester.tap(find.byTooltip('Set 1 done'));
+    await waitFor(tester, find.byTooltip('Set 2 done'));
+    await settle(tester);
+
+    // Bench comes out of the day while the session is open.
+    await tester.runAsync(() async {
+      final split = (await db.watchActiveSplit().first)!.copy();
+      split.days.first.exercises.removeAt(0);
+      await db.saveSplit(split);
+    });
+    await waitFor(tester, find.text('Exercise 1 of 2'));
+    await settle(tester);
+    await tester.tap(find.text('Bench press').last);
+    await settle(tester);
+    // Its logged set still shows last time's 80 × 8 beside it.
+    await waitFor(tester, find.text('80 × 8'));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('reps take whole numbers; a blank load edits as 0 kg', (
+    tester,
+  ) async {
+    final (db, _) = await startPush(tester);
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(1), '6.5');
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+      '65',
+    );
+
+    await tester.enterText(find.byType(TextField).at(0), '80');
+    await tester.enterText(find.byType(TextField).at(1), '6');
+    await tester.tap(find.byTooltip('Set 1 done'));
+    await waitFor(tester, find.byTooltip('Set 2 done'));
+    await settle(tester);
+    // A barbell set edited to a blank load is 0 kg: not allowed, as when
+    // logging it.
+    await tester.tap(find.text('80').first);
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Load'), '');
+    await settle(tester);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save Set'))
+          .onPressed,
+      isNull,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);

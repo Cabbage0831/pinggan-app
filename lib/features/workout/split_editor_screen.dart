@@ -8,6 +8,7 @@ import '../../data/database.dart';
 import '../../data/queries.dart';
 import '../../data/workout_queries.dart';
 import '../../domain/splits.dart';
+import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import 'exercise_picker_screen.dart';
 
@@ -111,13 +112,17 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
     );
   }
 
-  Future<void> _editTarget(ExerciseTarget t, String name) async {
+  Future<void> _editTarget(ExerciseTarget t, Exercise? exercise) async {
     final result = await showModalBottomSheet<_TargetResult>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: context.colors.surface,
-      builder: (_) => _TargetSheet(target: t.copy(), name: name),
+      builder: (_) => _TargetSheet(
+        target: t.copy(),
+        name: exercise?.name ?? 'Exercise',
+        equipment: exercise?.equipment,
+      ),
     );
     switch (result) {
       case _Save(:final target):
@@ -431,10 +436,7 @@ class _SplitEditorScreenState extends ConsumerState<SplitEditorScreen> {
                             index: i,
                             target: t,
                             exercise: library[t.exerciseId],
-                            onTap: () => _editTarget(
-                              t,
-                              library[t.exerciseId]?.name ?? 'Exercise',
-                            ),
+                            onTap: () => _editTarget(t, library[t.exerciseId]),
                           ),
                       ],
                     ),
@@ -570,9 +572,16 @@ class _Remove extends _TargetResult {}
 
 /// Sets, rep range, load or RPE and rest for one exercise (FR-SPLIT-4).
 class _TargetSheet extends StatefulWidget {
-  const _TargetSheet({required this.target, required this.name});
+  const _TargetSheet({
+    required this.target,
+    required this.name,
+    required this.equipment,
+  });
   final ExerciseTarget target;
   final String name;
+
+  /// What the exercise uses, for whether 0 kg is a load.
+  final Equipment? equipment;
 
   @override
   State<_TargetSheet> createState() => _TargetSheetState();
@@ -607,8 +616,13 @@ class _TargetSheetState extends State<_TargetSheet> {
       return 'Enter the rep range.';
     }
     if (lo > hi) return 'The first number of reps can\'t be the bigger one.';
-    if (_load.text.isNotEmpty && double.tryParse(_load.text) == null) {
-      return 'Enter the load in kg, or leave it blank.';
+    if (_load.text.isNotEmpty) {
+      final kg = double.tryParse(_load.text);
+      if (kg == null) return 'Enter the load in kg, or leave it blank.';
+      // A session wouldn't log it: only bodyweight and band work go at 0.
+      if (!loadAllowed(kg, widget.equipment)) {
+        return 'Enter a load above 0 kg, or leave it blank.';
+      }
     }
     return null;
   }
