@@ -202,7 +202,9 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     final food = await Navigator.of(
       context,
     ).push<Food>(MaterialPageRoute(builder: (_) => const AddFromLabelScreen()));
-    if (food == null) return;
+    if (food == null || !mounted) return;
+    // The label may have come with a price: the list shows it.
+    ref.invalidate(priceBookProvider);
     await _pickFood(food);
   }
 

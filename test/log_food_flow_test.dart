@@ -1,4 +1,12 @@
-import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'dart:async';
+
+import 'package:drift/drift.dart'
+    show
+        ApplyInterceptorConnection,
+        DatabaseConnection,
+        QueryExecutor,
+        QueryInterceptor,
+        driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +17,7 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
+import 'package:pinggan_app/domain/pricing.dart';
 import 'package:pinggan_app/features/log_food/food_picker.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
 
@@ -165,15 +174,20 @@ void main() {
       expect(finder, findsWidgets);
     }
 
-    Future<void> open(WidgetTester tester) async {
+    Future<void> open(
+      WidgetTester tester, {
+      bool waitForList = true,
+      _HeldPrices? held,
+    }) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
+      final connection = DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      );
       db = AppDatabase(
-        DatabaseConnection(
-          NativeDatabase.memory(),
-          closeStreamsSynchronously: true,
-        ),
+        held == null ? connection : connection.interceptWith(held),
       );
       // Label foods with the user's own price for 1 kg, so their value is
       // known without price downloads.
@@ -197,11 +211,18 @@ void main() {
           grams: 150,
         );
       });
+      held?.start();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
             httpClientProvider.overrideWithValue(FakePriceServer().client),
+            // On a phone the price book is already loaded by Today, so it
+            // doesn't change while the picker opens.
+            if (held != null)
+              priceBookProvider.overrideWith(
+                (ref) async => PriceBook.empty(DateTime.now()),
+              ),
           ],
           child: MaterialApp(
             theme: buildAppTheme(accent: TabAccent.logFood),
@@ -209,7 +230,7 @@ void main() {
           ),
         ),
       );
-      await waitFor(tester, find.byType(FoodRow));
+      if (waitForList) await waitFor(tester, find.byType(FoodRow));
     }
 
     Future<void> close(WidgetTester tester) async {
@@ -263,6 +284,36 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('Best Value picked before prices load still lists by value', (
+      tester,
+    ) async {
+      final held = _HeldPrices();
+      await open(tester, waitForList: false, held: held);
+      // Picked while the picker is still reading prices.
+      final best = find.widgetWithText(ChoiceChip, 'Best Value');
+      await tester.ensureVisible(best);
+      await tester.pump();
+      await tester.tap(best);
+      await tester.pump();
+      held.release();
+      await waitFor(tester, find.textContaining(RegExp(r'300\.0\sg\sper\sRM')));
+      expect(find.text('Test tofu'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a list that fails to load says so and can try again', (
+      tester,
+    ) async {
+      final held = _HeldPrices(failing: true);
+      await open(tester, waitForList: false, held: held);
+      await waitFor(tester, find.text('Couldn\'t load your foods.'));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      held.heal();
+      await tester.tap(find.text('Try Again'));
+      await waitFor(tester, find.byType(FoodRow));
+      await close(tester);
+    });
+
     testWidgets('quick-add logs the last amount, with Undo', (tester) async {
       await open(tester);
       await tester.enterText(find.byType(TextField), 'test');
@@ -288,4 +339,37 @@ void main() {
       await close(tester);
     });
   });
+}
+
+/// Holds back reads of the user's prices until [release], so a test can act
+/// while the price book is still loading.
+class _HeldPrices extends QueryInterceptor {
+  /// With [failing], price reads throw instead, as a broken database
+  /// would, until [heal].
+  _HeldPrices({this.failing = false});
+
+  final bool failing;
+  Completer<void>? _gate;
+  bool _fail = false;
+
+  /// From now on, price reads wait (or throw).
+  void start() => failing ? _fail = true : _gate = Completer<void>();
+  void release() => _gate?.complete();
+  void heal() => _fail = false;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    if (_fail && statement.contains('price_overrides')) {
+      throw StateError('price read failed');
+    }
+    final gate = _gate;
+    if (gate != null && statement.contains('price_overrides')) {
+      await gate.future;
+    }
+    return executor.runSelect(statement, args);
+  }
 }
