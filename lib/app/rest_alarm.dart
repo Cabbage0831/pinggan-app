@@ -4,6 +4,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'serial_queue.dart';
+
 /// Tells the user their rest is over, even with the screen off or the app
 /// in the background (FR-WLOG-3).
 abstract interface class RestAlarm {
@@ -20,6 +22,11 @@ abstract interface class RestAlarm {
 class NotificationRestAlarm implements RestAlarm {
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<bool?>? _init;
+
+  /// [schedule] and [cancel] each make several platform calls, and
+  /// [RestTimer] doesn't wait for them. Run one at a time, in call order, so
+  /// a cancel can't land before an earlier schedule's alarm is set.
+  final _queue = SerialQueue();
 
   static const _id = 1001;
   static const _details = NotificationDetails(
@@ -52,30 +59,32 @@ class NotificationRestAlarm implements RestAlarm {
   }
 
   @override
-  Future<void> schedule(DateTime at, {required String body}) async {
-    await _ready();
-    await _plugin.cancel(id: _id);
-    try {
-      await _plugin.zonedSchedule(
-        id: _id,
-        title: 'Rest over',
-        body: body,
-        // UTC needs no time zone database; the moment is the same.
-        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
-        notificationDetails: _details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      );
-    } on Exception catch (e) {
-      // No exact-alarm permission: the timer still shows in the app.
-      debugPrint('Rest alarm not scheduled: $e');
-    }
-  }
+  Future<void> schedule(DateTime at, {required String body}) =>
+      _queue.run(() async {
+        await _ready();
+        // Also clears a "Rest over" still showing from the last rest.
+        await _plugin.cancel(id: _id);
+        try {
+          await _plugin.zonedSchedule(
+            id: _id,
+            title: 'Rest over',
+            body: body,
+            // UTC needs no time zone database; the moment is the same.
+            scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+            notificationDetails: _details,
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          );
+        } on Exception catch (e) {
+          // No exact-alarm permission: the timer still shows in the app.
+          debugPrint('Rest alarm not scheduled: $e');
+        }
+      });
 
   @override
-  Future<void> cancel() async {
+  Future<void> cancel() => _queue.run(() async {
     await _ready();
     await _plugin.cancel(id: _id);
-  }
+  });
 }
 
 final restAlarmProvider = Provider<RestAlarm>((ref) => NotificationRestAlarm());
