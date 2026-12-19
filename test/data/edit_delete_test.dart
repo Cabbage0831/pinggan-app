@@ -95,7 +95,11 @@ void main() {
       final [big, small] = (await entries('2026-11-27'))
         ..sort((a, b) => b.grams.compareTo(a.grams));
 
-      await db.moveEntries([big.id, small.id], day: '2026-11-27', slot: MealSlot.lunch);
+      await db.moveEntries(
+        [big.id, small.id],
+        day: '2026-11-27',
+        slot: MealSlot.lunch,
+      );
 
       expect(await db.paymentFor('2026-11-27', MealSlot.dinner), isNull);
       expect(await db.paymentFor('2026-11-27', MealSlot.lunch), isNull);
