@@ -125,7 +125,7 @@ extension PriceQueries on AppDatabase {
       cookedYieldFactor: food.cookedYieldFactor,
     );
     return MealEntriesCompanion(
-      costRm: Value(quote == null ? null : _sen(quote.costFor(raw))),
+      costRm: Value(quote == null ? null : roundSen(quote.costFor(raw))),
       priceLevel: Value(quote?.level),
       priceDate: Value(quote?.date),
       costMethod: const Value(CostMethod.ingredients),
@@ -286,4 +286,4 @@ extension PriceQueries on AppDatabase {
 }
 
 /// Rounds to whole sen.
-double _sen(double rm) => (rm * 100).roundToDouble() / 100;
+double roundSen(double rm) => (rm * 100).roundToDouble() / 100;
