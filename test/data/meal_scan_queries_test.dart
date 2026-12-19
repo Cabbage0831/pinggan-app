@@ -142,6 +142,22 @@ void main() {
     );
   });
 
+  test(
+    'refuses a plate with more carbs than fit on it, and logs nothing',
+    () async {
+      await expectLater(
+        db.logScannedMeal(
+          day: day,
+          slot: MealSlot.lunch,
+          name: 'Rice mountain',
+          plate: const Macros(kcal: 2000, proteinG: 0, carbG: 450, fatG: 20),
+        ),
+        throwsArgumentError,
+      );
+      expect(await db.watchEntriesForDay(day).first, isEmpty);
+    },
+  );
+
   group('photos', () {
     late MemoryMealPhotoStore store;
     final bytes = Uint8List.fromList([1, 2, 3]);

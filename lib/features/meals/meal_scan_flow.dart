@@ -320,6 +320,9 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
       _ when total.kcal <= 0 => 'Keep at least one item.',
       _ when total.kcal > maxDishKcal =>
         'That\'s over ${maxDishKcal.round()} kcal. Check the weights.',
+      _ when overfullPlate(total) =>
+        'That\'s over ${maxDishMacroG.round()} g of protein, carbs or fat. '
+            'Check the weights.',
       _ when _where == null => 'Pick Ate Out or Home-Cooked.',
       _ when _where == _Where.ateOut && priceText.isNotEmpty && price == null =>
         'The price isn\'t a number.',

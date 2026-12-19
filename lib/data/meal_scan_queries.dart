@@ -56,6 +56,7 @@ extension MealScanQueries on AppDatabase {
     if (plate.kcal <= 0 || plate.kcal > maxDishKcal) {
       throw ArgumentError.value(plate.kcal, 'kcal');
     }
+    if (overfullPlate(plate)) throw ArgumentError.value(plate, 'plate');
     final paid = await paymentFor(day, slot);
     var food =
         dish ?? await addDish(name: name.trim(), plate: plate, estimated: true);
