@@ -281,6 +281,44 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a dish added to the plate shows and changes as a portion', (
+    tester,
+  ) async {
+    await open(tester, FakeMealScanner(result: nasiLemakScan()));
+    // BUG-028: a dish's 400 g is a plate convention, not a weight.
+    await tester.runAsync(
+      () => db.addDish(
+        name: 'Aunty Roti Special',
+        plate: const Macros(kcal: 300, proteinG: 8, carbG: 40, fatG: 12),
+      ),
+    );
+    await snapToReview(tester);
+    expect(find.text('785'), findsOneWidget);
+
+    await addFood(
+      tester,
+      query: 'aunty roti',
+      food: 'Aunty Roti Special',
+      serving: 'Regular',
+      button: 'Add Regular',
+    );
+    expect(find.text('Aunty Roti Special · Regular'), findsOneWidget);
+    expect(find.textContaining('400 g'), findsNothing);
+    expect(find.text('1085'), findsOneWidget);
+
+    // Changing it offers portions again, not a weight in grams.
+    await tapIn(tester, find.text('Aunty Roti Special · Regular'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Weight'), findsNothing);
+    await tester.tap(find.text('Small'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Update Small'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aunty Roti Special · Small'), findsOneWidget);
+    expect(find.text('1010'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('a food Gemini missed is added from your foods and saved', (
     tester,
   ) async {
@@ -317,11 +355,12 @@ void main() {
       isEmpty,
     );
 
-    // An added food's weight can be changed like the others.
+    // An added food's amount is changed in the sheet it was added with.
     await tapIn(tester, find.text('Eggs · 50 g'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'Weight'), '100');
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('100 g'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Update 100 g'));
     await tester.pumpAndSettle();
     expect(find.text('Eggs · 100 g'), findsOneWidget);
     expect(find.text('928'), findsOneWidget);
