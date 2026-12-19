@@ -69,6 +69,96 @@ void main() {
     });
   });
 
+  group('weight trend', () {
+    final points = [
+      (date: '2026-10-20', kg: 82.0),
+      (date: '2026-10-27', kg: 81.5),
+      (date: '2026-11-03', kg: 81.0),
+      (date: '2026-11-10', kg: 80.5),
+    ];
+
+    test('is the same line kgPerWeek reads', () {
+      final t = weightTrend(points)!;
+      expect(t.from, '2026-10-20');
+      expect(t.startKg, closeTo(82, 1e-9));
+      expect(t.kgPerDay * 7, closeTo(kgPerWeek(points)!, 1e-12));
+      expect(trendKgOn(t, '2026-11-10'), closeTo(80.5, 1e-9));
+    });
+
+    test('a noisy morning moves the line, not the ends of it', () {
+      final noisy = [...points]..insert(2, (date: '2026-10-30', kg: 83.0));
+      final t = weightTrend(noisy)!;
+      // The joined-up line would jump 1.5 kg; the fit barely moves.
+      expect(trendKgOn(t, '2026-10-30'), closeTo(81.6, 0.3));
+    });
+
+    test('needs a week of weigh-ins', () {
+      expect(weightTrend(points.take(1).toList()), isNull);
+      expect(
+        weightTrend([
+          (date: '2026-11-01', kg: 80),
+          (date: '2026-11-05', kg: 79.5),
+        ]),
+        isNull,
+      );
+    });
+  });
+
+  group('plan line', () {
+    final points = [
+      (date: '2026-11-01', kg: 80.0),
+      (date: '2026-11-15', kg: 80.0),
+    ];
+
+    test('cut and recomp go down, bulk up, maintain flat', () {
+      expect(plannedKgPerWeek(GoalType.cut, 0.5), -0.5);
+      expect(plannedKgPerWeek(GoalType.recomp, 0.25), -0.25);
+      expect(plannedKgPerWeek(GoalType.bulk, 0.25), 0.25);
+      expect(plannedKgPerWeek(GoalType.maintain, 0.5), 0);
+      expect(plannedKgPerWeek(GoalType.cut, 0), 0);
+    });
+
+    test('starts where the trend starts, at the goal rate', () {
+      final plan = planLine(points, GoalType.cut, 0.5)!;
+      expect(plan.from, '2026-11-01');
+      expect(plan.startKg, closeTo(80, 1e-9));
+      expect(trendKgOn(plan, '2026-11-15'), closeTo(79, 1e-9));
+    });
+
+    test('without a trend it starts at the first weigh-in', () {
+      final plan = planLine(
+        [(date: '2026-11-01', kg: 81.2)],
+        GoalType.bulk,
+        0.25,
+      )!;
+      expect(plan.startKg, 81.2);
+      expect(plan.kgPerDay * 7, closeTo(0.25, 1e-12));
+      expect(planLine(const [], GoalType.cut, 0.5), isNull);
+    });
+  });
+
+  group('weight axis', () {
+    test('half-kilo steps for a small range', () {
+      expect(weightAxis([79.6, 80.8]), (lo: 79.5, hi: 81.0, step: 0.5));
+    });
+
+    test('one-kilo steps for about 2 kg, not the old 4 kg scale', () {
+      expect(weightAxis([76.3, 78.1]), (lo: 76.0, hi: 79.0, step: 1.0));
+    });
+
+    test('one value still gets a step of room', () {
+      expect(weightAxis([80.0]), (lo: 80.0, hi: 80.5, step: 0.5));
+    });
+
+    test('bigger steps for a bigger range, never more than four', () {
+      expect(weightAxis([74.2, 79.9]), (lo: 74.0, hi: 80.0, step: 2.0));
+      final wide = weightAxis([60, 95]);
+      expect((wide.hi - wide.lo) / wide.step, lessThanOrEqualTo(4));
+      expect(wide.lo, lessThanOrEqualTo(60));
+      expect(wide.hi, greaterThanOrEqualTo(95));
+    });
+  });
+
   group('pace', () {
     test('cut: within half to one and a half times the rate', () {
       expect(paceFor(GoalType.cut, 0.5, -0.47), Pace.onTrack);
@@ -146,22 +236,34 @@ void main() {
     );
   });
 
-  group('cheapest protein', () {
-    test('ranks foods and meals eaten out by RM per 10 g', () {
-      final list = cheapestProtein(
+  group('protein per ringgit', () {
+    test('ranks foods and meals eaten out by g protein per RM', () {
+      final list = proteinPerRinggit(
         [
-          entry('2026-11-16', 'Chicken breast, boneless', protein: 31, cost: 2),
+          entry(
+            '2026-11-16',
+            'Chicken breast, boneless',
+            kcal: 165,
+            protein: 31,
+            cost: 2,
+          ),
           entry(
             '2026-11-17',
             'Chicken breast, bone-in',
+            kcal: 165,
             protein: 31,
             cost: 1.84,
           ),
-          entry('2026-11-16', 'Eggs', protein: 26, cost: 1.85),
-          entry('2026-11-16', 'Rice, white', protein: 4, cost: 0.3),
-          entry('2026-11-16', 'No price', protein: 50),
-          entry('2026-11-18', 'Chicken rice', protein: 28, paymentId: 'p1'),
-          entry('2026-11-18', 'Ice lemon tea', paymentId: 'p1'),
+          entry('2026-11-16', 'Eggs', kcal: 286, protein: 26, cost: 1.85),
+          entry('2026-11-16', 'No price', kcal: 200, protein: 50),
+          entry(
+            '2026-11-18',
+            'Chicken rice',
+            kcal: 400,
+            protein: 28,
+            paymentId: 'p1',
+          ),
+          entry('2026-11-18', 'Ice lemon tea', kcal: 90, paymentId: 'p1'),
         ],
         [payment('p1', '2026-11-18', 9)],
       );
@@ -170,9 +272,30 @@ void main() {
         'Eggs',
         'Chicken rice + Ice lemon tea',
       ]);
-      expect(list[0].per10gRm, closeTo(3.84 / 62 * 10, 1e-9));
+      expect(list[0].gPerRm, closeTo(62 / 3.84, 1e-9));
+      expect(list[0].eatenOut, isFalse);
       expect(list[2].eatenOut, isTrue);
-      expect(list[2].per10gRm, closeTo(9 / 28 * 10, 1e-9));
+      expect(list[2].gPerRm, closeTo(28 / 9, 1e-9));
+    });
+
+    test('leaves out cheap carbs: under 20% of kcal from protein', () {
+      final list = proteinPerRinggit([
+        // 13 g protein for RM 0.60 is 21.7 g per RM, better than chicken,
+        // but only 7% of the calories: not a protein source.
+        entry('2026-11-16', 'Rice, white', kcal: 780, protein: 13, cost: 0.6),
+        entry('2026-11-16', 'Chicken breast', kcal: 165, protein: 31, cost: 2),
+        // Too little protein over the window to rank.
+        entry('2026-11-16', 'Tofu', kcal: 70, protein: 8, cost: 0.5),
+      ], const []);
+      expect(list.map((c) => c.name), ['Chicken breast']);
+    });
+
+    test('keeps the best three', () {
+      final list = proteinPerRinggit([
+        for (var i = 1; i <= 5; i++)
+          entry('2026-11-16', 'Food $i', kcal: 100, protein: 20, cost: i * 1.0),
+      ], const []);
+      expect(list.map((c) => c.name), ['Food 1', 'Food 2', 'Food 3']);
     });
   });
 
