@@ -34,7 +34,9 @@ over the existing dev app without losing its data.
 Option 1. On every push to `master` (and on demand), the workflow builds
 `flutter build apk --release --flavor dev --target-platform android-arm64`
 with Flutter pinned to 3.50.1 (tarball checked against its published SHA-256)
-and replaces the `dev-latest` pre-release. Only GitHub's own actions are
+and updates the `dev-latest` pre-release in place: it replaces the APK,
+the notes and the tag, and never deletes the release, so a run cancelled
+by a newer push can't leave the download link without a release (BUG-030). Only GitHub's own actions are
 used; the release is made with the `gh` CLI that the runner already has.
 
 - **Signing.** Android installs an update only if it's signed with the same
