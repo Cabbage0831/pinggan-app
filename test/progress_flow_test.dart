@@ -321,6 +321,33 @@ void main() {
     await tester.tap(find.byTooltip('Previous week'));
     await settle();
     expect(find.text('Last Week'), findsOneWidget);
+
+    // BUG-032: "N Weeks Ago" with a range across months used to push the
+    // arrows onto a second line, moving the cards below. The arrows and the
+    // card under them stay put for every week. The view is made wide enough that "Last Week" and its dates fit on one row with the
+    // arrows in the test font, but "N Weeks Ago" with a range across months
+    // doesn't: the case that used to wrap. (The test font is wider than the
+    // app's, so a real phone width wouldn't show the difference.)
+    tester.view.physicalSize = const Size(1320, 2400);
+    await settle();
+    Offset arrows() => tester.getTopLeft(find.byTooltip('Previous week'));
+    Offset card() =>
+        tester.getTopLeft(find.widgetWithText(CardTitle, 'Calories'));
+    final (arrowsAt, cardAt) = (arrows(), card());
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip('Previous week'));
+      await settle();
+      expect(arrows(), arrowsAt);
+      expect(card(), cardAt);
+    }
+    expect(find.text('6 Weeks Ago'), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip('Next week'));
+      await settle();
+    }
+    expect(find.text('Last Week'), findsOneWidget);
+    tester.view.physicalSize = const Size(1080, 2400);
+    await settle();
     expect(find.widgetWithText(CardTitle, 'Calories'), findsOneWidget);
     expect(find.widgetWithText(CardTitle, 'Food Spend'), findsOneWidget);
     expect(find.text('RM 2.79'), findsNothing);
