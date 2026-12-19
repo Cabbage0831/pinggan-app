@@ -207,6 +207,50 @@ void main() {
     expect(back.weeks, 6);
   });
 
+  test('a new block started midweek doesn\'t mark the days before as '
+      'missed', () async {
+    final id = await withClock(
+      Clock.fixed(DateTime(2026, 11, 16, 9)),
+      () => db.saveSplit(
+        template('ppl_3')
+          ..weeks = 4
+          ..startDate = '2026-11-16'
+          ..rollMissedDays = true,
+      ),
+    );
+    // Started again on Wednesday 30 Dec: the block counts from Monday,
+    // the rolling calendar from Wednesday.
+    final wednesday = DateTime(2026, 12, 30, 18);
+    await withClock(
+      Clock.fixed(wednesday),
+      () => db.startNewBlock(id, '2026-12-28'),
+    );
+    final back = await db.loadSplit(id);
+    expect(back.startDate, '2026-12-28');
+    expect(back.queueStart, '2026-12-30');
+    final week = weekSchedule(back, today: wednesday, finished: []);
+    expect(week.where((p) => p?.missed ?? false), isEmpty);
+  });
+
+  test(
+    'a new rolling split saved midweek starts its calendar that day',
+    () async {
+      final wednesday = DateTime(2026, 12, 16, 10);
+      final id = await withClock(
+        Clock.fixed(wednesday),
+        () => db.saveSplit(
+          template('ppl_3')
+            ..startDate = '2026-12-14'
+            ..rollMissedDays = true,
+        ),
+      );
+      final back = await db.loadSplit(id);
+      expect(back.queueStart, '2026-12-16');
+      final week = weekSchedule(back, today: wednesday, finished: []);
+      expect(week.where((p) => p?.missed ?? false), isEmpty);
+    },
+  );
+
   test(
     'moving a training day restarts the rolling calendar from today',
     () async {
@@ -215,15 +259,18 @@ void main() {
         ..deloadWeek = 4
         ..startDate = '2026-11-23'
         ..rollMissedDays = true;
-      final id = await db.saveSplit(draft);
-      expect((await db.loadSplit(id)).queueStart, isNull);
+      final id = await withClock(
+        Clock.fixed(DateTime(2026, 11, 23, 9)),
+        () => db.saveSplit(draft),
+      );
+      expect((await db.loadSplit(id)).queueStart, '2026-11-23');
       final monday = Clock.fixed(DateTime(2026, 12, 14, 12));
 
       // A change that keeps every weekday leaves the calendar alone.
       var edit = await db.loadSplit(id);
       edit.days.first.exercises.first.sets = 2;
       await withClock(monday, () => db.saveSplit(edit));
-      expect((await db.loadSplit(id)).queueStart, isNull);
+      expect((await db.loadSplit(id)).queueStart, '2026-11-23');
 
       // Legs to Monday, Chest to Wednesday.
       edit = await db.loadSplit(id);

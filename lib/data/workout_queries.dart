@@ -178,12 +178,16 @@ extension WorkoutQueries on AppDatabase {
     final now = clock.now();
     // New weekdays, or rolling just turned on: the rolling calendar
     // follows the weekdays as set from today, not from the block's start.
+    // A new rolling split starts its queue today too, so the days of this
+    // week before it aren't counted as missed.
     if (draft.id case final id?) {
       final before = await loadSplit(id);
       if (trainingWeekdaysChanged(before, draft) ||
           (draft.rollMissedDays && !before.rollMissedDays)) {
         draft.queueStart = isoDay(now);
       }
+    } else if (draft.rollMissedDays) {
+      draft.queueStart = isoDay(now);
     }
 
     final splitId =
@@ -279,12 +283,14 @@ extension WorkoutQueries on AppDatabase {
     return splitId;
   });
 
-  /// Starts the block again from [monday] (FR-SPLIT-7). The rolling
-  /// calendar counts from there too.
+  /// Starts the block again from [monday] (FR-SPLIT-7): its weeks count
+  /// from there. The rolling calendar starts again from today, so days of
+  /// this week before today aren't counted as missed.
   Future<void> startNewBlock(String splitId, String monday) =>
       (update(splits)..where((s) => s.id.equals(splitId))).write(
         SplitsCompanion(
           startDate: Value(monday),
+          queueStart: Value(isoDay(clock.now())),
           updatedAt: Value(clock.now()),
         ),
       );

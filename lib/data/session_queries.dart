@@ -104,15 +104,18 @@ extension SessionQueries on AppDatabase {
 
   /// A session's sets, in the order they were done.
   Stream<List<SetLog>> watchSets(String sessionId) =>
-      (select(setLogs)
-            ..where(
-              (s) => s.sessionId.equals(sessionId) & s.deleted.equals(false),
-            )
-            ..orderBy([
-              (s) => OrderingTerm.asc(s.exerciseId),
-              (s) => OrderingTerm.asc(s.setNo),
-            ]))
-          .watch();
+      _setsOf(sessionId).watch();
+
+  /// A session's sets now, as [watchSets] lists them.
+  Future<List<SetLog>> setsOf(String sessionId) => _setsOf(sessionId).get();
+
+  SimpleSelectStatement<$SetLogsTable, SetLog> _setsOf(String sessionId) =>
+      select(setLogs)
+        ..where((s) => s.sessionId.equals(sessionId) & s.deleted.equals(false))
+        ..orderBy([
+          (s) => OrderingTerm.asc(s.exerciseId),
+          (s) => OrderingTerm.asc(s.setNo),
+        ]);
 
   /// Saves one set (FR-WLOG-1). Logging a set number again changes it.
   Future<void> logSet({

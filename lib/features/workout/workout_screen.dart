@@ -206,11 +206,10 @@ class _Plan extends ConsumerWidget {
             )
             .value ??
         const <WorkoutSession>[];
-    final plan = weekSchedule(
-      split,
-      today: now,
-      finished: [for (final s in finished) (date: s.date, dayId: s.splitDayId)],
-    );
+    final sessions = [
+      for (final s in finished) (date: s.date, dayId: s.splitDayId),
+    ];
+    final plan = weekSchedule(split, today: now, finished: sessions);
     final week = [for (final p in plan) p?.day];
     final todays = week[today - 1];
     final done = {
@@ -295,8 +294,7 @@ class _Plan extends ConsumerWidget {
           )
         else
           _RestCard(
-            week: week,
-            today: today,
+            next: nextTrainingDay(split, today: now, finished: sessions),
             trainingDays: split.trainingDays.toList(),
             onStart: (d) => startSession(context, ref, d),
           ),
@@ -548,13 +546,13 @@ class _TodayCard extends StatelessWidget {
 
 class _RestCard extends StatelessWidget {
   const _RestCard({
-    required this.week,
-    required this.today,
+    required this.next,
     required this.trainingDays,
     required this.onStart,
   });
-  final List<DayDraft?> week;
-  final int today;
+
+  /// The next training day, this week or next.
+  final ({DayDraft day, DateTime date})? next;
   final List<DayDraft> trainingDays;
   final void Function(DayDraft) onStart;
 
@@ -586,12 +584,7 @@ class _RestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    // The next training day this week or next, from tomorrow.
-    final next = [
-      for (var i = 1; i <= 7; i++)
-        if (week[(today - 1 + i) % 7] case final d? when !d.isRest)
-          (d, (today - 1 + i) % 7 + 1),
-    ].firstOrNull;
+    final next = this.next;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -608,7 +601,7 @@ class _RestCard extends StatelessWidget {
             next == null
                 ? 'No training days are on the calendar. Set weekdays in '
                       'Edit Split.'
-                : 'Next: ${next.$1.name} on ${weekdayName(next.$2)}.',
+                : 'Next: ${next.day.name} on ${weekdayName(next.date.weekday)}.',
             style: text.bodySmall,
           ),
           if (trainingDays.isNotEmpty) ...[

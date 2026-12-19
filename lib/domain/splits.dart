@@ -341,7 +341,8 @@ class DayPlan {
 /// A finished session, as the calendar needs it.
 typedef DoneSession = ({String date, String? dayId});
 
-/// The plan for each day of [today]'s week, Monday first (FR-SPLIT-6).
+/// The plan for each day of [today]'s week, or of [weekOf]'s week, Monday
+/// first (FR-SPLIT-6).
 ///
 /// Without rolling, each day sits on its weekday. With rolling, the
 /// training days form a queue in weekday order: each training slot takes
@@ -354,9 +355,10 @@ List<DayPlan?> weekSchedule(
   SplitDraft split, {
   required DateTime today,
   required List<DoneSession> finished,
+  DateTime? weekOf,
 }) {
   final now = _midnight(today);
-  final monday = mondayOf(now);
+  final monday = mondayOf(_midnight(weekOf ?? today));
   final byDate = <String, List<String?>>{};
   for (final s in finished) {
     (byDate[s.date] ??= []).add(s.dayId);
@@ -438,6 +440,34 @@ List<DayPlan?> weekSchedule(
     }
   }
   return week;
+}
+
+/// The first training day after [today], this week or next, and its date:
+/// what a rest day points to. With rolling, next week's days follow the
+/// queue on from this week's, not the plan for this week's Monday.
+({DayDraft day, DateTime date})? nextTrainingDay(
+  SplitDraft split, {
+  required DateTime today,
+  required List<DoneSession> finished,
+}) {
+  final now = _midnight(today);
+  for (final weekOf in [now, _plus(now, 7)]) {
+    final plan = weekSchedule(
+      split,
+      today: now,
+      finished: finished,
+      weekOf: weekOf,
+    );
+    final monday = mondayOf(weekOf);
+    for (var i = 0; i < 7; i++) {
+      final date = _plus(monday, i);
+      final day = plan[i]?.day;
+      if (date.isAfter(now) && day != null && !day.isRest) {
+        return (day: day, date: date);
+      }
+    }
+  }
+  return null;
 }
 
 String muscleName(Muscle m) => switch (m) {

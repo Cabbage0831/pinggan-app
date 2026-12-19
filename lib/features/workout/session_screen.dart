@@ -49,18 +49,18 @@ final _historyProvider = StreamProvider.family<_History, String>((
   await for (final day in db.watchDay(dayId)) {
     final previous = <String, List<LoggedSet>>{};
     final best = <String, double?>{};
-    for (final t in day?.exercises ?? const <ExerciseTarget>[]) {
-      previous[t.exerciseId] = [
-        for (final s in await db.previousSets(
-          t.exerciseId,
-          excludeSession: sessionId,
-        ))
+    // The day's exercises, and any taken off it after sets were logged:
+    // the session still shows those, with last time's sets and PRs.
+    final ids = {
+      for (final t in day?.exercises ?? const <ExerciseTarget>[]) t.exerciseId,
+      for (final s in await db.setsOf(sessionId)) s.exerciseId,
+    };
+    for (final id in ids) {
+      previous[id] = [
+        for (final s in await db.previousSets(id, excludeSession: sessionId))
           s.logged,
       ];
-      best[t.exerciseId] = await db.best1RmBefore(
-        t.exerciseId,
-        excludeSession: sessionId,
-      );
+      best[id] = await db.best1RmBefore(id, excludeSession: sessionId);
     }
     yield _History(day, previous, best);
   }
@@ -94,6 +94,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   /// Whether this rest's end has buzzed, so it buzzes once.
   bool _restOverBuzzed = false;
+
+  /// A set is being saved.
+  bool _logging = false;
 
   bool get _restOver {
     final rest = ref.read(restTimerProvider);
@@ -133,13 +136,21 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final session = ref.watch(_sessionProvider(widget.sessionId)).value;
     final history = ref.watch(_historyProvider(widget.sessionId)).value;
     final sets = ref.watch(_setsProvider(widget.sessionId)).value;
-    final library = ref.watch(exercisesProvider).value ?? const {};
+    final libraryState = ref.watch(exercisesProvider);
+    final library = libraryState.value ?? const {};
     final rest = ref.watch(restTimerProvider);
-    final split = ref.watch(activeSplitProvider).value;
+    final splitState = ref.watch(activeSplitProvider);
+    final split = splitState.value;
     // Loads the Haptics setting before the first buzz.
     ref.watch(hapticsProvider);
 
-    if (session == null || history == null || sets == null) {
+    // The first set's inputs are filled from the exercise and the deload
+    // week once, so wait for those too.
+    if (session == null ||
+        history == null ||
+        sets == null ||
+        libraryState.isLoading && !libraryState.hasValue ||
+        splitState.isLoading && !splitState.hasValue) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     _deload = split != null && isDeload(split, DateTime.parse(session.date));
@@ -428,6 +439,24 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   static double _round(double kg) => (kg * 2).round() / 2;
 
   Future<void> _logActive(
+    ExerciseTarget t,
+    int setNo,
+    List<ExerciseTarget> plan,
+    _History h,
+    String repsHint,
+    Exercise? exercise,
+  ) async {
+    // A second tap while a set saves would log it again and move on twice.
+    if (_logging) return;
+    _logging = true;
+    try {
+      await _logSet(t, setNo, plan, h, repsHint, exercise);
+    } finally {
+      _logging = false;
+    }
+  }
+
+  Future<void> _logSet(
     ExerciseTarget t,
     int setNo,
     List<ExerciseTarget> plan,
@@ -882,28 +911,34 @@ class _SetTable extends StatelessWidget {
     // The set being logged: big numbers, easy to read from the bench.
     final big = text.titleLarge?.copyWith(fontWeight: FontWeight.w600);
 
-    Widget field(TextEditingController c, String label, {String? hint}) =>
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.2,
-          child: TextField(
-            controller: c,
-            textAlign: TextAlign.center,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-            ],
-            style: big,
-            decoration: InputDecoration(
-              hintText: hint,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 4,
-                vertical: 12,
-              ),
-              semanticCounterText: label,
-            ),
+    Widget field(
+      TextEditingController c,
+      String label, {
+      String? hint,
+      bool decimal = true,
+    }) => MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: TextField(
+        controller: c,
+        textAlign: TextAlign.center,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        inputFormatters: [
+          decimal
+              ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+              : FilteringTextInputFormatter.digitsOnly,
+        ],
+        style: big,
+        decoration: InputDecoration(
+          hintText: hint,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 12,
           ),
-        );
+          semanticCounterText: label,
+        ),
+      ),
+    );
 
     return Column(
       spacing: 6,
@@ -972,7 +1007,7 @@ class _SetTable extends StatelessWidget {
             _row(cols, [
               ...lead(n, bold),
               field(kg, 'Set $n weight in kg'),
-              field(reps, 'Set $n reps', hint: repsHint),
+              field(reps, 'Set $n reps', hint: repsHint, decimal: false),
               IconButton.filled(
                 tooltip: 'Set $n done',
                 onPressed: onDone,
@@ -1133,7 +1168,8 @@ class _EditSetSheetState extends State<_EditSetSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final kg = double.tryParse(_kg.text);
+    // A blank load is 0, as when the set was logged.
+    final kg = _kg.text.trim().isEmpty ? 0.0 : double.tryParse(_kg.text);
     final reps = int.tryParse(_reps.text);
     final ok =
         kg != null &&
