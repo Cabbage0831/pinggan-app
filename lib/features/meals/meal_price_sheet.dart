@@ -118,9 +118,7 @@ class _MealPriceSheetState extends ConsumerState<_MealPriceSheet> {
             ),
             Text('How the Cost Is Split', style: text.titleSmall),
             Text(
-              entries.isEmpty
-                  ? 'Add what you ate to $meal and the price is shared across it by calories, so cost per protein still works.'
-                  : 'By each item\'s share of the calories, so cost per protein still works.',
+              'By each item\'s share of the calories, so cost per protein still works.',
               style: text.bodySmall,
             ),
             for (final (i, e) in entries.indexed)

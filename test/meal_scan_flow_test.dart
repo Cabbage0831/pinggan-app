@@ -96,6 +96,32 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('one price for the whole meal only once it has items', (
+    tester,
+  ) async {
+    const wholeMeal = 'Logged it already? One price for the whole meal';
+    await open(tester, FakeMealScanner(isAvailable: false));
+    // Nothing in lunch yet: no price paid to share.
+    await tester.tap(find.text('Ate Out'));
+    await tester.pumpAndSettle();
+    expect(find.text(wholeMeal), findsNothing);
+    await tester.tapAt(const Offset(20, 40)); // close the sheet
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() async {
+      await ensureBundledFoods(db);
+      await db.logFood(
+        food: (await db.foodById('usda:171287'))!,
+        day: today,
+        slot: MealSlot.lunch,
+        grams: 100,
+      );
+    });
+    await tester.tap(find.text('Ate Out'));
+    await waitFor(tester, find.text(wholeMeal));
+    await close(tester);
+  });
+
   testWidgets('snap, check, change, save as a dish eaten out', (tester) async {
     final scanner = FakeMealScanner(result: nasiLemakScan());
     await open(tester, scanner);
