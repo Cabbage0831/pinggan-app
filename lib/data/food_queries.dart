@@ -97,9 +97,10 @@ extension FoodQueries on AppDatabase {
         f.id: f,
     };
     final q = query.trim();
+    final matches = foodMatcher(q);
     return [
       for (final id in ids)
-        if (byId[id] case final f? when q.isEmpty || matchesFood(f, q)) f,
+        if (byId[id] case final f? when q.isEmpty || matches(f)) f,
     ].take(limit).toList();
   }
 
@@ -202,13 +203,14 @@ extension FoodQueries on AppDatabase {
     int limit = 50,
   }) async {
     final q = query.trim();
+    final matches = foodMatcher(q);
     final all = await (select(
       foods,
     )..where((f) => f.deleted.equals(false))).get();
     return values
         .bestFirst([
           for (final f in all)
-            if (q.isEmpty || matchesFood(f, q)) f,
+            if (q.isEmpty || matches(f)) f,
         ])
         .take(limit)
         .toList();
@@ -556,12 +558,10 @@ extension FoodQueries on AppDatabase {
   });
 }
 
-/// Whether [food] matches every word of the search [q], as
-/// [FoodQueries.searchFoods] does.
-bool matchesFood(Food food, String q) {
-  final r = rankFoods([food], q, text: searchableFood);
-  return r.matches.isNotEmpty && !r.closest;
-}
+/// Whether a food matches every word of the search [q], as
+/// [FoodQueries.searchFoods] does. Build it once per search.
+bool Function(Food) foodMatcher(String q) =>
+    fullMatcher(q, text: searchableFood);
 
 /// The text of [food] that search looks at.
 SearchableFood searchableFood(Food food) => SearchableFood(

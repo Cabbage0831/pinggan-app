@@ -46,9 +46,13 @@ class MealDetailScreen extends ConsumerWidget {
         ? dishPortionName(e.grams)
         : '${grams(e.grams)}${e.isCooked ? ' cooked' : ''}';
 
-    void toast(String m) => ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(m)));
+    // Called after a save: the page may have closed meanwhile.
+    void toast(String m) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(m)));
+    }
 
     Future<void> edit(MealEntry e) async {
       final food = e.foodId == null ? null : await db.foodById(e.foodId!);
@@ -82,9 +86,10 @@ class MealDetailScreen extends ConsumerWidget {
         amount: amountOf(e),
         currentRm: e.costRm,
       );
-      if (p == null) return;
+      if (p == null || !context.mounted) return;
+      final providers = ProviderScope.containerOf(context, listen: false);
       await db.setEntryPrice(e, priceRm: p.rm, remember: p.remember);
-      ref.invalidate(priceBookProvider);
+      providers.invalidate(priceBookProvider);
     }
 
     Future<void> saveAsMeal() async {

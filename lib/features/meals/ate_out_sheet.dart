@@ -184,6 +184,8 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
     required String what,
   }) async {
     setState(() => _saving = true);
+    // Prices change even if the sheet is closed meanwhile.
+    final providers = ProviderScope.containerOf(context, listen: false);
     try {
       final food = await dish();
       await _db.logDishEatenOut(
@@ -196,7 +198,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-    ref.invalidate(priceBookProvider);
+    providers.invalidate(priceBookProvider);
     if (mounted) Navigator.of(context).pop(_Added(what));
   }
 

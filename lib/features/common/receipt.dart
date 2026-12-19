@@ -25,7 +25,11 @@ class ReceiptBorder extends ShapeBorder {
 
   @override
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
-    final n = (rect.width / toothWidth).round().clamp(1, 1000);
+    // Scaled to nothing (or a rect with no width): one tooth, not a
+    // division by zero.
+    final n = toothWidth > 0 && rect.width > 0
+        ? (rect.width / toothWidth).round().clamp(1, 1000)
+        : 1;
     final w = rect.width / n;
     final path = Path()
       ..moveTo(rect.left, rect.top)
@@ -58,6 +62,17 @@ class ReceiptBorder extends ShapeBorder {
     toothWidth: toothWidth * t,
     toothDepth: toothDepth * t,
   );
+
+  // Equal borders let a rebuild skip repainting the card.
+  @override
+  bool operator ==(Object other) =>
+      other is ReceiptBorder &&
+      other.side == side &&
+      other.toothWidth == toothWidth &&
+      other.toothDepth == toothDepth;
+
+  @override
+  int get hashCode => Object.hash(side, toothWidth, toothDepth);
 }
 
 /// A card printed on receipt paper, with the torn bottom edge.
@@ -72,13 +87,18 @@ class ReceiptCard extends StatelessWidget {
       color: context.colors.receipt,
       shape: ReceiptBorder(side: BorderSide(color: context.colors.border)),
     ),
-    child: Padding(
-      // The bottom clears the teeth.
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: gap,
-        children: children,
+    // Taps inside draw their ripple on this, above the paper; without it
+    // they'd draw on the page underneath, hidden by the paper.
+    child: Material(
+      type: MaterialType.transparency,
+      child: Padding(
+        // The bottom clears the teeth.
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: children,
+        ),
       ),
     ),
   );

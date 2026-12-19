@@ -54,11 +54,14 @@ Future<void> startSession(
   WidgetRef ref,
   DayDraft day,
 ) async {
+  // Read before the first await: the Workout tab may be gone after it.
   final navigator = Navigator.of(context);
+  final db = ref.read(databaseProvider);
   await ref.read(restAlarmProvider).ensurePermission();
-  final id = await ref
-      .read(databaseProvider)
-      .startSession(splitDayId: day.id!, date: isoDay(clock.now()));
+  final id = await db.startSession(
+    splitDayId: day.id!,
+    date: isoDay(clock.now()),
+  );
   await navigator.push(
     MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)),
   );

@@ -162,11 +162,16 @@ class PriceBook {
         from(SnapshotLevel.national, nationalAreaKey, null);
   }
 
-  int _ageDays(String isoDate) => DateTime(
-    today.year,
-    today.month,
-    today.day,
-  ).difference(DateTime.parse(isoDate)).inDays;
+  /// Whole calendar days since [isoDate], counted in UTC so a daylight
+  /// saving change can't make a day 23 hours long.
+  int _ageDays(String isoDate) {
+    final then = DateTime.parse(isoDate);
+    return DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).difference(DateTime.utc(then.year, then.month, then.day)).inDays;
+  }
 }
 
 /// DOSM's unit as shown to the user: "1kg" → "kg", "30 biji" → "30 eggs",

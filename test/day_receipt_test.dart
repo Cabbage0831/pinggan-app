@@ -30,6 +30,7 @@ void main() {
   DayReceipt receipt({
     Spend today = const Spend(rm: 8, pricedProteinG: 100, unpriced: 0),
     bool isToday = true,
+    String? weekOf,
     VoidCallback? onAddPrices,
   }) => DayReceipt(
     eaten: eaten,
@@ -38,6 +39,7 @@ void main() {
     week: const Spend(rm: 40, pricedProteinG: 300, unpriced: 0),
     budgetRm: 150,
     isToday: isToday,
+    weekOf: weekOf,
     onAddPrices: onAddPrices,
   );
 
@@ -62,6 +64,52 @@ void main() {
     expect(find.text('Day Receipt'), findsOneWidget);
     expect(find.text('Protein', findRichText: true), findsOneWidget);
     expect(find.textContaining('left', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a day in an earlier week names that week', (tester) async {
+    await tester.pumpWidget(
+      host(receipt(isToday: false, weekOf: '2026-12-07')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Week of 7 Dec'), findsOneWidget);
+    expect(find.text('This Week'), findsNothing);
+  });
+
+  testWidgets('a tap inside the receipt ripples above the paper', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        ReceiptCard(
+          children: [InkWell(onTap: () {}, child: const Text('Tap me'))],
+        ),
+      ),
+    );
+    final paper = find.descendant(
+      of: find.byType(ReceiptCard),
+      matching: find.byType(DecoratedBox),
+    );
+    // The nearest Material above the InkWell is inside the paper.
+    final ink = find.ancestor(
+      of: find.byType(InkWell),
+      matching: find.byType(Material),
+    );
+    expect(find.descendant(of: paper.first, matching: ink.first), findsOne);
+  });
+
+  test('receipt borders compare by value and scale to nothing safely', () {
+    const a = ReceiptBorder(side: BorderSide(width: 2));
+    expect(a, const ReceiptBorder(side: BorderSide(width: 2)));
+    expect(
+      a.hashCode,
+      const ReceiptBorder(side: BorderSide(width: 2)).hashCode,
+    );
+    expect(a, isNot(const ReceiptBorder()));
+    final none = a.scale(0);
+    expect(
+      () => none.getOuterPath(const Rect.fromLTWH(0, 0, 100, 40)),
+      returnsNormally,
+    );
   });
 
   testWidgets('unpriced foods: Add Prices opens them', (tester) async {
