@@ -53,7 +53,8 @@ Only GitHub's own actions are used; the release is made with the `gh` CLI that t
 - **Minutes.** Builds run only when the owner starts one (changed 20 Dec
   2026: at first every push to `master` built, and PRs that changed this
   workflow built without publishing). Pushes, merges and PRs cost no
-  minutes. A newer run on the same branch cancels a running one.
+  minutes. A newer run, on any branch, cancels a running one, so
+  only one build ever writes `dev-latest`.
 
 ## Consequences
 

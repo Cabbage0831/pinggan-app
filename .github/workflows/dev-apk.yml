@@ -15,9 +15,10 @@ name: Dev APK
 on:
   workflow_dispatch:
 
-# Two quick runs on one branch: only the newer one is worth building.
+# One run at a time, whatever the branch: every run publishes to the same
+# dev-latest, so a newer run (on any branch) cancels the one in progress.
 concurrency:
-  group: dev-apk-${{ github.ref }}
+  group: dev-apk
   cancel-in-progress: true
 
 permissions:
