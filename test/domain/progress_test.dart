@@ -156,6 +156,21 @@ void main() {
       expect(wide.lo, lessThanOrEqualTo(60));
       expect(wide.hi, greaterThanOrEqualTo(95));
     });
+
+    test('a wide spread across a ten never cuts off the top', () {
+      // BUG-031: 59-91 kg on tens needs 5 steps; it used to give 50-90.
+      for (final (lo, hi) in const [
+        (59.0, 91.0),
+        (49.0, 82.0),
+        (40.0, 170.0),
+      ]) {
+        final axis = weightAxis([lo, hi]);
+        expect(axis.lo, lessThanOrEqualTo(lo), reason: '$lo-$hi');
+        expect(axis.hi, greaterThanOrEqualTo(hi), reason: '$lo-$hi');
+        expect((axis.hi - axis.lo) / axis.step, lessThanOrEqualTo(4));
+      }
+      expect(weightAxis([59, 91]), (lo: 40.0, hi: 100.0, step: 20.0));
+    });
   });
 
   group('pace', () {
