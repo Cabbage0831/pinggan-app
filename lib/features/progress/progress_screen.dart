@@ -180,8 +180,8 @@ class ProgressScreen extends ConsumerWidget {
         const SizedBox(height: 24),
         _SectionHeader(
           title: _weekTitle(offset),
+          subtitle: _weekRange(monday),
           trailing: _WeekSwitcher(
-            label: _weekRange(monday),
             onBack: ref.read(_weekOffsetProvider.notifier).back,
             onForward: thisWeek
                 ? null
@@ -272,34 +272,50 @@ TextStyle _tipStyle(BuildContext context) =>
 
 /// A heading over a group of cards, with an optional control at the right
 /// (the week switcher). It wraps under large text instead of clipping.
+/// A section's title, with an optional [subtitle] under it and [trailing]
+/// controls pinned to the right. Its height and the controls' place don't
+/// change with the length of the text (BUG-032), and a long title wraps on
+/// its own side instead of pushing the controls onto a line of their own.
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.trailing});
+  const _SectionHeader({required this.title, this.subtitle, this.trailing});
   final String title;
+  final String? subtitle;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ConstrainedBox(
-          // One row with the switcher when it fits: as tall as its buttons.
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: 1,
-            child: Semantics(
-              header: true,
-              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: ConstrainedBox(
+        // As tall as the controls' buttons, with or without them.
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: text.titleLarge),
+                  ),
+                  if (subtitle case final sub?)
+                    Text(
+                      sub,
+                      style: text.bodyMedium?.copyWith(
+                        color: context.colors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
+            ?trailing,
+          ],
         ),
-        ?trailing,
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// Body weight, last 4 weeks (FR-DASH-2): each weigh-in as a dot, the
@@ -691,40 +707,32 @@ class _KeySample extends CustomPainter {
 
 enum _Mark { dot, line, dashed }
 
-/// "‹ 24–30 Nov ›": steps the weekly cards back and forth. [onForward] is
-/// null on the current week, as there's nothing after it.
+/// "‹ ›": steps the weekly cards back and forth. [onForward] is null on
+/// the current week, as there's nothing after it. The week's dates are the
+/// header's subtitle, so these buttons never move.
 class _WeekSwitcher extends StatelessWidget {
-  const _WeekSwitcher({
-    required this.label,
-    required this.onBack,
-    required this.onForward,
-  });
-  final String label;
+  const _WeekSwitcher({required this.onBack, required this.onForward});
   final VoidCallback onBack;
   final VoidCallback? onForward;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Previous week',
-          iconSize: 28,
-          icon: const Icon(Icons.chevron_left),
-          onPressed: onBack,
-        ),
-        Text(label, style: text.titleMedium),
-        IconButton(
-          tooltip: 'Next week',
-          iconSize: 28,
-          icon: const Icon(Icons.chevron_right),
-          onPressed: onForward,
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      IconButton(
+        tooltip: 'Previous week',
+        iconSize: 28,
+        icon: const Icon(Icons.chevron_left),
+        onPressed: onBack,
+      ),
+      IconButton(
+        tooltip: 'Next week',
+        iconSize: 28,
+        icon: const Icon(Icons.chevron_right),
+        onPressed: onForward,
+      ),
+    ],
+  );
 }
 
 /// Calories, protein, carbs or fat, Monday to Sunday, against the day's
