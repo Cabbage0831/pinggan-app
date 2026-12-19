@@ -18,12 +18,12 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Dev builds on the phone
 
-Every push to `master` builds the dev app ("Pinggan Dev") on GitHub Actions
-and replaces the **dev-latest** pre-release. On the phone, open
+Run the **Dev APK** workflow by hand (Actions tab > Dev APK > Run workflow,
+pick a branch) to build the dev app ("Pinggan Dev") on GitHub Actions and
+update the **dev-latest** pre-release. Nothing builds on push or merge. On the phone, open
 <https://github.com/Cabbage0831/pinggan-app/releases/tag/dev-latest> in a
 browser signed in to GitHub and tap `pinggan-dev.apk`. It installs over the
-existing dev app and keeps its data. To build without a push, run the
-**Dev APK** workflow from the Actions tab.
+existing dev app and keeps its data.
 
 It needs two repository secrets, `DEBUG_KEYSTORE_BASE64` and `SCAN_ENV_JSON`.
 Why and how: [ADR 0002](docs/adr/0002-dev-apk-ci.md) and the comments at the

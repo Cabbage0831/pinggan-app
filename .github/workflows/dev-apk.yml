@@ -1,4 +1,5 @@
-# Builds the dev flavor ("Pinggan Dev") on every push to master and puts the
+# Builds the dev flavor ("Pinggan Dev") only when run by hand (Actions tab >
+# Dev APK > Run workflow, on any branch) and puts the
 # APK on one rolling pre-release, dev-latest, so it can be installed on a
 # phone from the browser, away from the PC. See docs/adr/0002-dev-apk-ci.md.
 #
@@ -9,16 +10,12 @@
 #   SCAN_ENV_JSON          the contents of scan.env.json (Worker URL + token).
 name: Dev APK
 
+# Manual only: the owner decides when a build is worth the minutes. Pushes,
+# merges and PRs build nothing.
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
-  # Build (but don't publish) when a PR changes this file, so a change to the
-  # workflow is checked before it reaches master. Other PRs cost no minutes.
-  pull_request:
-    paths: [.github/workflows/dev-apk.yml]
 
-# Two quick pushes: only the newer one is worth building.
+# Two quick runs on one branch: only the newer one is worth building.
 concurrency:
   group: dev-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -132,7 +129,6 @@ jobs:
           fi
 
       - name: Publish to the dev-latest pre-release
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -146,8 +142,8 @@ jobs:
             echo
             echo "Tap **$APK_NAME** below on the phone to install over Pinggan Dev."
           } > "$RUNNER_TEMP/notes.md"
-          # Update the release in place, never delete it: a newer push cancels
-          # this run at any step, and the release must survive that. The
+          # Update the release in place, never delete it: a newer run cancels
+          # this one at any step, and the release must survive that. The
           # download link (releases/download/dev-latest/$APK_NAME) stays the same.
           if gh release view dev-latest > /dev/null 2>&1; then
             gh release upload dev-latest "$APK_NAME" --clobber
