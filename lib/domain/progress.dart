@@ -93,20 +93,27 @@ WeightTrend? planLine(
 /// A chart's y-axis: [lo] to [hi] in [step]s, all on round numbers.
 typedef ChartAxis = ({double lo, double hi, double step});
 
-/// The tightest axis on 0.5, 1, 2, 5 or 10 kg steps that fits [values]
-/// in at most four steps, so a 2 kg cut isn't drawn on a 6 kg scale.
+/// The tightest axis on 0.5, 1, 2, 5, 10, 20, 30... kg steps that fits
+/// [values] in at most four steps, so a 2 kg cut isn't drawn on a 6 kg
+/// scale. Every value is always inside the axis.
 ChartAxis weightAxis(Iterable<double> values) {
   final lo = values.reduce((a, b) => a < b ? a : b);
   final hi = values.reduce((a, b) => a > b ? a : b);
-  for (final step in const [0.5, 1.0, 2.0, 5.0, 10.0]) {
+  ChartAxis? fit(double step) {
     final from = (lo / step).floorToDouble() * step;
     var to = (hi / step).ceilToDouble() * step;
     if (to == from) to = from + step;
-    if ((to - from) / step <= 4) return (lo: from, hi: to, step: step);
+    return (to - from) / step <= 4 ? (lo: from, hi: to, step: step) : null;
   }
-  final step = (((hi - lo) / 4) / 10).ceilToDouble() * 10;
-  final from = (lo / step).floorToDouble() * step;
-  return (lo: from, hi: from + step * 4, step: step);
+
+  for (final step in const [0.5, 1.0, 2.0, 5.0]) {
+    if (fit(step) case final axis?) return axis;
+  }
+  // Past 40 kg of spread (in practice a mistyped weigh-in), whole tens. A
+  // step of at least the spread always fits, so this ends.
+  for (var step = 10.0; ; step += 10) {
+    if (fit(step) case final axis?) return axis;
+  }
 }
 
 enum Pace { onTrack, tooSlow, tooFast }
