@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/label_scanner.dart';
 import '../../domain/label_scan.dart';
@@ -115,6 +117,9 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
         v.proteinG + v.carbG + v.fatG > 100) {
       return 'Per 100 g this comes to over 100 g of nutrients or 900 kcal. Check the serving size and column.';
     }
+    if ((v.sodiumMg ?? 0) > maxSodiumMg100g) {
+      return 'Per 100 g this comes to over ${maxSodiumMg100g ~/ 1000} g of sodium, more than salt has. Check the sodium is in mg.';
+    }
     return null;
   }
 
@@ -130,17 +135,28 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     final keepServing =
         _basis == LabelBasis.perServing ||
         (servingGrams != null && servingGrams > 0);
-    final food = await ref
-        .read(databaseProvider)
-        .addLabelFood(
-          name: _s('name')!,
-          brand: _s('brand'),
-          values: _per100g!,
-          servingName: keepServing ? (_s('servingName') ?? '1 serving') : null,
-          servingGrams: keepServing ? servingGrams : null,
-          packGrams: _n('pack'),
-          priceRm: _n('price'),
-        );
+    final Food food;
+    try {
+      food = await ref
+          .read(databaseProvider)
+          .addLabelFood(
+            name: _s('name')!,
+            brand: _s('brand'),
+            values: _per100g!,
+            servingName: keepServing
+                ? (_s('servingName') ?? '1 serving')
+                : null,
+            servingGrams: keepServing ? servingGrams : null,
+            packGrams: _n('pack'),
+            priceRm: _n('price'),
+          );
+    } on Object catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        _snack('Couldn\'t save it. Check the numbers and try again.');
+      }
+      return;
+    }
     if (mounted) Navigator.of(context).pop(food);
   }
 
@@ -384,11 +400,18 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                       gap: 14,
                       children: [
                         const CardTitle(Icons.restaurant, 'Food'),
-                        _field('Name', 'name', number: false, required: true),
+                        _field(
+                          'Name',
+                          'name',
+                          number: false,
+                          required: true,
+                          maxLength: maxFoodNameLength,
+                        ),
                         _field(
                           'Brand (Optional)',
                           'brand',
                           number: false,
+                          maxLength: maxBrandLength,
                           hint: 'Who makes it',
                         ),
                       ],
@@ -434,6 +457,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                                 'Serving Name',
                                 'servingName',
                                 number: false,
+                                maxLength: maxServingNameLength,
                                 hint: '1 slice',
                               ),
                             ),
@@ -634,9 +658,13 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     String? prefix,
     String? hint,
     String? pairedWith,
+    int? maxLength,
   }) {
     return TextFormField(
       controller: _c[key],
+      inputFormatters: [
+        if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
+      ],
       keyboardType: number
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
@@ -658,6 +686,10 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
             return 'Needed with ${pairedWith == 'pack' ? 'pack size' : 'price'}';
           }
           return null;
+        }
+        // A scan fills boxes without the length limit, so check it too.
+        if (maxLength != null && v.length > maxLength) {
+          return 'Up to $maxLength characters';
         }
         if (!number) return null;
         final n = double.tryParse(v);

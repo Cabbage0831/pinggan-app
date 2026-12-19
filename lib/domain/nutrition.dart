@@ -177,13 +177,27 @@ Per100g dishPer100g(Macros plate) {
   );
 }
 
+/// Most sodium a food can have per 100 g: pure salt, at 400 mg of sodium a
+/// gram (as labels convert it).
+const maxSodiumMg100g = 40000;
+
 /// Most a quick estimate accepts for one plate.
 const maxDishKcal = 3000.0;
+
+/// Most grams of protein, carbs or fat one plate can hold: a dish is kept
+/// per 100 g of a [dishPlateGrams] plate, and no food has more than 100 g
+/// of one nutrient in 100 g.
+const maxDishMacroG = dishPlateGrams;
+
+/// Whether a plate's protein, carbs or fat can't fit on one plate.
+bool overfullPlate(Macros plate) =>
+    [plate.proteinG, plate.carbG, plate.fatG].any((g) => g > maxDishMacroG);
 
 /// A whole plate from a quick estimate: calories and protein, with carbs and
 /// fat when known. Blank ones are filled from the calories that protein
 /// leaves, split as a typical hawker plate (about 50% of calories from carbs
-/// and 35% from fat). Throws [ArgumentError] when the numbers can't be right.
+/// and 35% from fat). Throws [ArgumentError] when the numbers can't be right,
+/// including when a nutrient wouldn't fit on one plate.
 ({Macros plate, bool estimated}) estimateDish({
   required double kcal,
   required double proteinG,
@@ -204,10 +218,14 @@ const maxDishKcal = 3000.0;
   final rest = (kcal - known).clamp(0.0, kcal);
   final carbs = carbG ?? (fatG == null ? rest * 50 / 85 : rest) / 4;
   final fat = fatG ?? (carbG == null ? rest * 35 / 85 : rest) / 9;
-  return (
-    plate: Macros(kcal: kcal, proteinG: proteinG, carbG: carbs, fatG: fat),
-    estimated: carbG == null || fatG == null,
-  );
+  final plate = Macros(kcal: kcal, proteinG: proteinG, carbG: carbs, fatG: fat);
+  if (overfullPlate(plate)) {
+    throw ArgumentError(
+      'Over ${maxDishMacroG.round()} g of protein, carbs or fat on one plate. '
+      'Add the carbs or fat you know',
+    );
+  }
+  return (plate: plate, estimated: carbG == null || fatG == null);
 }
 
 /// Meal slot to suggest from the time of day.

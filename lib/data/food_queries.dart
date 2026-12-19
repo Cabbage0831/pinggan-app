@@ -554,3 +554,9 @@ SearchableFood searchableFood(Food food) => SearchableFood(
   brand: food.brand,
   searchNames: food.searchNames,
 );
+
+/// Longest food name, brand and serving name the foods and food_servings
+/// tables accept, for forms to check before saving.
+const maxFoodNameLength = 120;
+const maxBrandLength = 60;
+const maxServingNameLength = 60;
