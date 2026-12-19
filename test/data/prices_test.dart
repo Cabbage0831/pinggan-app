@@ -499,6 +499,27 @@ void main() {
       },
     );
 
+    test('deleting every item drops the price paid', () async {
+      await sync();
+      final rice = (await db.searchFoods('rice')).first;
+      final chicken = await food('usda:171077');
+      await db.logFood(food: rice, day: day, slot: MealSlot.lunch, grams: 250);
+      await db.logFood(
+        food: chicken,
+        day: day,
+        slot: MealSlot.lunch,
+        grams: 150,
+      );
+      await db.setMealPrice(day, MealSlot.lunch, 12);
+
+      final ids = (await lunch()).map((e) => e.id);
+
+      await db.deleteEntries(ids);
+      final payments = await db.watchPaymentsBetween(day, day).first;
+      expect(spendOf(await db.watchEntriesForDay(day).first, payments).rm, 0);
+      expect(await db.paymentFor(day, MealSlot.lunch), isNull);
+    });
+
     test('a price paid before logging counts in the day\'s spend', () async {
       await db.setMealPrice(day, MealSlot.dinner, 9);
       final payments = await db.watchPaymentsBetween(day, day).first;

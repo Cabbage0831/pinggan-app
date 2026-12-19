@@ -247,6 +247,7 @@ extension PriceQueries on AppDatabase {
     for (final (i, e) in entries.indexed) {
       await (update(mealEntries)..where((x) => x.id.equals(e.id))).write(
         MealEntriesCompanion(
+          updatedAt: Value(clock.now()),
           costRm: Value(shares[i]),
           priceLevel: const Value(PriceLevel.mealPrice),
           priceDate: Value(payment.date),
@@ -254,6 +255,18 @@ extension PriceQueries on AppDatabase {
           mealPaymentId: Value(payment.id),
         ),
       );
+    }
+  }
+
+  /// Call after items leave a meal. A meal with no items left loses its
+  /// price paid. A price set before any item is logged is kept, because
+  /// nothing calls this then.
+  Future<void> refreshAfterItemsLeft(String day, MealSlot slot) async {
+    final entries = await _slotEntries(day, slot);
+    if (entries.isEmpty) {
+      await removeMealPrice(day, slot);
+    } else {
+      await refreshSlotCosts(day, slot);
     }
   }
 
