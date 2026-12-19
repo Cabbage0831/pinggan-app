@@ -1,4 +1,5 @@
-# Builds the dev flavor ("Pinggan Dev") on every push to master and puts the
+# Builds the dev flavor ("Pinggan Dev") only when run by hand (Actions tab >
+# Dev APK > Run workflow, on any branch) and puts the
 # APK on one rolling pre-release, dev-latest, so it can be installed on a
 # phone from the browser, away from the PC. See docs/adr/0002-dev-apk-ci.md.
 #
@@ -9,22 +10,19 @@
 #   SCAN_ENV_JSON          the contents of scan.env.json (Worker URL + token).
 name: Dev APK
 
+# Manual only: the owner decides when a build is worth the minutes. Pushes,
+# merges and PRs build nothing.
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
-  # Build (but don't publish) when a PR changes this file, so a change to the
-  # workflow is checked before it reaches master. Other PRs cost no minutes.
-  pull_request:
-    paths: [.github/workflows/dev-apk.yml]
 
-# Two quick pushes: only the newer one is worth building.
+# One run at a time, whatever the branch: every run publishes to the same
+# dev-latest, so a newer run (on any branch) cancels the one in progress.
 concurrency:
-  group: dev-apk-${{ github.ref }}
+  group: dev-apk
   cancel-in-progress: true
 
 permissions:
-  contents: write # create the dev-latest release
+  contents: write # create or update the dev-latest release, move its tag
 
 env:
   FLUTTER_VERSION: 3.50.1
@@ -132,7 +130,6 @@ jobs:
           fi
 
       - name: Publish to the dev-latest pre-release
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -146,11 +143,16 @@ jobs:
             echo
             echo "Tap **$APK_NAME** below on the phone to install over Pinggan Dev."
           } > "$RUNNER_TEMP/notes.md"
-          # Replace the old release so the tag moves to this commit and the
+          # Update the release in place, never delete it: a newer run cancels
+          # this one at any step, and the release must survive that. The
           # download link (releases/download/dev-latest/$APK_NAME) stays the same.
-          if gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -x dev-latest > /dev/null; then
-            gh release delete dev-latest --cleanup-tag --yes
+          if gh release view dev-latest > /dev/null 2>&1; then
+            gh release upload dev-latest "$APK_NAME" --clobber
+            gh release edit dev-latest --notes-file "$RUNNER_TEMP/notes.md"
+            git tag -f dev-latest "$GITHUB_SHA"
+            git push -f origin refs/tags/dev-latest
+          else
+            gh release create dev-latest "$APK_NAME" \
+              --prerelease --target "$GITHUB_SHA" \
+              --title "Dev build (latest)" --notes-file "$RUNNER_TEMP/notes.md"
           fi
-          gh release create dev-latest "$APK_NAME" \
-            --prerelease --target "$GITHUB_SHA" \
-            --title "Dev build (latest)" --notes-file "$RUNNER_TEMP/notes.md"

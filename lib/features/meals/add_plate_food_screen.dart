@@ -19,6 +19,35 @@ Future<MealScanItem?> pickPlateFood(BuildContext context) =>
       MaterialPageRoute(builder: (_) => const AddPlateFoodScreen()),
     );
 
+/// Asks how much of [food] is on the plate, in Log Food's amount sheet: S/M/L
+/// for a dish, grams (raw or cooked) for anything else. With [current], the
+/// sheet starts at that item's amount, to change it. Null if dismissed.
+Future<MealScanItem?> askPlateAmount(
+  BuildContext context,
+  WidgetRef ref,
+  Food food, {
+  MealScanItem? current,
+}) async {
+  final servings = await ref.read(databaseProvider).servingsFor(food.id);
+  if (!context.mounted) return null;
+  // No cost: the meal's price (or none, when home-cooked) covers it.
+  final amount = await showAmountSheet(
+    context,
+    food: food,
+    servings: servings,
+    initialGrams: current?.grams ?? startGrams(food, servings),
+    initialCooked: current?.cooked ?? false,
+    action: current == null ? 'Add' : 'Update',
+    showCost: false,
+  );
+  if (amount == null) return null;
+  return MealScanItem.fromFood(
+    food,
+    grams: amount.grams,
+    cooked: amount.cooked,
+  );
+}
+
 class AddPlateFoodScreen extends ConsumerStatefulWidget {
   const AddPlateFoodScreen({super.key});
 
@@ -36,20 +65,9 @@ class _AddPlateFoodState extends ConsumerState<AddPlateFoodScreen> {
   }
 
   Future<void> _pick(Food food) async {
-    final servings = await ref.read(databaseProvider).servingsFor(food.id);
-    if (!mounted) return;
-    // No cost: the meal's price (or none, when home-cooked) covers it.
-    final amount = await showAmountSheet(
-      context,
-      food: food,
-      servings: servings,
-      initialGrams: startGrams(food, servings),
-      showCost: false,
-    );
-    if (amount == null || !mounted) return;
-    Navigator.of(context).pop(
-      MealScanItem.fromFood(food, grams: amount.grams, cooked: amount.cooked),
-    );
+    final item = await askPlateAmount(context, ref, food);
+    if (item == null || !mounted) return;
+    Navigator.of(context).pop(item);
   }
 
   @override

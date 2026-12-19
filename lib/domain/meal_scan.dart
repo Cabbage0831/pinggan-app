@@ -12,7 +12,8 @@ class MealScanItem {
     required this.name,
     required this.grams,
     required this.macros,
-    this.added = false,
+    this.food,
+    this.cooked = false,
   });
 
   /// [grams] of [food], picked by the user to add something Gemini missed.
@@ -22,12 +23,16 @@ class MealScanItem {
     Food food, {
     required double grams,
     bool cooked = false,
-  }) => MealScanItem(
-    name: food.name,
-    grams: grams,
-    macros: macrosFor(food, grams: grams, cooked: cooked),
-    added: true,
-  );
+  }) {
+    final isCooked = cooked && food.cookedYieldFactor != null;
+    return MealScanItem(
+      name: food.name,
+      grams: grams,
+      macros: macrosFor(food, grams: grams, cooked: isCooked),
+      food: food,
+      cooked: isCooked,
+    );
+  }
 
   factory MealScanItem.fromJson(Map<String, dynamic> j) => MealScanItem(
     name: _text(j['name']) ?? 'Food',
@@ -41,17 +46,45 @@ class MealScanItem {
   );
 
   final String name;
+
+  /// For a dish, the weight of its portion of the nominal plate
+  /// ([dishPlateGrams]), not a weighed amount.
   final double grams;
   final Macros macros;
 
+  /// The user's food this item was added from; null for one Gemini saw.
+  final Food? food;
+
+  /// [grams] is a cooked weight, counted through the food's yield factor.
+  final bool cooked;
+
   /// Added by the user from their foods, not seen by Gemini. Its weight is
   /// what the user entered, not a guess.
-  final bool added;
+  bool get added => food != null;
+
+  /// One of the user's dishes: its amount is a portion, not grams.
+  bool get isDish => food?.kind == FoodKind.dish;
+
+  /// How much is on the plate, for the review list: "Regular" for a dish,
+  /// "50 g" or "120 g cooked" for a food the user added, "~150 g" for
+  /// Gemini's guess. Null when Gemini gave no weight.
+  String? get amountText {
+    if (isDish) return dishPortionName(grams);
+    if (grams <= 0) return null;
+    final g = '${grams.round()} g';
+    if (!added) return '~$g';
+    return cooked ? '$g cooked' : g;
+  }
 
   /// The same food at another weight: its nutrition scales with it. An item
   /// Gemini gave no weight for can't be scaled and stays as it is.
   MealScanItem withGrams(double newGrams) {
-    if (grams <= 0 || newGrams < 0) return this;
+    final source = food;
+    if (newGrams < 0) return this;
+    if (source != null) {
+      return MealScanItem.fromFood(source, grams: newGrams, cooked: cooked);
+    }
+    if (grams <= 0) return this;
     final f = newGrams / grams;
     return MealScanItem(
       name: name,
@@ -62,7 +95,6 @@ class MealScanItem {
         carbG: macros.carbG * f,
         fatG: macros.fatG * f,
       ),
-      added: added,
     );
   }
 }

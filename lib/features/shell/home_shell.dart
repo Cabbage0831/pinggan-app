@@ -28,6 +28,7 @@ class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
   static const workoutTab = 1;
+  static const logFoodTab = 2;
   static const progressTab = 3;
 
   /// Each tab's colour, in tab order.

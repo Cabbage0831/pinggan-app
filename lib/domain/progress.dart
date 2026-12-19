@@ -1,5 +1,6 @@
 import '../data/database.dart';
 import '../data/queries.dart';
+import 'food_value.dart' show minProteinKcalShare;
 import 'training.dart';
 
 /// The Progress tab's sums (FR-DASH-2, 3). Pure functions over rows the
@@ -26,10 +27,15 @@ int _dayNo(String isoDate) {
 /// Whole days from [from] to [to], both 'YYYY-MM-DD'.
 int daysBetween(String from, String to) => _dayNo(to) - _dayNo(from);
 
-/// The weight change per week: the least-squares slope through the
-/// weigh-ins, so one heavy morning doesn't swing it. Null with fewer than
-/// two weigh-ins or under a week between the first and last.
-double? kgPerWeek(List<WeightPoint> points) {
+/// The straight line that fits the weigh-ins best (least squares): the
+/// weight it gives on [from], the first weigh-in's day, and its change
+/// per day. One heavy morning moves it a little, not a lot.
+typedef WeightTrend = ({String from, double startKg, double kgPerDay});
+
+/// The fitted line through [points], oldest first. Null with fewer than
+/// two weigh-ins or under a week between the first and last: too little
+/// to call a trend.
+WeightTrend? weightTrend(List<WeightPoint> points) {
   if (points.length < 2) return null;
   final first = points.first.date;
   final xs = [for (final p in points) daysBetween(first, p.date).toDouble()];
@@ -43,7 +49,71 @@ double? kgPerWeek(List<WeightPoint> points) {
     num += (xs[i] - mx) * (points[i].kg - my);
     den += (xs[i] - mx) * (xs[i] - mx);
   }
-  return den == 0 ? null : num / den * 7;
+  if (den == 0) return null;
+  final slope = num / den;
+  return (from: first, startKg: my - slope * mx, kgPerDay: slope);
+}
+
+/// The trend's weight on [date] ('YYYY-MM-DD').
+double trendKgOn(WeightTrend t, String date) =>
+    t.startKg + t.kgPerDay * daysBetween(t.from, date);
+
+/// The weight change per week: the slope of [weightTrend]. The pace pill,
+/// the sentence under the chart and the drawn line all come from it, so
+/// they can't disagree.
+double? kgPerWeek(List<WeightPoint> points) {
+  final t = weightTrend(points);
+  return t == null ? null : t.kgPerDay * 7;
+}
+
+/// The change a week the goal plans for: down on a cut or recomp, up on a
+/// bulk, none on maintain (as [paceFor] reads it).
+double plannedKgPerWeek(GoalType type, double rateKgPerWeek) {
+  if (type == GoalType.maintain || rateKgPerWeek <= 0) return 0;
+  return type == GoalType.bulk ? rateKgPerWeek : -rateKgPerWeek;
+}
+
+/// The goal's planned line, starting where the trend starts, to set
+/// against it. Null until there is a trend: next to bare weigh-ins, a
+/// short dashed stub from the first one reads as a broken line.
+WeightTrend? planLine(
+  List<WeightPoint> points,
+  GoalType type,
+  double rateKgPerWeek,
+) {
+  final t = weightTrend(points);
+  if (t == null) return null;
+  return (
+    from: t.from,
+    startKg: t.startKg,
+    kgPerDay: plannedKgPerWeek(type, rateKgPerWeek) / 7,
+  );
+}
+
+/// A chart's y-axis: [lo] to [hi] in [step]s, all on round numbers.
+typedef ChartAxis = ({double lo, double hi, double step});
+
+/// The tightest axis on 0.5, 1, 2, 5, 10, 20, 30... kg steps that fits
+/// [values] in at most four steps, so a 2 kg cut isn't drawn on a 6 kg
+/// scale. Every value is always inside the axis.
+ChartAxis weightAxis(Iterable<double> values) {
+  final lo = values.reduce((a, b) => a < b ? a : b);
+  final hi = values.reduce((a, b) => a > b ? a : b);
+  ChartAxis? fit(double step) {
+    final from = (lo / step).floorToDouble() * step;
+    var to = (hi / step).ceilToDouble() * step;
+    if (to == from) to = from + step;
+    return (to - from) / step <= 4 ? (lo: from, hi: to, step: step) : null;
+  }
+
+  for (final step in const [0.5, 1.0, 2.0, 5.0]) {
+    if (fit(step) case final axis?) return axis;
+  }
+  // Past 40 kg of spread (in practice a mistyped weigh-in), whole tens. A
+  // step of at least the spread always fits, so this ends.
+  for (var step = 10.0; ; step += 10) {
+    if (fit(step) case final axis?) return axis;
+  }
 }
 
 enum Pace { onTrack, tooSlow, tooFast }
@@ -143,16 +213,20 @@ double spendPace(double spentRm, DateTime monday, DateTime today) {
   return spentRm / gone.clamp(1, 7) * 7;
 }
 
-/// One line of "Cheapest protein you logged".
-typedef ProteinCost = ({String name, double per10gRm, bool eatenOut});
+/// One line of "Protein per Ringgit": grams of protein bought with RM 1,
+/// higher is better (the same measure as Today and Log Food).
+typedef ProteinValue = ({String name, double gPerRm, bool eatenOut});
 
 /// Ignore foods with less protein than this over the window: a few grams
 /// from rice or vegetables would rank on noise.
 const minProteinForRanking = 10.0;
 
-/// RM per 10 g protein for each food logged with a price, and for each
-/// meal eaten out (price paid over its protein), cheapest first.
-List<ProteinCost> cheapestProtein(
+/// Grams of protein per ringgit for each food logged with a price, and for
+/// each meal eaten out (its protein over the price paid), best first.
+/// Only protein sources count: at least [minProteinKcalShare] of the
+/// calories from protein, as for Log Food's Good Value, so cheap rice
+/// with a little chicken can't top a protein list.
+List<ProteinValue> proteinPerRinggit(
   Iterable<MealEntry> entries,
   Iterable<MealPayment> payments, {
   int limit = 3,
@@ -160,10 +234,18 @@ List<ProteinCost> cheapestProtein(
   final paid = {for (final p in payments) p.id: p};
   final rm = <String, double>{};
   final protein = <String, double>{};
+  final kcal = <String, double>{};
   final eatenOut = <String>{};
 
   // A food's variants ("Chicken breast, bone-in") count as one.
   String short(String name) => name.split(',').first.trim();
+
+  void add(String key, double cost, Iterable<MealEntry> items) {
+    rm[key] = (rm[key] ?? 0) + cost;
+    protein[key] =
+        (protein[key] ?? 0) + items.fold(0.0, (a, e) => a + e.proteinG);
+    kcal[key] = (kcal[key] ?? 0) + items.fold(0.0, (a, e) => a + e.kcal);
+  }
 
   for (final e in entries) {
     if (e.mealPaymentId != null && paid.containsKey(e.mealPaymentId)) {
@@ -171,28 +253,29 @@ List<ProteinCost> cheapestProtein(
     }
     final cost = e.costRm;
     if (cost == null) continue;
-    final key = short(e.name);
-    rm[key] = (rm[key] ?? 0) + cost;
-    protein[key] = (protein[key] ?? 0) + e.proteinG;
+    add(short(e.name), cost, [e]);
   }
   for (final p in payments) {
     final items = entries.where((e) => e.mealPaymentId == p.id).toList();
     if (items.isEmpty) continue;
     final key = {for (final e in items) short(e.name)}.join(' + ');
     eatenOut.add(key);
-    rm[key] = (rm[key] ?? 0) + p.priceRm;
-    protein[key] =
-        (protein[key] ?? 0) + items.fold(0.0, (a, e) => a + e.proteinG);
+    add(key, p.priceRm, items);
   }
+  bool counts(String k) {
+    final g = protein[k] ?? 0;
+    final kc = kcal[k] ?? 0;
+    return g >= minProteinForRanking &&
+        rm[k]! > 0 &&
+        kc > 0 &&
+        g * 4 / kc >= minProteinKcalShare;
+  }
+
   final out = [
     for (final k in rm.keys)
-      if ((protein[k] ?? 0) >= minProteinForRanking)
-        (
-          name: k,
-          per10gRm: rm[k]! / protein[k]! * 10,
-          eatenOut: eatenOut.contains(k),
-        ),
-  ]..sort((a, b) => a.per10gRm.compareTo(b.per10gRm));
+      if (counts(k))
+        (name: k, gPerRm: protein[k]! / rm[k]!, eatenOut: eatenOut.contains(k)),
+  ]..sort((a, b) => b.gPerRm.compareTo(a.gPerRm));
   return out.take(limit).toList();
 }
 

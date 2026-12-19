@@ -143,6 +143,24 @@ void main() {
       await tester.tap(all);
       await tab('Progress');
       await shot('progress');
+      // Item 18, PR 7: the rest of Progress, and the week's cards at
+      // double-size text (the switcher wraps under its title).
+      final progress = find.byType(Scrollable).first;
+      await tester.drag(progress, const Offset(0, -700));
+      await shot('progress_scrolled');
+      await tester.drag(progress, const Offset(0, -700));
+      await shot('progress_scrolled2');
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await settle(5);
+      await tester.scrollUntilVisible(
+        find.text('This Week'),
+        -300,
+        scrollable: progress,
+      );
+      await shot('progress_large_text');
+      expect(tester.takeException(), isNull);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.drag(progress, const Offset(0, 5000));
       await tab('Settings');
       await shot('settings');
 
@@ -196,6 +214,82 @@ void main() {
       tester.platformDispatcher.clearTextScaleFactorTestValue();
 
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(db.close);
+    });
+  });
+
+  testWidgets('Progress for a new user', skip: !Platform.isLinux, (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(now), () async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+
+      final db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
+      await tester.runAsync(
+        () => db.saveOnboarding(
+          profile: ProfilesCompanion.insert(
+            sex: Sex.female,
+            birthYear: 2000,
+            heightCm: 160,
+            activityLevel: ActivityLevel.mostlySitting,
+            trainingDaysPerWeek: 3,
+            state: 'Selangor',
+            district: 'Petaling',
+            weeklyBudgetRm: const Value(100),
+          ),
+          goal: GoalsCompanion.insert(
+            type: GoalType.cut,
+            rateKgPerWeek: 0.25,
+            kcalTarget: 1700,
+            proteinG: 110,
+            carbG: 180,
+            fatG: 55,
+            startDate: '2026-11-01',
+          ),
+          // Before the 4-week window, so the weight card is empty too.
+          weight: BodyMetricsCompanion.insert(date: '2026-11-01', weightKg: 60),
+        ),
+      );
+
+      Future<void> settle([int frames = 30]) async {
+        for (var i = 0; i < frames; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            httpClientProvider.overrideWithValue(offlineClient()),
+          ],
+          child: const PingganApp(),
+        ),
+      );
+      await settle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Progress'),
+        ),
+      );
+      await settle();
+      await expectLater(
+        find.byType(PingganApp),
+        matchesGoldenFile('screens/progress_empty.png'),
+      );
+
+      await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
     });
   });

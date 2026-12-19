@@ -140,10 +140,17 @@ class CardTitle extends StatelessWidget {
   final String text;
   final Widget? trailing;
 
+  /// From this text size up, [trailing] moves under the title: side by
+  /// side, the title would be squeezed until it broke mid-word.
+  static const _stackFromScale = 1.5;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
+    final stack =
+        trailing != null &&
+        MediaQuery.textScalerOf(context).scale(1) >= _stackFromScale;
+    final row = Row(
       children: [
         Container(
           width: 28,
@@ -162,7 +169,17 @@ class CardTitle extends StatelessWidget {
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.titleMedium),
         ),
-        ?trailing,
+        if (!stack) ?trailing,
+      ],
+    );
+    if (!stack) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        row,
+        // Lined up with the title, past the 28 dp chip and its 10 dp gap.
+        Padding(padding: const EdgeInsets.only(left: 38), child: trailing),
       ],
     );
   }
