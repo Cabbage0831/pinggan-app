@@ -207,7 +207,7 @@ extension PlanQueries on AppDatabase {
       final key = (e.date, e.slot);
       final paid = payments[key]?.id;
       final out =
-          (e.foodId != null && dishes.contains(e.foodId)) ||
+          (e.foodId != null && dishes.contains(e.foodId) && e.costRm != null) ||
           (paid != null && e.mealPaymentId == paid);
       if (out) meals.putIfAbsent(key, () => []).add(e);
     }
