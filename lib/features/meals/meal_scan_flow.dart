@@ -295,6 +295,15 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
 
   Future<void> _editItem(int i) async {
     final item = _items[i];
+    final food = item.food;
+    if (food != null) {
+      // One of the user's foods: the same sheet it was added with, so a dish
+      // keeps its portions and a cooked weight stays cooked.
+      final changed = await askPlateAmount(context, ref, food, current: item);
+      if (changed == null || !mounted) return;
+      setState(() => _items[i] = changed);
+      return;
+    }
     final grams = await showDialog<double>(
       context: context,
       builder: (_) => _GramsDialog(item: item),
@@ -637,10 +646,7 @@ class _ItemRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.grams > 0
-                      ? '${item.name} · ${item.added ? '' : '~'}'
-                            '${item.grams.round()} g'
-                      : item.name,
+                  [item.name, ?item.amountText].join(' · '),
                   style: text.titleSmall,
                 ),
                 if (item.added) const _AddedTag(),

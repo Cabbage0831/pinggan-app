@@ -87,21 +87,22 @@ void main() {
   });
 
   group('a food the user adds', () {
-    Food egg({double? yieldFactor}) => Food(
-      id: 'myfcd:egg',
-      name: 'Egg, chicken',
-      source: FoodSource.myfcd,
-      kind: FoodKind.ingredient,
-      kcal100g: 144,
-      protein100g: 12.6,
-      carb100g: 0.7,
-      fat100g: 9.9,
-      ediblePortionPct: 88,
-      cookedYieldFactor: yieldFactor,
-      macrosEstimated: false,
-      updatedAt: DateTime(2026),
-      deleted: false,
-    );
+    Food egg({double? yieldFactor, FoodKind kind = FoodKind.ingredient}) =>
+        Food(
+          id: 'myfcd:egg',
+          name: 'Egg, chicken',
+          source: FoodSource.myfcd,
+          kind: kind,
+          kcal100g: 144,
+          protein100g: 12.6,
+          carb100g: 0.7,
+          fat100g: 9.9,
+          ediblePortionPct: 88,
+          cookedYieldFactor: yieldFactor,
+          macrosEstimated: false,
+          updatedAt: DateTime(2026),
+          deleted: false,
+        );
 
     test('takes its numbers from the food, not a guess', () {
       final item = MealScanItem.fromFood(egg(), grams: 50);
@@ -132,6 +133,42 @@ void main() {
         more.macros.kcal,
         closeTo(macrosFor(food, grams: 180, cooked: true).kcal, 1e-9),
       );
+    });
+
+    test('a dish is shown as a portion and changes like one', () {
+      // BUG-028: a dish's grams are a share of the nominal plate.
+      final dish = egg(kind: FoodKind.dish);
+      final item = MealScanItem.fromFood(dish, grams: dishPlateGrams);
+      expect(item.isDish, isTrue);
+      expect(item.amountText, 'Regular');
+      final small = item.withGrams(0.75 * dishPlateGrams);
+      expect(small.amountText, 'Small');
+      expect(small.macros.kcal, closeTo(item.macros.kcal * 0.75, 1e-9));
+    });
+
+    test('says how much: guessed, weighed, cooked or none', () {
+      expect(nasiLemakScan().items.first.amountText, startsWith('~'));
+      const none = MealScanItem(
+        name: 'Gravy',
+        grams: 0,
+        macros: Macros(kcal: 50, proteinG: 0, carbG: 2, fatG: 4),
+      );
+      expect(none.amountText, isNull);
+      expect(MealScanItem.fromFood(egg(), grams: 50).amountText, '50 g');
+      final cooked = MealScanItem.fromFood(
+        egg(yieldFactor: 0.6),
+        grams: 120,
+        cooked: true,
+      );
+      expect(cooked.amountText, '120 g cooked');
+      // Still cooked at a new weight.
+      expect(cooked.withGrams(150).amountText, '150 g cooked');
+    });
+
+    test('cooked only counts for a food with a yield factor', () {
+      final item = MealScanItem.fromFood(egg(), grams: 50, cooked: true);
+      expect(item.cooked, isFalse);
+      expect(item.amountText, '50 g');
     });
 
     test('adds up with the scanned items', () {
