@@ -1,9 +1,26 @@
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 
 import '../app/config.dart';
 import 'drive_backup.dart';
+
+/// Fetches every page of a Drive file list, in order, by passing each
+/// page's `nextPageToken` to [fetchPage] until Drive sends none.
+@visibleForTesting
+Future<List<drive.File>> listAllPages(
+  Future<drive.FileList> Function(String? pageToken) fetchPage,
+) async {
+  final all = <drive.File>[];
+  String? token;
+  do {
+    final page = await fetchPage(token);
+    all.addAll(page.files ?? []);
+    token = page.nextPageToken;
+  } while (token?.isNotEmpty ?? false);
+  return all;
+}
 
 /// Backups in the user's own Google Drive, in its hidden app folder (scope
 /// drive.appdata: Pinggan can't see the rest of their Drive, and they
@@ -103,14 +120,17 @@ class GoogleDriveStore implements DriveStore {
 
   @override
   Future<List<DriveFile>> list() => _withDrive((api) async {
-    final result = await api.files.list(
-      spaces: _folder,
-      orderBy: 'modifiedTime desc',
-      pageSize: 100,
-      $fields: 'files(id,name,modifiedTime,size)',
+    final result = await listAllPages(
+      (token) => api.files.list(
+        spaces: _folder,
+        orderBy: 'modifiedTime desc',
+        pageSize: 1000,
+        $fields: 'nextPageToken,files(id,name,modifiedTime,size)',
+        pageToken: token,
+      ),
     );
     return [
-      for (final f in result.files ?? const <drive.File>[])
+      for (final f in result)
         if (f.id != null)
           (
             id: f.id!,
