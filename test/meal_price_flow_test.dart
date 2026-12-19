@@ -218,6 +218,19 @@ void main() {
     expect(find.textContaining('last RM 6.00'), findsOneWidget);
     await tester.tap(find.text('Mee goreng'));
     await settle();
+    expect(find.text('Add Regular · RM 6.00'), findsOneWidget);
+    // Prices are per gram: a Large plate is filled in at the Large price.
+    await tester.tap(find.text('Large'));
+    await settle();
+    expect(find.text('Add Large · RM 8.40'), findsOneWidget);
+    await tester.tap(find.text('Regular'));
+    await settle();
+    expect(find.text('Add Regular · RM 6.00'), findsOneWidget);
+    // A price the user typed stays when the portion changes.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Price You Paid'),
+      '6',
+    );
     await tester.tap(find.text('Large'));
     await settle();
     await tapText('Add Large · RM 6.00');

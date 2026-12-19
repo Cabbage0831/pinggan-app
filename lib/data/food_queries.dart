@@ -215,7 +215,8 @@ extension FoodQueries on AppDatabase {
   }
 
   /// Changes an entry's amount (FR-LOG-8), recomputed from its food. An
-  /// item priced by hand keeps its price per gram.
+  /// item priced by hand keeps its price per raw gram, so switching between
+  /// raw and cooked weights doesn't change what the food cost.
   Future<void> updateEntryAmount(
     MealEntry entry, {
     required double grams,
@@ -229,7 +230,21 @@ extension FoodQueries on AppDatabase {
             entry.costRm != null &&
             entry.costMethod == CostMethod.ingredients
         ? MealEntriesCompanion(
-            costRm: Value(entry.costRm! * grams / entry.grams),
+            costRm: Value(
+              roundSen(
+                entry.costRm! *
+                    rawGrams(
+                      grams: grams,
+                      cooked: cooked,
+                      cookedYieldFactor: food.cookedYieldFactor,
+                    ) /
+                    rawGrams(
+                      grams: entry.grams,
+                      cooked: entry.isCooked,
+                      cookedYieldFactor: food.cookedYieldFactor,
+                    ),
+              ),
+            ),
           )
         : costColumns(
             await loadPriceBook(),

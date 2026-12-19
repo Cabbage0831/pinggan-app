@@ -115,13 +115,33 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
 
   String get _meal => slotName(widget.slot).toLowerCase();
 
+  /// The price filled in for the picked portion, so it can follow portion
+  /// changes until the user types their own.
+  String _filledPrice = '';
+
   void _pick(Food dish) => setState(() {
     _dish = dish;
     _share = 1;
     _mode = _Mode.picked;
-    final last = _book.quoteFor(dish);
-    _price.text = last == null ? '' : last.rm.toStringAsFixed(2);
+    _fillPrice();
   });
+
+  void _setShare(double share) => setState(() {
+    final typed = _price.text != _filledPrice;
+    _share = share;
+    if (!typed) _fillPrice();
+  });
+
+  /// What the last price paid for this dish works out to for the chosen
+  /// portion: prices are kept per gram, so a Large plate's price is not
+  /// what a Regular one costs.
+  void _fillPrice() {
+    final last = _book.quoteFor(_dish!);
+    _filledPrice = last == null
+        ? ''
+        : roundSen(last.costFor(_share * dishPlateGrams)).toStringAsFixed(2);
+    _price.text = _filledPrice;
+  }
 
   void _startEstimate() => setState(() {
     _mode = _Mode.estimate;
@@ -283,7 +303,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         ],
         selected: {_share},
         showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => _share = s.single),
+        onSelectionChanged: (s) => _setShare(s.single),
       ),
       _Macros(macros: m, estimated: dish.macrosEstimated),
       _PriceField(controller: _price, onChanged: () => setState(() {})),
