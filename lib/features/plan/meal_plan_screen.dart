@@ -1,5 +1,3 @@
-import '../../domain/food_name.dart';
-
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/plan_queries.dart';
+import '../../domain/food_name.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/places.dart';
 import '../../domain/pricing.dart';

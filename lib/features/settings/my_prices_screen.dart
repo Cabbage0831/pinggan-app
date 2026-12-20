@@ -1,11 +1,10 @@
-import '../../domain/food_name.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/settings_queries.dart';
+import '../../domain/food_name.dart';
 import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';

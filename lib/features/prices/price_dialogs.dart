@@ -1,8 +1,7 @@
-import '../../domain/food_name.dart';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/food_name.dart';
 import '../common/widgets.dart';
 
 final _money = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
