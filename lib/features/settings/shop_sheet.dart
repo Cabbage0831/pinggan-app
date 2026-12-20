@@ -149,12 +149,19 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
           choice.code == widget.current &&
           choice.ownName == widget.currentOwnName;
       return ListTile(
+        // TalkBack says "selected" on the saved shop (BUG-041).
+        selected: picked,
         title: Text(title),
         subtitle: subtitle == null
             ? null
             : Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: picked
-            ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
+            ? ExcludeSemantics(
+                child: Icon(
+                  Icons.check,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              )
             : null,
         onTap: () => Navigator.of(context).pop(choice),
       );

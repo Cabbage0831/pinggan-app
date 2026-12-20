@@ -44,6 +44,27 @@ void main() {
 
   Future<Profile> profile() => db.watchProfile().first.then((p) => p!);
 
+  test('theme: System until changed, saved as light or dark', () async {
+    expect(await db.readThemeChoice(), ThemeChoice.system);
+    expect(await db.readMeta(themeKey), isNull);
+    for (final c in [ThemeChoice.dark, ThemeChoice.light]) {
+      await db.saveThemeChoice(c);
+      expect(await db.watchThemeChoice().first, c);
+    }
+    expect(await db.readMeta(themeKey), 'light');
+    await db.saveThemeChoice(ThemeChoice.system);
+    expect(await db.readMeta(themeKey), isNull);
+  });
+
+  test('an unknown theme value follows the phone', () {
+    for (final v in [null, '', 'sepia', 'Dark']) {
+      expect(parseThemeChoice(v), ThemeChoice.system, reason: '$v');
+    }
+    for (final c in ThemeChoice.values) {
+      expect(parseThemeChoice(themeChoiceValue(c)), c);
+    }
+  });
+
   test('sets range: 10–20 until saved', () async {
     expect(await db.watchSetsRange().first, defaultSetsRange);
     await db.saveSetsRange((low: 12, high: 18));

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../app/reminders.dart';
+import '../../app/theme_mode.dart';
 import '../../app/version.dart';
 import '../../data/backup.dart';
 import '../../data/database.dart';
@@ -64,6 +65,7 @@ class SettingsScreen extends ConsumerWidget {
     final ownShop = ref.watch(_ownShopProvider).value;
     final drive = ref.watch(driveStatusProvider).value;
     final photoDays = ref.watch(photoAutoDeleteProvider).value;
+    final theme = ref.watch(currentThemeChoiceProvider);
     final shopCode = profile?.favouritePremiseCode;
     final shop = shopCode == null
         ? null
@@ -220,6 +222,40 @@ class SettingsScreen extends ConsumerWidget {
               if (r != null) await db.saveSetsRange(r);
             },
           ),
+        ]),
+        _Section('Reminders', [
+          for (final r in reminders)
+            _ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
+        ]),
+        _Section('App', [
+          _Row(
+            'Theme',
+            value: _themeLabel(theme),
+            onTap: () async {
+              final choice = await showDialog<ThemeChoice>(
+                context: context,
+                builder: (context) => SimpleDialog(
+                  title: const Text('Theme'),
+                  children: [
+                    for (final c in ThemeChoice.values)
+                      ListTile(
+                        // TalkBack says "selected" on the current one.
+                        selected: c == theme,
+                        title: Text(_themeLabel(c)),
+                        subtitle: c == ThemeChoice.system
+                            ? const Text('Follows your phone')
+                            : null,
+                        trailing: c == theme
+                            ? const ExcludeSemantics(child: Icon(Icons.check))
+                            : null,
+                        onTap: () => Navigator.of(context).pop(c),
+                      ),
+                  ],
+                ),
+              );
+              if (choice != null) await db.saveThemeChoice(choice);
+            },
+          ),
           SwitchRow(
             title: 'Haptics',
             subtitle:
@@ -229,10 +265,6 @@ class SettingsScreen extends ConsumerWidget {
             value: ref.watch(hapticsOnProvider).value ?? true,
             onChanged: db.saveHapticsOn,
           ),
-        ]),
-        _Section('Reminders', [
-          for (final r in reminders)
-            _ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
         ]),
         _Section('Your Data', [
           _Row(
@@ -261,9 +293,10 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     for (final d in photoAutoDeleteChoices)
                       ListTile(
+                        selected: d == photoDays,
                         title: Text(d == null ? 'Never' : 'After $d days'),
                         trailing: d == photoDays
-                            ? const Icon(Icons.check)
+                            ? const ExcludeSemantics(child: Icon(Icons.check))
                             : null,
                         onTap: () => Navigator.of(context).pop((d,)),
                       ),
@@ -390,7 +423,7 @@ class SettingsScreen extends ConsumerWidget {
     String json,
   ) async {
     final when = _exportedAt(json);
-    final ok = await _confirm(
+    final ok = await confirmDanger(
       context,
       title: 'Restore This Backup?',
       body:
@@ -430,7 +463,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
-    final ok = await _confirm(
+    final ok = await confirmDanger(
       context,
       title: 'Delete All Data?',
       body:
@@ -453,34 +486,6 @@ class SettingsScreen extends ConsumerWidget {
     await db.tidyMealPhotos(ref.read(mealPhotoStoreProvider));
     container.invalidate(startupProvider);
   }
-
-  static Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String body,
-    required String action,
-  }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: context.colors.danger,
-              ),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
 
   static void _say(BuildContext context, String message) =>
       ScaffoldMessenger.of(context)
@@ -528,6 +533,13 @@ class _Section extends StatelessWidget {
     );
   }
 }
+
+/// The Theme setting's name, in the row and its dialog.
+String _themeLabel(ThemeChoice c) => switch (c) {
+  ThemeChoice.system => 'System',
+  ThemeChoice.light => 'Light',
+  ThemeChoice.dark => 'Dark',
+};
 
 /// A 56 dp row: label on the left, value and › on the right.
 class _Row extends StatelessWidget {

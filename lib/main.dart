@@ -5,17 +5,36 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'app/theme_mode.dart';
 import 'data/database.dart';
+import 'data/settings_queries.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _registerFontLicences();
+  final db = AppDatabase();
+  final theme = await _themeChoice(db);
   runApp(
     ProviderScope(
-      overrides: [databaseProvider.overrideWithValue(AppDatabase())],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        initialThemeChoiceProvider.overrideWithValue(theme),
+      ],
       child: const PingganApp(),
     ),
   );
+}
+
+/// The Theme setting, read before the first frame so someone who picked
+/// Light on a phone in dark mode doesn't see a dark loading screen first.
+/// If the database can't be read, the app opens following the phone and
+/// the start-up screen shows the same error ("Pinggan could not start").
+Future<ThemeChoice> _themeChoice(AppDatabase db) async {
+  try {
+    return await db.readThemeChoice();
+  } on Object {
+    return ThemeChoice.system;
+  }
 }
 
 /// Adds the bundled fonts' SIL Open Font Licences to the app's licences page.

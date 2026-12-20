@@ -39,6 +39,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
     required this.brandTrack,
     required this.brandDeep,
     required this.cautionBg,
+    required this.onAccentCard,
+    required this.onDanger,
+    required this.onHighlight,
+    required this.highlightBorder,
   });
 
   /// The page behind the cards.
@@ -140,6 +144,19 @@ class PingganColors extends ThemeExtension<PingganColors> {
   /// Behind a note to double-check (an unsure scan).
   final Color cautionBg;
 
+  /// Text on the deep accent cards (Workout today, a saved label).
+  final Color onAccentCard;
+
+  /// Text on a [danger] fill.
+  final Color onDanger;
+
+  /// Main text on [highlight] (chart tooltips).
+  final Color onHighlight;
+
+  /// The edge of the [highlight] card; it only shows in dark, where the
+  /// card is otherwise the same as the page around it.
+  final Color highlightBorder;
+
   /// The light theme: the colours from the Pinggan design canvas.
   static const light = PingganColors(
     background: Color(0xFFF6F6F3),
@@ -175,6 +192,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
     brandTrack: Color(0xFFC8E3DD),
     brandDeep: Color(0xFF0A3F38),
     cautionBg: Color(0xFFFFF4D6),
+    onAccentCard: Color(0xFFFFFFFF),
+    onDanger: Color(0xFFFFFFFF),
+    onHighlight: Color(0xFFFFFFFF),
+    highlightBorder: Color(0xFF17191C),
   );
 
   /// The dark theme. Every text colour reads at 4.5:1 or better on
@@ -213,6 +234,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
     brandTrack: Color(0xFF1F3B36),
     brandDeep: Color(0xFFCDEDE7),
     cautionBg: Color(0xFF3A3115),
+    onAccentCard: Color(0xFFFFFFFF),
+    onDanger: Color(0xFF2A0A07),
+    onHighlight: Color(0xFFECEFEE),
+    highlightBorder: Color(0xFF3A4240),
   );
 
   /// Every token by name, for tests.
@@ -250,6 +275,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
     ('brandTrack', brandTrack),
     ('brandDeep', brandDeep),
     ('cautionBg', cautionBg),
+    ('onAccentCard', onAccentCard),
+    ('onDanger', onDanger),
+    ('onHighlight', onHighlight),
+    ('highlightBorder', highlightBorder),
   ];
 
   @override
@@ -287,6 +316,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
     Color? brandTrack,
     Color? brandDeep,
     Color? cautionBg,
+    Color? onAccentCard,
+    Color? onDanger,
+    Color? onHighlight,
+    Color? highlightBorder,
   }) => PingganColors(
     background: background ?? this.background,
     surface: surface ?? this.surface,
@@ -321,6 +354,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
     brandTrack: brandTrack ?? this.brandTrack,
     brandDeep: brandDeep ?? this.brandDeep,
     cautionBg: cautionBg ?? this.cautionBg,
+    onAccentCard: onAccentCard ?? this.onAccentCard,
+    onDanger: onDanger ?? this.onDanger,
+    onHighlight: onHighlight ?? this.onHighlight,
+    highlightBorder: highlightBorder ?? this.highlightBorder,
   );
 
   @override
@@ -372,6 +409,10 @@ class PingganColors extends ThemeExtension<PingganColors> {
       brandTrack: Color.lerp(brandTrack, other.brandTrack, t)!,
       brandDeep: Color.lerp(brandDeep, other.brandDeep, t)!,
       cautionBg: Color.lerp(cautionBg, other.cautionBg, t)!,
+      onAccentCard: Color.lerp(onAccentCard, other.onAccentCard, t)!,
+      onDanger: Color.lerp(onDanger, other.onDanger, t)!,
+      onHighlight: Color.lerp(onHighlight, other.onHighlight, t)!,
+      highlightBorder: Color.lerp(highlightBorder, other.highlightBorder, t)!,
     );
   }
 }

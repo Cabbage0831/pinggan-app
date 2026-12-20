@@ -239,6 +239,112 @@ void main() {
     });
   });
 
+  // Item 18, PR 9: the key screens in the dark theme, following the phone
+  // (Theme: System).
+  testWidgets('main screens in dark', skip: !Platform.isLinux, (tester) async {
+    await withClock(Clock.fixed(now), () async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+      final db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
+      await tester.runAsync(() => _seed(db, now));
+
+      Future<void> settle([int frames = 30]) async {
+        for (var i = 0; i < frames; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<void> shot(String name) async {
+        await settle();
+        await expectLater(
+          find.byType(PingganApp),
+          matchesGoldenFile('screens/${name}_dark.png'),
+        );
+      }
+
+      Future<void> tab(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(label),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            httpClientProvider.overrideWithValue(offlineClient()),
+            restAlarmProvider.overrideWithValue(_NoAlarm()),
+          ],
+          child: const PingganApp(),
+        ),
+      );
+      await settle(40);
+      expect(
+        Theme.of(tester.element(find.byType(NavigationBar))).brightness,
+        Brightness.dark,
+      );
+      await shot('today');
+      await tab('Workout');
+      await shot('workout');
+      await tab('Log Food');
+      await shot('log_food');
+      await tab('Progress');
+      await shot('progress');
+      await tab('Settings');
+      await shot('settings');
+
+      await tab('Home');
+      await settle(5);
+      await tester.drag(find.text('Meals').first, const Offset(0, 3000));
+      await settle(5);
+      await tester.tap(find.text('Plan').first);
+      await settle(5);
+      final plan = find.widgetWithText(OutlinedButton, 'Plan My Week').first;
+      await tester.ensureVisible(plan);
+      await settle(3);
+      await tester.tap(plan);
+      await settle(40);
+      await tester.tap(find.text('Make My Plan'));
+      await settle(60);
+      await shot('plan_meals');
+      await tester.tap(find.text('Shopping List').first);
+      await shot('plan_shopping');
+      await tester.tap(find.text('Meals'));
+      await settle(5);
+
+      await tester.pageBack();
+      await settle(10);
+      await tab('Workout');
+      await settle(5);
+      await tester.tap(find.text('Train Anyway'));
+      await settle(10);
+      await tester.tap(find.text('Upper A').last);
+      await settle(20);
+      await tester.enterText(find.byType(TextField).at(0), '40');
+      await tester.enterText(find.byType(TextField).at(1), '8');
+      await tester.tap(find.byTooltip('Set 1 done'));
+      await shot('session');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(db.close);
+    });
+  });
+
   testWidgets('plan shopping list from shop prices', skip: !Platform.isLinux, (
     tester,
   ) async {

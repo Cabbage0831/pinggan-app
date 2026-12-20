@@ -26,6 +26,7 @@ const _settingKeys = {
   'meal_photo_auto_delete',
   'plan_leave_out',
   'haptics',
+  'theme_mode',
 };
 
 /// AppMeta keys that say the bundled lists are loaded. Cleared after a

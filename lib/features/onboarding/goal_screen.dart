@@ -432,7 +432,7 @@ class _TargetsCard extends StatelessWidget {
             Text(
               '$grams g',
               style: text.titleMedium?.copyWith(
-                color: Colors.white,
+                color: context.colors.onHighlight,
                 fontSize: 18,
               ),
             ),
@@ -465,7 +465,9 @@ class _TargetsCard extends StatelessWidget {
                   ),
                   Text(
                     '${groupDigits(targets.kcal)} kcal',
-                    style: text.displaySmall?.copyWith(color: Colors.white),
+                    style: text.displaySmall?.copyWith(
+                      color: context.colors.onHighlight,
+                    ),
                   ),
                 ],
               ),

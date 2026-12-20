@@ -102,9 +102,13 @@ class SectionCard extends StatelessWidget {
             ? context.colors.highlight
             : context.colors.surface,
         gradient: accent ? accentCardGradient(scheme) : null,
-        border: dark || accent
+        border: accent
             ? null
-            : Border.all(color: context.colors.border),
+            : Border.all(
+                color: dark
+                    ? context.colors.highlightBorder
+                    : context.colors.border,
+              ),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
@@ -115,14 +119,6 @@ class SectionCard extends StatelessWidget {
     );
   }
 }
-
-/// The fill of a bold card in the tab's colour, for white text. It
-/// darkens rather than lightens, so white text stays at 4.5:1 or better.
-LinearGradient accentCardGradient(ColorScheme scheme) => LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [scheme.primary, Color.lerp(scheme.primary, Colors.black, 0.22)!],
-);
 
 /// A card's title with a small icon chip in the tab's colour:
 /// "(◔) Today's Macros". [trailing] sits at the right (an average, a count).
@@ -427,6 +423,7 @@ Future<bool> confirmDanger(
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.colors.danger,
+              foregroundColor: context.colors.onDanger,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(action),

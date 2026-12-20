@@ -52,8 +52,9 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     Widget home,
-    List<Override> overrides,
-  ) async {
+    List<Override> overrides, {
+    Brightness brightness = Brightness.light,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -72,7 +73,10 @@ void main() {
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: buildAppTheme(accent: TabAccent.logFood),
+          theme: buildAppTheme(
+            accent: TabAccent.logFood,
+            brightness: brightness,
+          ),
           home: home,
         ),
       ),
@@ -157,6 +161,44 @@ void main() {
     await shot(tester, 'meal_review_large_text');
     expect(tester.takeException(), isNull);
     tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await close(tester);
+  });
+
+  // Item 18, PR 9: the same screens in the dark theme.
+  testWidgets('scan screens in dark', skip: !Platform.isLinux, (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pump(tester, const AddFromLabelScreen(), [
+      labelScannerProvider.overrideWithValue(FakeLabelScanner(result: _oatBar)),
+      labelPhotoPickerProvider.overrideWithValue(FakeLabelPhotoPicker()),
+    ], brightness: Brightness.dark);
+    await settle(tester);
+    await tester.tap(find.text('Take Photo'));
+    await settle(tester);
+    // The filled form: chips, From Photo tags and the Save button.
+    await tester.drag(find.byType(ListView), const Offset(0, -420));
+    await shot(tester, 'add_from_label_filled_dark');
+    await close(tester);
+
+    final photo = (await tester.runAsync(_platePhoto))!;
+    final scan = nasiLemakScan(model: 'gemini-3.5-flash-lite', sambalGrams: 0);
+    await pump(
+      tester,
+      MealScanReviewScreen(
+        scan: scan,
+        photo: photo,
+        day: isoDay(DateTime(2026, 12, 12)),
+        slot: MealSlot.lunch,
+        dishes: const [],
+      ),
+      [mealPhotoStoreProvider.overrideWithValue(MemoryMealPhotoStore())],
+      brightness: Brightness.dark,
+    );
+    await tester.runAsync(
+      () => precacheImage(MemoryImage(photo), _ctx(tester)),
+    );
+    await shot(tester, 'meal_review_dark');
     await close(tester);
   });
 }

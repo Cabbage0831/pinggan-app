@@ -138,6 +138,28 @@ void main() {
     var profile = await tester.runAsync(() => db.watchProfile().first);
     expect(profile!.favouritePremiseCode, 3302);
 
+    await tester.tap(find.text('Favourite Shop'));
+    await waitFor(find.text('Shop Not Listed?'));
+    await settle();
+    // The saved shop is marked for TalkBack too, not only by its tick
+    // (BUG-041).
+    await tester.tap(find.text('Sort by Distance'));
+    await waitFor(find.widgetWithText(ListTile, 'PASAR SELAYANG BARU'));
+    await settle();
+    final selected = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .where((t) => t.selected)
+        .map((t) => (t.title! as Text).data);
+    expect(selected, ['PASAR SELAYANG BARU']);
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.widgetWithText(ListTile, 'PASAR SELAYANG BARU')),
+      isSemantics(isSelected: true),
+    );
+    semantics.dispose();
+    Navigator.of(tester.element(find.text('Shop Not Listed?'))).pop();
+    await settle();
+
     // A shop PriceCatcher doesn't visit, with a KL branch's prices.
     await tester.tap(find.text('Favourite Shop'));
     await waitFor(find.text('Shop Not Listed?'));
