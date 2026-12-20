@@ -15,6 +15,7 @@ import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../common/chart_tip.dart';
 import '../common/empty_state.dart';
 import '../common/widgets.dart';
 import '../plan/plan_setup_screen.dart';
@@ -521,103 +522,129 @@ class _WeightChart extends StatelessWidget {
               ),
       ),
     );
-    return LineChart(
-      LineChartData(
-        minX: 0,
-        maxX: lastX,
-        minY: axis.lo,
-        maxY: axis.hi,
-        clipData: const FlClipData.none(),
-        lineTouchData: LineTouchData(
-          touchSpotThreshold: 24,
-          getTouchedSpotIndicator: (bar, indexes) => [
-            for (final _ in indexes)
-              bar == dots
-                  ? TouchedSpotIndicatorData(
-                      FlLine(color: context.colors.divider, strokeWidth: 1),
-                      FlDotData(
-                        getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                          radius: 5,
-                          color: primary,
-                          strokeWidth: 0,
-                        ),
-                      ),
-                    )
-                  : null,
-          ],
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => context.colors.highlight,
-            tooltipBorder: BorderSide(color: context.colors.highlightBorder),
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItems: (spots) => [
-              for (final s in spots)
-                s.bar == dots
-                    ? LineTooltipItem(
-                        weighInTip(points[s.spotIndex]),
-                        _tipStyle(context),
-                      )
-                    : null,
+    final bars = [
+      if (planSpots != null)
+        LineChartBarData(
+          spots: planSpots,
+          color: context.colors.textMuted,
+          barWidth: 1.5,
+          dashArray: const [5, 4],
+          dotData: const FlDotData(show: false),
+        ),
+      if (trendSpots != null)
+        LineChartBarData(
+          spots: trendSpots,
+          color: primary,
+          barWidth: 2.5,
+          isStrokeCapRound: true,
+          dotData: const FlDotData(show: false),
+        ),
+    ];
+    // The weigh-in dots are last, so their index is the count before them.
+    final dotsIndex = bars.length;
+    return ChartTip(
+      builder: (context, tip, onTouch) {
+        // A tip left from before a weigh-in was deleted shows nothing.
+        final i = tip != null && tip < dots.spots.length ? tip : null;
+        final shown = dots.copyWith(showingIndicators: [?i]);
+        return LineChart(
+          LineChartData(
+            minX: 0,
+            maxX: lastX,
+            minY: axis.lo,
+            maxY: axis.hi,
+            clipData: const FlClipData.none(),
+            // Tooltips on a tap or long press only (see ChartTip).
+            showingTooltipIndicators: [
+              if (i != null)
+                ShowingTooltipIndicators([
+                  LineBarSpot(shown, dotsIndex, shown.spots[i]),
+                ]),
             ],
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        gridData: FlGridData(
-          drawVerticalLine: false,
-          horizontalInterval: axis.step,
-          getDrawingHorizontalLine: (_) =>
-              FlLine(color: context.colors.divider, strokeWidth: 1),
-        ),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(),
-          rightTitles: const AxisTitles(),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: _scaled(context, 36),
-              interval: axis.step,
-              getTitlesWidget: (v, meta) => SideTitleWidget(
-                meta: meta,
-                child: Text(kgLabel(v), style: _axisStyle(context)),
+            lineTouchData: LineTouchData(
+              handleBuiltInTouches: false,
+              touchCallback: (event, response) => onTouch(
+                event,
+                response?.lineBarSpots
+                    ?.where((s) => s.barIndex == dotsIndex)
+                    .firstOrNull
+                    ?.spotIndex,
+              ),
+              touchSpotThreshold: 24,
+              getTouchedSpotIndicator: (bar, indexes) => [
+                for (final _ in indexes)
+                  bar == dots
+                      ? TouchedSpotIndicatorData(
+                          FlLine(color: context.colors.divider, strokeWidth: 1),
+                          FlDotData(
+                            getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                              radius: 5,
+                              color: primary,
+                              strokeWidth: 0,
+                            ),
+                          ),
+                        )
+                      : null,
+              ],
+              touchTooltipData: LineTouchTooltipData(
+                getTooltipColor: (_) => context.colors.highlight,
+                tooltipBorder: BorderSide(
+                  color: context.colors.highlightBorder,
+                ),
+                fitInsideHorizontally: true,
+                fitInsideVertically: true,
+                getTooltipItems: (spots) => [
+                  for (final s in spots)
+                    s.bar == dots
+                        ? LineTooltipItem(
+                            weighInTip(points[s.spotIndex]),
+                            _tipStyle(context),
+                          )
+                        : null,
+                ],
               ),
             ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: _scaled(context, 22),
-              interval: lastX,
-              getTitlesWidget: (v, meta) => SideTitleWidget(
-                meta: meta,
-                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                child: Text(
-                  shortDate(v == 0 ? from : to),
-                  style: _axisStyle(context),
+            borderData: FlBorderData(show: false),
+            gridData: FlGridData(
+              drawVerticalLine: false,
+              horizontalInterval: axis.step,
+              getDrawingHorizontalLine: (_) =>
+                  FlLine(color: context.colors.divider, strokeWidth: 1),
+            ),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(),
+              rightTitles: const AxisTitles(),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: _scaled(context, 36),
+                  interval: axis.step,
+                  getTitlesWidget: (v, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(kgLabel(v), style: _axisStyle(context)),
+                  ),
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: _scaled(context, 22),
+                  interval: lastX,
+                  getTitlesWidget: (v, meta) => SideTitleWidget(
+                    meta: meta,
+                    fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                    child: Text(
+                      shortDate(v == 0 ? from : to),
+                      style: _axisStyle(context),
+                    ),
+                  ),
                 ),
               ),
             ),
+            lineBarsData: [...bars, shown],
           ),
-        ),
-        lineBarsData: [
-          if (planSpots != null)
-            LineChartBarData(
-              spots: planSpots,
-              color: context.colors.textMuted,
-              barWidth: 1.5,
-              dashArray: const [5, 4],
-              dotData: const FlDotData(show: false),
-            ),
-          if (trendSpots != null)
-            LineChartBarData(
-              spots: trendSpots,
-              color: primary,
-              barWidth: 2.5,
-              isStrokeCapRound: true,
-              dotData: const FlDotData(show: false),
-            ),
-          dots,
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -836,117 +863,127 @@ class _IntakeCard extends StatelessWidget {
             // week) with the same timing as every other bar.
             child: AnimatedFill(
               value: 1,
-              builder: (context, t) => BarChart(
-                duration: t < 1 ? Duration.zero : fillDuration,
-                curve: fillCurve,
-                BarChartData(
-                  maxY: top,
-                  minY: 0,
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (_) => context.colors.highlight,
-                      tooltipBorder: BorderSide(
-                        color: context.colors.highlightBorder,
-                      ),
-                      fitInsideHorizontally: true,
-                      fitInsideVertically: true,
-                      getTooltipItem: (group, _, _, _) => BarTooltipItem(
-                        intakeTip(week[group.x], n),
-                        _tipStyle(context),
+              builder: (context, t) => ChartTip(
+                builder: (context, tip, onTouch) => BarChart(
+                  duration: t < 1 ? Duration.zero : fillDuration,
+                  curve: fillCurve,
+                  BarChartData(
+                    maxY: top,
+                    minY: 0,
+                    // Tooltips on a tap or long press only (see ChartTip).
+                    barTouchData: BarTouchData(
+                      handleBuiltInTouches: false,
+                      touchCallback: (event, response) =>
+                          onTouch(event, response?.spot?.touchedBarGroupIndex),
+                      touchTooltipData: BarTouchTooltipData(
+                        getTooltipColor: (_) => context.colors.highlight,
+                        tooltipBorder: BorderSide(
+                          color: context.colors.highlightBorder,
+                        ),
+                        fitInsideHorizontally: true,
+                        fitInsideVertically: true,
+                        getTooltipItem: (group, _, _, _) => BarTooltipItem(
+                          intakeTip(week[group.x], n),
+                          _tipStyle(context),
+                        ),
                       ),
                     ),
-                  ),
-                  borderData: FlBorderData(
-                    show: true,
-                    border: Border(
-                      bottom: BorderSide(color: context.colors.inputBorder),
+                    borderData: FlBorderData(
+                      show: true,
+                      border: Border(
+                        bottom: BorderSide(color: context.colors.inputBorder),
+                      ),
                     ),
-                  ),
-                  gridData: const FlGridData(show: false),
-                  alignment: BarChartAlignment.spaceAround,
-                  extraLinesData: ExtraLinesData(
-                    horizontalLines: [
-                      HorizontalLine(
-                        y: target,
-                        color: context.colors.text,
-                        strokeWidth: 1.25,
-                        dashArray: const [4, 4],
-                        label: HorizontalLineLabel(
-                          show: true,
-                          alignment: Alignment.topRight,
-                          padding: const EdgeInsets.only(bottom: 4),
-                          style: _axisStyle(context)
-                              .copyWith(color: context.colors.text),
-                          labelResolver: (_) {
-                            final word =
-                                cycling &&
-                                    (n == Nutrient.kcal || n == Nutrient.carbs)
-                                ? 'Avg Target'
-                                : 'Target';
-                            return n == Nutrient.kcal
-                                ? '$word ${groupDigits(goal.kcalTarget)}'
-                                : '$word ${grams(n.targetOf(goal))}';
+                    gridData: const FlGridData(show: false),
+                    alignment: BarChartAlignment.spaceAround,
+                    extraLinesData: ExtraLinesData(
+                      horizontalLines: [
+                        HorizontalLine(
+                          y: target,
+                          color: context.colors.text,
+                          strokeWidth: 1.25,
+                          dashArray: const [4, 4],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            alignment: Alignment.topRight,
+                            padding: const EdgeInsets.only(bottom: 4),
+                            style: _axisStyle(context)
+                                .copyWith(color: context.colors.text),
+                            labelResolver: (_) {
+                              final word =
+                                  cycling &&
+                                      (n == Nutrient.kcal ||
+                                          n == Nutrient.carbs)
+                                  ? 'Avg Target'
+                                  : 'Target';
+                              return n == Nutrient.kcal
+                                  ? '$word ${groupDigits(goal.kcalTarget)}'
+                                  : '$word ${grams(n.targetOf(goal))}';
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: const AxisTitles(),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: _scaled(context, 22),
+                          getTitlesWidget: (v, meta) {
+                            final i = v.toInt();
+                            final isToday = week[i].date == today;
+                            return SideTitleWidget(
+                              meta: meta,
+                              child: Text(
+                                _days[i],
+                                style: isToday
+                                    ? _axisStyle(context).copyWith(
+                                        color: context.colors.text,
+                                        fontWeight: FontWeight.w600,
+                                      )
+                                    : _axisStyle(context),
+                              ),
+                            );
                           },
                         ),
                       ),
+                    ),
+                    barGroups: [
+                      for (final (i, d) in week.indexed)
+                        BarChartGroupData(
+                          x: i,
+                          showingTooltipIndicators: [
+                            if (tip == i && d.logged) 0,
+                          ],
+                          barRods: [
+                            if (d.logged)
+                              BarChartRodData(
+                                toY: n.of(d) * t,
+                                width: 28,
+                                // Today is still filling up: a light fill
+                                // with an edge in the full colour, so the
+                                // bar still reads at 3:1.
+                                color: d.date == today
+                                    ? _todayColor(context.colors, n)
+                                    : _color(context.colors, n),
+                                borderSide: d.date == today
+                                    ? BorderSide(
+                                        color: _color(context.colors, n),
+                                        width: 2,
+                                      )
+                                    : const BorderSide(
+                                        color: Colors.transparent,
+                                        width: 0,
+                                      ),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(),
-                    rightTitles: const AxisTitles(),
-                    leftTitles: const AxisTitles(),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: _scaled(context, 22),
-                        getTitlesWidget: (v, meta) {
-                          final i = v.toInt();
-                          final isToday = week[i].date == today;
-                          return SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              _days[i],
-                              style: isToday
-                                  ? _axisStyle(context).copyWith(
-                                      color: context.colors.text,
-                                      fontWeight: FontWeight.w600,
-                                    )
-                                  : _axisStyle(context),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  barGroups: [
-                    for (final (i, d) in week.indexed)
-                      BarChartGroupData(
-                        x: i,
-                        barRods: [
-                          if (d.logged)
-                            BarChartRodData(
-                              toY: n.of(d) * t,
-                              width: 28,
-                              // Today is still filling up: a light fill
-                              // with an edge in the full colour, so the
-                              // bar still reads at 3:1.
-                              color: d.date == today
-                                  ? _todayColor(context.colors, n)
-                                  : _color(context.colors, n),
-                              borderSide: d.date == today
-                                  ? BorderSide(
-                                      color: _color(context.colors, n),
-                                      width: 2,
-                                    )
-                                  : const BorderSide(
-                                      color: Colors.transparent,
-                                      width: 0,
-                                    ),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                        ],
-                      ),
-                  ],
                 ),
               ),
             ),
