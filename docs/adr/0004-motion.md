@@ -30,13 +30,22 @@ app had no motion polish and three problems:
 2. **Keep predictive back for pushed screens.** Replacing it with
    shared-axis would remove the system back-swipe peek. When motion is
    reduced, `withMotionTransitions` swaps in a 150 ms fade.
-3. **`animations` (Flutter team, BSD, 150/160 pub points, RM 0) is only
-   for swapping content in place:** fade-through on Today's Logged / Plan
-   card. The tab change uses the incoming half of fade-through, built from
-   `FadeTransition` and `ScaleTransition`, because `FadeThroughTransition`
-   expects the old page to fade out first. The tabs sit in an
-   `IndexedStack` (which keeps each tab's scroll position), so the old tab
-   is already gone and the first 30% of the transition would be blank.
+3. **Swipe between the five tabs** (Law, 20 Dec, replacing a tab fade).
+   The tabs are a `PageView` of kept-alive pages, so each keeps its scroll
+   and data as the `IndexedStack` did. Each page gets its own tab colour,
+   so a page sliding in isn't drawn in the old tab's colour until the
+   swipe passes halfway. Tapping a tab further than one away jumps to its
+   neighbour and slides one page, so the tabs in between never flash past.
+   When motion is reduced, a tap jumps straight to the tab, but a swipe
+   still follows the finger (it's direct manipulation). Sheets and pushed
+   screens sit above the pages, so nothing swipes under them. Material's
+   bottom-navigation guidance advises against sideways motion between
+   tabs; Law chose it anyway. The clashes are handled: chart tooltips show
+   on a tap or long press only (`ChartTip`), so a drag across a chart
+   switches the tab instead of flashing a tooltip, and the chip rows scroll
+   first.
+   `animations` (Flutter team, BSD, 150/160 pub points, RM 0) is used only
+   for the in-place fade-through on Today's Logged / Plan card.
 4. **Count-ups only on the two receipts** (`CountUp`, `ReceiptLine.counting`).
    They never apply to numbers the user types. Screen readers hear only the
    final value.
@@ -56,6 +65,12 @@ app had no motion polish and three problems:
 - Bottom sheets and dialogs keep Flutter's own slide, even when motion is
   reduced. They're short, and replacing them would mean wrapping every
   `showModalBottomSheet` call.
+- Widget tests that wait for something to appear must advance fake time
+  while they wait (the shared `waitFor` helpers pump 50 ms a loop), or a
+  tab slide never finishes. A tab is built only when it's first shown, so
+  a test can't find another tab's widgets without opening it. A vertical
+  drag over the tabs now loses touch slop to the page swipe, which moved
+  `progress_scrolled.png` 20 dp.
 - Widget tests that read a counted number need to pump `AppMotion.count`
   (or settle) first. Golden tests settle, so the goldens show final values
   and didn't change.

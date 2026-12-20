@@ -33,21 +33,29 @@ bool shownAfterResize(bool shown, ScrollMetrics m) =>
 /// [child], sliding up out of sight (clipped at its top edge, so it goes
 /// under whatever is above it) while [shown] is false. It stays built, so
 /// the text typed into it is kept, and screen readers skip it while hidden.
+/// Clipped only while it's moving or hidden: a text field's outline is
+/// drawn half outside its box, and a clip at rest would shave it off.
 class SlideUpHide extends StatelessWidget {
   const SlideUpHide({super.key, required this.shown, required this.child});
   final bool shown;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: AnimatedAlign(
-      alignment: Alignment.bottomCenter,
-      heightFactor: shown ? 1 : 0,
-      duration: shown
-          ? AppMotion.of(context, AppMotion.base)
-          : AppMotion.exitOf(context, AppMotion.base),
-      curve: shown ? AppMotion.standard : AppMotion.exit,
-      child: ExcludeSemantics(excluding: !shown, child: child),
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: shown ? 1 : 0),
+    duration: shown
+        ? AppMotion.of(context, AppMotion.base)
+        : AppMotion.exitOf(context, AppMotion.base),
+    curve: shown ? AppMotion.standard : AppMotion.exit,
+    child: ExcludeSemantics(excluding: !shown, child: child),
+    // The same widgets at rest and moving, so the field is never rebuilt.
+    builder: (context, height, child) => ClipRect(
+      clipBehavior: height >= 1 ? Clip.none : Clip.hardEdge,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: height,
+        child: child,
+      ),
     ),
   );
 }
