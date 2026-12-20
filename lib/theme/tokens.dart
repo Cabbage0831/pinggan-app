@@ -447,15 +447,37 @@ abstract final class AppMotion {
   /// Numbers counting up to a new value.
   static const count = Duration(milliseconds: 600);
 
+  /// The new tab fading in after a tab change. Short, so the most-tapped
+  /// control never feels slow.
+  static const tab = Duration(milliseconds: 210);
+
+  /// The Week Receipt printing out of the till when a plan is saved.
+  static const receiptPrint = Duration(milliseconds: 450);
+
+  /// One beat of a loading skeleton's pulse (it runs there and back).
+  static const pulse = Duration(milliseconds: 750);
+
   static const standard = Curves.easeOutCubic;
   static const exit = Curves.easeInCubic;
 
-  /// [duration], or nothing when the phone asks for less motion
-  /// (Settings → Accessibility → Remove animations).
+  /// Whether to keep motion to a minimum: the phone's Remove animations
+  /// setting, or the app's own Reduce Motion (the app puts that into the
+  /// same flag at its root, see `motionMediaQuery`).
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// [duration], or nothing when motion is [reduced].
   static Duration of(BuildContext context, Duration duration) =>
-      MediaQuery.maybeDisableAnimationsOf(context) ?? false
-      ? Duration.zero
-      : duration;
+      reduced(context) ? Duration.zero : duration;
+
+  /// The exit for an entrance of [duration]: about 70% as long, or nothing
+  /// when motion is [reduced].
+  static Duration exitOf(BuildContext context, Duration duration) =>
+      reduced(context) ? Duration.zero : exitFor(duration);
+
+  /// 70% of [duration]: exits run faster than entrances.
+  static Duration exitFor(Duration duration) =>
+      Duration(microseconds: (duration.inMicroseconds * 0.7).round());
 }
 
 /// Icon sizes, so the same kind of icon is the same size everywhere.

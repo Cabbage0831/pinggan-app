@@ -23,7 +23,7 @@ class _SkeletonCardState extends State<SkeletonCard>
     with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 750),
+    duration: AppMotion.pulse,
   );
 
   @override
@@ -31,7 +31,7 @@ class _SkeletonCardState extends State<SkeletonCard>
     super.didChangeDependencies();
     // Checked here, not in initState: the setting can change while the
     // card is up.
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (AppMotion.reduced(context)) {
       _pulse
         ..stop()
         ..value = 1;

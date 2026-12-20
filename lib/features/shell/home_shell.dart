@@ -60,15 +60,18 @@ class HomeShell extends ConsumerWidget {
     ref.listen(reminderSyncProvider, (_, _) {});
     ref.listen(budgetAlertProvider, (_, _) {});
     return Scaffold(
-      body: IndexedStack(
-        index: tab,
-        children: const [
-          TodayScreen(),
-          WorkoutScreen(),
-          LogFoodScreen(),
-          ProgressScreen(),
-          SettingsScreen(),
-        ],
+      body: TabFadeIn(
+        tab: tab,
+        child: IndexedStack(
+          index: tab,
+          children: const [
+            TodayScreen(),
+            WorkoutScreen(),
+            LogFoodScreen(),
+            ProgressScreen(),
+            SettingsScreen(),
+          ],
+        ),
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -85,4 +88,56 @@ class HomeShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Fades the new tab in (with a slight grow, Material's fade-through) each
+/// time [tab] changes; the first tab shows at once. Only the incoming half:
+/// [child] is an [IndexedStack] that keeps every tab's scroll position, so
+/// the old tab is already hidden. Taps go through while it fades, and
+/// nothing moves when motion is reduced.
+class TabFadeIn extends StatefulWidget {
+  const TabFadeIn({super.key, required this.tab, required this.child});
+  final int tab;
+  final Widget child;
+
+  @override
+  State<TabFadeIn> createState() => _TabFadeInState();
+}
+
+class _TabFadeInState extends State<TabFadeIn>
+    with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(
+    vsync: this,
+    duration: AppMotion.tab,
+    value: 1,
+  );
+  late final _curved = CurvedAnimation(
+    parent: _fade,
+    curve: AppMotion.standard,
+  );
+  late final _scale = Tween<double>(begin: 0.92, end: 1).animate(_curved);
+
+  @override
+  void didUpdateWidget(TabFadeIn old) {
+    super.didUpdateWidget(old);
+    if (widget.tab == old.tab) return;
+    if (AppMotion.reduced(context)) {
+      _fade.value = 1;
+    } else {
+      _fade.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _curved,
+    child: ScaleTransition(scale: _scale, child: widget.child),
+  );
 }

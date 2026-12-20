@@ -26,12 +26,17 @@ Future<String?> showAteOutSheet(
   required String day,
   required MealSlot slot,
 }) async {
+  // The sheet's own route, to wait for its slide-out (see Snap below).
+  ModalRoute<Object?>? sheet;
   final result = await showModalBottomSheet<_Result>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: context.colors.surface,
-    builder: (_) => _AteOutSheet(day: day, slot: slot),
+    builder: (sheetContext) {
+      sheet = ModalRoute.of(sheetContext);
+      return _AteOutSheet(day: day, slot: slot);
+    },
   );
   if (result case _WholeMeal() when context.mounted) {
     await showMealPriceSheet(context, day: day, slot: slot);
@@ -39,8 +44,10 @@ Future<String?> showAteOutSheet(
   // A new dish from a photo (Snap Meal, item 11).
   if (result case _Snap() when context.mounted) {
     // Let this sheet finish sliding away before the next one slides up:
-    // two sheets animating at once dropped frames.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    // two sheets animating at once dropped frames. `completed` resolves
+    // when the slide-out ends, however long it takes (none when motion is
+    // reduced); the result above arrives as soon as it starts.
+    await sheet?.completed;
     if (!context.mounted) return null;
     return snapMeal(context, ref, day: day, slot: slot);
   }
