@@ -7,7 +7,10 @@ import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/app/motion.dart';
 import 'package:pinggan_app/features/common/widgets.dart';
-import 'package:pinggan_app/features/shell/home_shell.dart';
+import 'package:pinggan_app/data/seed/bundled_foods.dart';
+import 'package:pinggan_app/features/log_food/food_picker.dart';
+import 'package:pinggan_app/features/log_food/log_food_screen.dart';
+import 'package:pinggan_app/features/settings/settings_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/queries.dart';
@@ -15,7 +18,7 @@ import 'package:pinggan_app/data/settings_queries.dart';
 
 import '../support/fake_prices.dart';
 
-/// Reduce Motion and the tab fade (item 18, PR 10 motion-polish).
+/// Reduce Motion and swiping between tabs (item 18, PR 10 motion-polish).
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -69,7 +72,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      // Fake time moves with real time, so slides (e.g. to a tab) finish.
+      await tester.pump(const Duration(milliseconds: 50));
     }
     expect(until, findsWidgets);
   }
@@ -85,22 +89,14 @@ void main() {
     return theme.pageTransitionsTheme.builders[theme.platform];
   }
 
-  double tabOpacity(WidgetTester tester) => tester
-      .widget<FadeTransition>(
-        find
-            .descendant(
-              of: find.byType(TabFadeIn),
-              matching: find.byType(FadeTransition),
-            )
-            .first,
-      )
-      .opacity
-      .value;
-
   Future<void> closeDb(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(db.close);
   }
+
+  /// Where the tab pages are now: 0 for Home, 4 for Settings.
+  double page(WidgetTester tester) =>
+      tester.widget<PageView>(find.byType(PageView)).controller!.page!;
 
   testWidgets('the first frame already has motion reduced', (tester) async {
     await tester.runAsync(() async {
@@ -153,42 +149,108 @@ void main() {
     expect(reduced(tester), isTrue);
     expect(transitions(tester), isA<ReducedMotionPageTransitionsBuilder>());
 
-    // Tabs now change without fading.
-    await tester.tap(find.text('Progress'));
+    // A tapped tab now shows at once, without sliding.
+    await tester.tap(find.text('Home'));
     await tester.pump();
-    expect(tabOpacity(tester), 1);
+    expect(page(tester), 0);
     await closeDb(tester);
   });
 
-  testWidgets('a new tab fades in, and each tab keeps its scroll', (
-    tester,
-  ) async {
+  Future<void> openHome(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     await tester.runAsync(onboard);
     await pumpApp(tester);
     await waitFor(tester, find.byType(NavigationBar));
-    expect(tabOpacity(tester), 1, reason: 'the first tab shows at once');
+  }
 
+  int selectedTab(WidgetTester tester) =>
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+
+  testWidgets('swipe left and right between the tabs', (tester) async {
+    await openHome(tester);
+    final pages = find.byType(PageView);
+    await tester.fling(pages, const Offset(-200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(page(tester), 1);
+    expect(selectedTab(tester), 1, reason: 'the nav bar follows');
+    await tester.fling(pages, const Offset(-200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), 2);
+    await tester.fling(pages, const Offset(200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), 1);
+    // Each tab is drawn in its own colour, also mid-swipe.
+    final logFood = tester.element(
+      find.byType(LogFoodScreen, skipOffstage: false),
+    );
+    expect(
+      Theme.of(logFood).colorScheme.primary,
+      buildAppTheme(accent: TabAccent.logFood).colorScheme.primary,
+    );
+    await closeDb(tester);
+  });
+
+  testWidgets('a far tab slides in from its neighbour, one page only', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await tester.tap(find.text('Settings').last);
+    await tester.pump();
+    await tester.pump(AppMotion.base ~/ 2);
+    // Mid-slide: between Progress and Settings, never past Workout.
+    expect(page(tester), allOf(greaterThan(3), lessThan(4)));
+    expect(selectedTab(tester), 4);
+    await tester.pumpAndSettle();
+    expect(page(tester), 4);
+    expect(selectedTab(tester), 4, reason: 'not left on a page passed');
+    await closeDb(tester);
+  });
+
+  testWidgets('no swiping while a sheet is open over a tab', (tester) async {
+    // Foods loaded before the app opens (writing them later, while the
+    // screens watch the database, deadlocks the test).
+    await tester.runAsync(() => ensureBundledFoods(db));
+    await openHome(tester);
+    await tester.tap(find.text('Log Food').last);
+    await tester.pumpAndSettle();
+    await waitFor(tester, find.byType(FoodRow));
+    await tester.tap(find.byType(FoodRow).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.fling(find.byType(BottomSheet), const Offset(-200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(selectedTab(tester), 2);
+    expect(page(tester), 2);
+    await closeDb(tester);
+  });
+
+  testWidgets('each tab keeps its scroll when swiped away', (tester) async {
+    await openHome(tester);
     await tester.tap(find.text('Settings').last);
     await tester.pumpAndSettle();
-    final settingsList = find.byType(Scrollable).last;
-    await tester.drag(settingsList, const Offset(0, -400));
+    final settingsList = find.descendant(
+      of: find.byType(SettingsScreen),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(settingsList.first, const Offset(0, -400));
     await tester.pumpAndSettle();
-    final offset = tester.state<ScrollableState>(settingsList).position.pixels;
+    final offset = tester
+        .state<ScrollableState>(settingsList.first)
+        .position
+        .pixels;
     expect(offset, greaterThan(0));
 
     await tester.tap(find.text('Home'));
-    await tester.pump();
-    await tester.pump(AppMotion.tab ~/ 2);
-    expect(tabOpacity(tester), allOf(greaterThan(0), lessThan(1)));
     await tester.pumpAndSettle();
-    expect(tabOpacity(tester), 1);
-
     await tester.tap(find.text('Settings').last);
     await tester.pumpAndSettle();
-    expect(tester.state<ScrollableState>(settingsList).position.pixels, offset);
+    expect(
+      tester.state<ScrollableState>(settingsList.first).position.pixels,
+      offset,
+    );
     await closeDb(tester);
   });
 }

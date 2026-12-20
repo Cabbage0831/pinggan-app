@@ -23,8 +23,9 @@ class HomeTab extends Notifier<int> {
 
 final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
-/// The five tabs from the designs.
-class HomeShell extends ConsumerWidget {
+/// The five tabs from the designs. Swipe left or right to move between
+/// them, or tap one below (item 18, PR 10).
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   static const workoutTab = 1;
@@ -48,9 +49,60 @@ class HomeShell extends ConsumerWidget {
     (icon: Icons.tune, label: 'Settings'),
   ];
 
+  static const _screens = [
+    TodayScreen(),
+    WorkoutScreen(),
+    LogFoodScreen(),
+    ProgressScreen(),
+    SettingsScreen(),
+  ];
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  late final _pages = PageController(initialPage: ref.read(homeTabProvider));
+
+  /// Set while the pages slide to a tab picked by a tap (or by another
+  /// screen), so the pages passed on the way don't become the tab.
+  bool _sliding = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// Slides to [tab] when the tab changes some other way than a swipe.
+  /// A tab further than one away jumps to its neighbour first, so the
+  /// slide is always one page long (no flashing past the tabs between).
+  Future<void> _slideTo(int tab) async {
+    final page = _pages.page?.round() ?? tab;
+    if (!_pages.hasClients || page == tab) return;
+    _sliding = true;
+    try {
+      if (AppMotion.reduced(context)) {
+        _pages.jumpToPage(tab);
+        return;
+      }
+      if ((tab - page).abs() > 1) {
+        _pages.jumpToPage(tab > page ? tab - 1 : tab + 1);
+      }
+      await _pages.animateToPage(
+        tab,
+        duration: AppMotion.base,
+        curve: AppMotion.standard,
+      );
+    } finally {
+      _sliding = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tab = ref.watch(homeTabProvider);
+    ref.listen(homeTabProvider, (_, next) => _slideTo(next));
     // Look for new price files in the background (build item 5).
     ref.listen(priceSyncProvider, (_, _) {});
     // The daily Google Drive backup, if it's on and due.
@@ -59,19 +111,29 @@ class HomeShell extends ConsumerWidget {
     // Keep reminders and budget alerts in step with Settings (build item 8).
     ref.listen(reminderSyncProvider, (_, _) {});
     ref.listen(budgetAlertProvider, (_, _) {});
+    final brightness = Theme.of(context).brightness;
     return Scaffold(
-      body: TabFadeIn(
-        tab: tab,
-        child: IndexedStack(
-          index: tab,
-          children: const [
-            TodayScreen(),
-            WorkoutScreen(),
-            LogFoodScreen(),
-            ProgressScreen(),
-            SettingsScreen(),
-          ],
-        ),
+      body: PageView(
+        controller: _pages,
+        // The tab becomes the page you swipe to as soon as it's more than
+        // half in view, like the nav bar's highlight.
+        onPageChanged: (page) {
+          if (!_sliding) ref.read(homeTabProvider.notifier).show(page);
+        },
+        children: [
+          for (final (i, screen) in HomeShell._screens.indexed)
+            // Each tab in its own colour, so the one sliding in isn't drawn
+            // in the old tab's colour until the swipe passes half way.
+            _KeepAlive(
+              child: Theme(
+                data: buildAppTheme(
+                  accent: HomeShell.accents[i],
+                  brightness: brightness,
+                ),
+                child: screen,
+              ),
+            ),
+        ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -81,7 +143,7 @@ class HomeShell extends ConsumerWidget {
           selectedIndex: tab,
           onDestinationSelected: ref.read(homeTabProvider.notifier).show,
           destinations: [
-            for (final t in _tabs)
+            for (final t in HomeShell._tabs)
               NavigationDestination(icon: Icon(t.icon), label: t.label),
           ],
         ),
@@ -90,54 +152,24 @@ class HomeShell extends ConsumerWidget {
   }
 }
 
-/// Fades the new tab in (with a slight grow, Material's fade-through) each
-/// time [tab] changes; the first tab shows at once. Only the incoming half:
-/// [child] is an [IndexedStack] that keeps every tab's scroll position, so
-/// the old tab is already hidden. Taps go through while it fades, and
-/// nothing moves when motion is reduced.
-class TabFadeIn extends StatefulWidget {
-  const TabFadeIn({super.key, required this.tab, required this.child});
-  final int tab;
+/// Keeps a tab alive while it's swiped away, so it keeps its scroll
+/// position and loaded data, as the tabs did before they could be swiped.
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
   final Widget child;
 
   @override
-  State<TabFadeIn> createState() => _TabFadeInState();
+  State<_KeepAlive> createState() => _KeepAliveState();
 }
 
-class _TabFadeInState extends State<TabFadeIn>
-    with SingleTickerProviderStateMixin {
-  late final _fade = AnimationController(
-    vsync: this,
-    duration: AppMotion.tab,
-    value: 1,
-  );
-  late final _curved = CurvedAnimation(
-    parent: _fade,
-    curve: AppMotion.standard,
-  );
-  late final _scale = Tween<double>(begin: 0.92, end: 1).animate(_curved);
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
 
   @override
-  void didUpdateWidget(TabFadeIn old) {
-    super.didUpdateWidget(old);
-    if (widget.tab == old.tab) return;
-    if (AppMotion.reduced(context)) {
-      _fade.value = 1;
-    } else {
-      _fade.forward(from: 0);
-    }
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
-
-  @override
-  void dispose() {
-    _curved.dispose();
-    _fade.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: _curved,
-    child: ScaleTransition(scale: _scale, child: widget.child),
-  );
 }

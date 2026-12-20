@@ -79,7 +79,8 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await tester.pump();
+        // Fake time moves with real time, so slides (e.g. to a tab) finish.
+        await tester.pump(const Duration(milliseconds: 50));
       }
       expect(finder, findsWidgets);
     }
@@ -129,7 +130,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      // Fake time moves with real time, so slides (e.g. to a tab) finish.
+      await tester.pump(const Duration(milliseconds: 50));
     }
     // The foods are priced once the price book loads.
     expect(

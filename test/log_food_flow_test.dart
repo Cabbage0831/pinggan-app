@@ -73,7 +73,8 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await tester.pump();
+        // Fake time moves with real time, so slides (e.g. to a tab) finish.
+        await tester.pump(const Duration(milliseconds: 50));
       }
       expect(finder, findsWidgets);
     }
@@ -88,8 +89,12 @@ void main() {
       ),
     );
     await waitFor(find.text('Breakfast'));
-    // Prices download in the background (build item 5).
+    // Prices download in the background (build item 5); Settings says so.
+    // Tabs are built when first visited, so look there and come back.
+    await tester.tap(find.text('Settings').last);
     await waitFor(find.text('Price data updated 19 Nov.', skipOffstage: false));
+    await tester.tap(find.text('Home'));
+    await waitFor(find.text('Breakfast'));
 
     // Breakfast is empty, so its row offers "Add food".
     final addFood = find.widgetWithText(OutlinedButton, 'Add Food').first;

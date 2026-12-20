@@ -98,7 +98,8 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await tester.pump();
+        // Fake time moves with real time, so slides (e.g. to a tab) finish.
+        await tester.pump(const Duration(milliseconds: 50));
       }
       expect(finder, findsWidgets);
     }
@@ -189,7 +190,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      // Fake time moves with real time, so slides (e.g. to a tab) finish.
+      await tester.pump(const Duration(milliseconds: 50));
     }
     expect(shared.single.name, 'pinggan-backup-$today.json');
     expect((jsonDecode(shared.single.text) as Map)['format'], 'pinggan-backup');
