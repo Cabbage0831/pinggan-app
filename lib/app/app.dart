@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import '../features/onboarding/about_you_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../theme/app_theme.dart';
 import 'providers.dart';
+import 'theme_mode.dart';
 
 class PingganApp extends ConsumerWidget {
   const PingganApp({super.key});
@@ -13,19 +15,38 @@ class PingganApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The whole app takes the selected tab's colour, so screens opened from
     // a tab match it.
-    final tab = ref.watch(homeTabProvider);
+    final accent = HomeShell.accents[ref.watch(homeTabProvider)];
     return MaterialApp(
       title: 'Pinggan',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(accent: HomeShell.accents[tab]),
+      theme: buildAppTheme(accent: accent),
+      darkTheme: buildAppTheme(accent: accent, brightness: Brightness.dark),
+      themeMode: ref.watch(themeModeProvider),
       // Switch colours with the tab, not 200 ms after it (the default
       // theme fade read as lag).
       themeAnimationDuration: Duration.zero,
-      // The designs are light-only for now; dark mode is Phase 2.
-      themeMode: ThemeMode.light,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: systemBarsFor(Theme.of(context)),
+        child: child!,
+      ),
       home: const _StartGate(),
     );
   }
+}
+
+/// Status and navigation bar colours for [theme]: light icons on dark.
+/// The home tabs have no app bar, so nothing else sets them.
+SystemUiOverlayStyle systemBarsFor(ThemeData theme) {
+  final dark = theme.brightness == Brightness.dark;
+  final c = theme.extension<PingganColors>()!;
+  return (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+      .copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: c.surface,
+        systemNavigationBarIconBrightness: dark
+            ? Brightness.light
+            : Brightness.dark,
+      );
 }
 
 /// Waits for start-up, then shows onboarding until a profile exists.

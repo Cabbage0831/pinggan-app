@@ -164,15 +164,14 @@ void main() {
     await settle();
 
     // Lunch reminder on: one daily plan at 13:00.
-    await scrollTo(find.text('Budget Alerts'));
-    await tester.tap(
-      find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is Semantics && w.properties.label == 'Lunch reminder',
-        ),
-        matching: find.byType(Switch),
+    final lunch = find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Lunch reminder',
       ),
+      matching: find.byType(Switch),
     );
+    await scrollTo(lunch);
+    await tester.tap(lunch);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );

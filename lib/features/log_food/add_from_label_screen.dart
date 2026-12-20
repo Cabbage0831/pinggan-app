@@ -569,19 +569,25 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                           Text(
                             'Saved Per 100 g',
                             style: text.bodySmall?.copyWith(
-                              color: Colors.white,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryFixed,
                             ),
                           ),
                           Text(
                             kcal(v.kcal),
                             style: text.headlineSmall?.copyWith(
-                              color: Colors.white,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryFixed,
                             ),
                           ),
                           Text(
                             'Protein ${grams(v.proteinG)} · Carbs ${grams(v.carbG)} · Fat ${grams(v.fatG)}',
                             style: text.bodySmall?.copyWith(
-                              color: Colors.white,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryFixed,
                             ),
                           ),
                         ],

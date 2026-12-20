@@ -19,6 +19,27 @@ const budgetAlertKey = 'budget_alert_sent';
 /// AppMeta key for haptics: "off" when turned off, absent when on.
 const hapticsKey = 'haptics';
 
+/// AppMeta key for the theme: "light" or "dark", absent to follow the phone.
+const themeKey = 'theme_mode';
+
+/// The Theme setting (Settings → App).
+enum ThemeChoice { system, light, dark }
+
+/// The stored value of [themeKey] as a [ThemeChoice]; anything else
+/// (absent, or from a newer app) follows the phone.
+ThemeChoice parseThemeChoice(String? v) => switch (v) {
+  'light' => ThemeChoice.light,
+  'dark' => ThemeChoice.dark,
+  _ => ThemeChoice.system,
+};
+
+/// [c] as stored under [themeKey]; null (no row) for System.
+String? themeChoiceValue(ThemeChoice c) => switch (c) {
+  ThemeChoice.system => null,
+  ThemeChoice.light => 'light',
+  ThemeChoice.dark => 'dark',
+};
+
 extension SettingsQueries on AppDatabase {
   Stream<String?> watchMeta(String key) => (select(
     appMeta,
@@ -54,6 +75,16 @@ extension SettingsQueries on AppDatabase {
 
   Future<void> saveHapticsOn(bool on) =>
       writeMeta(hapticsKey, on ? null : 'off');
+
+  /// The Theme setting, System until changed.
+  Stream<ThemeChoice> watchThemeChoice() =>
+      watchMeta(themeKey).map(parseThemeChoice);
+
+  Future<ThemeChoice> readThemeChoice() =>
+      readMeta(themeKey).then(parseThemeChoice);
+
+  Future<void> saveThemeChoice(ThemeChoice c) =>
+      writeMeta(themeKey, themeChoiceValue(c));
 
   Future<void> _updateProfile(ProfilesCompanion values) =>
       (update(profiles)..where((p) => p.id.equals(1))).write(

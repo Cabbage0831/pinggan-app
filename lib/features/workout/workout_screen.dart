@@ -441,7 +441,11 @@ class _WeekStrip extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-          child: const Icon(Icons.check, size: 14, color: Colors.white),
+          child: Icon(
+            Icons.check,
+            size: 14,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
         )
       : Container(
           width: 28,
@@ -505,13 +509,15 @@ class _TodayCard extends StatelessWidget {
                         if (doneToday) 'done',
                       ].join(' · '),
                       style: text.bodySmall?.copyWith(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimaryFixed,
                         fontWeight: doneToday ? FontWeight.w600 : null,
                       ),
                     ),
                     Text(
                       day.name,
-                      style: text.headlineSmall?.copyWith(color: Colors.white),
+                      style: text.headlineSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onPrimaryFixed,
+                      ),
                     ),
                   ],
                 ),
@@ -520,7 +526,9 @@ class _TodayCard extends StatelessWidget {
                 child: Text(
                   '$n exercise${n == 1 ? '' : 's'} · about ${estimateMinutes(day)} min',
                   textAlign: TextAlign.right,
-                  style: text.bodySmall?.copyWith(color: Colors.white),
+                  style: text.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onPrimaryFixed,
+                  ),
                 ),
               ),
             ],
@@ -530,13 +538,15 @@ class _TodayCard extends StatelessWidget {
               for (final e in day.exercises)
                 library[e.exerciseId]?.name ?? 'Exercise',
             ].join(', '),
-            style: text.bodyMedium?.copyWith(color: Colors.white),
+            style: text.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onPrimaryFixed,
+            ),
           ),
           FilledButton(
-            // White on the coloured card.
+            // Inverted on the coloured card: its text in the card's colour.
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).colorScheme.onPrimaryFixed,
+              foregroundColor: Theme.of(context).colorScheme.primaryFixed,
             ),
             onPressed: onStart,
             child: Text(doneToday ? 'Train It Again' : 'Start Session'),
@@ -819,19 +829,23 @@ class _ResumeCard extends StatelessWidget {
                     ? 'In progress · '
                           '${clockLabel(clock.now().difference(session.startedAt))} so far'
                     : 'Not finished · from ${shortDate(session.date)}',
-                style: text.bodySmall?.copyWith(color: Colors.white),
+                style: text.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimaryFixed,
+                ),
               ),
               Text(
                 dayName,
-                style: text.headlineSmall?.copyWith(color: Colors.white),
+                style: text.headlineSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onPrimaryFixed,
+                ),
               ),
             ],
           ),
           FilledButton(
-            // White on the coloured card.
+            // Inverted on the coloured card: its text in the card's colour.
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).colorScheme.onPrimaryFixed,
+              foregroundColor: Theme.of(context).colorScheme.primaryFixed,
             ),
             onPressed: () => resumeSession(context, session.id),
             child: const Text('Resume Session'),

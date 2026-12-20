@@ -265,10 +265,9 @@ TextStyle _axisStyle(BuildContext context) => TextStyle(
 double _scaled(BuildContext context, double size) =>
     MediaQuery.textScalerOf(context).scale(size);
 
-/// White text on the dark tooltip bubble of a chart.
-TextStyle _tipStyle(BuildContext context) =>
-    _axisStyle(context)
-        .copyWith(color: Colors.white, fontWeight: FontWeight.w600);
+/// Text on the tooltip bubble of a chart.
+TextStyle _tipStyle(BuildContext context) => _axisStyle(context)
+    .copyWith(color: context.colors.onHighlight, fontWeight: FontWeight.w600);
 
 /// A heading over a group of cards, with an optional control at the right
 /// (the week switcher). It wraps under large text instead of clipping.
@@ -548,6 +547,7 @@ class _WeightChart extends StatelessWidget {
           ],
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (_) => context.colors.highlight,
+            tooltipBorder: BorderSide(color: context.colors.highlightBorder),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (spots) => [
@@ -845,6 +845,9 @@ class _IntakeCard extends StatelessWidget {
                   barTouchData: BarTouchData(
                     touchTooltipData: BarTouchTooltipData(
                       getTooltipColor: (_) => context.colors.highlight,
+                      tooltipBorder: BorderSide(
+                        color: context.colors.highlightBorder,
+                      ),
                       fitInsideHorizontally: true,
                       fitInsideVertically: true,
                       getTooltipItem: (group, _, _, _) => BarTooltipItem(

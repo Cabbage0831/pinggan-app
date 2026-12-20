@@ -489,10 +489,10 @@ class _OutGrid extends StatelessWidget {
                             border: Border.all(color: context.colors.border),
                           ),
                           child: out.contains((w, s))
-                              ? const Icon(
+                              ? Icon(
                                   Icons.storefront,
                                   size: 16,
-                                  color: Colors.white,
+                                  color: scheme.onPrimary,
                                 )
                               : null,
                         ),

@@ -63,6 +63,8 @@ void main() {
         );
         expect(contrast(c.brandDeep, c.brandTrack), greaterThanOrEqualTo(4.5));
         expect(contrast(c.text, c.cautionBg), greaterThanOrEqualTo(4.5));
+        expect(contrast(c.onHighlight, c.highlight), greaterThanOrEqualTo(4.5));
+        expect(contrast(c.onDanger, c.danger), greaterThanOrEqualTo(4.5));
       });
 
       test('macro fills stand out from the track at 3:1', () {
@@ -74,9 +76,13 @@ void main() {
   }
 
   test('sets bars stand out from the target band at 3:1', () {
-    const c = PingganColors.light;
-    for (final fill in [TabAccent.workout.color, c.warning]) {
-      expect(contrast(fill, c.bandTrack), greaterThanOrEqualTo(3));
+    for (final (c, workout) in [
+      (PingganColors.light, TabAccent.workout.color),
+      (PingganColors.dark, TabAccent.workout.darkColor),
+    ]) {
+      for (final fill in [workout, c.warning]) {
+        expect(contrast(fill, c.bandTrack), greaterThanOrEqualTo(3));
+      }
     }
   });
 
@@ -93,7 +99,12 @@ void main() {
     for (final f in Directory('lib/features').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
       final src = f.readAsStringSync();
-      if (src.contains('AppColors.') || src.contains('Color(0x')) {
+      // Colors.white and Colors.black are right in one theme only (item 18,
+      // PR 9): use a token, or the scheme's onPrimary / onPrimaryFixed.
+      if (src.contains('AppColors.') ||
+          src.contains('Color(0x') ||
+          src.contains('Colors.white') ||
+          src.contains('Colors.black')) {
         offenders.add(f.path);
       }
     }
