@@ -19,6 +19,7 @@ import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/domain/pricing.dart';
 import 'package:pinggan_app/features/log_food/food_picker.dart';
+import 'package:pinggan_app/features/log_food/hide_on_scroll.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
 
 import 'package:pinggan_app/theme/app_theme.dart';
@@ -184,6 +185,7 @@ void main() {
       WidgetTester tester, {
       bool waitForList = true,
       _HeldPrices? held,
+      int filler = 0,
     }) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
@@ -210,6 +212,10 @@ void main() {
         await priced('Test tempe', 20, 10); // 20 g per RM
         await priced('Test chicken', 25, 15); // 16.7 g per RM
         await priced('Test bun', 2, 1); // not a protein source
+        // Enough foods to scroll the list.
+        for (var i = 0; i < filler; i++) {
+          await priced('Filler food $i', 10, 10);
+        }
         await db.logFood(
           food: tofu,
           day: isoDay(DateTime.now()),
@@ -243,6 +249,49 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
     }
+
+    testWidgets('the search bar slides away while the list scrolls down', (
+      tester,
+    ) async {
+      await open(tester, filler: 30);
+      final search = find.byType(FoodSearchField);
+      final chips = find.widgetWithText(ChoiceChip, 'All');
+      double searchHeight() => tester.getSize(find.byType(SlideUpHide)).height;
+      final shownHeight = searchHeight();
+      final chipsTop = tester.getTopLeft(chips).dy;
+      expect(shownHeight, greaterThan(0));
+
+      final list = find.descendant(
+        of: find.byType(FoodPicker),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+      await tester.drag(list, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      // Gone, the filters moved up into its place, and "Add To:" stays.
+      expect(searchHeight(), 0);
+      expect(tester.getTopLeft(chips).dy, lessThan(chipsTop));
+      expect(find.text('Add To:'), findsOneWidget);
+      expect(search, findsOneWidget, reason: 'kept, with what was typed');
+
+      // Back as soon as the list scrolls up a little.
+      await tester.drag(list, const Offset(0, 40));
+      await tester.pumpAndSettle();
+      expect(searchHeight(), shownHeight);
+      expect(tester.getTopLeft(chips).dy, chipsTop);
+
+      // Hidden, then a filter leaves too few foods to scroll: it comes back,
+      // so it can't get stuck out of reach.
+      await tester.drag(list, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(searchHeight(), 0);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Recent'));
+      await waitFor(tester, find.text('Test tofu'));
+      await tester.pumpAndSettle();
+      expect(searchHeight(), shownHeight);
+      await close(tester);
+    });
 
     testWidgets('Best Value lists protein for the money, best first', (
       tester,
