@@ -208,6 +208,8 @@ void main() {
       expect(soldInPack('BARANGAN SEGAR'), isFalse); // chicken, vegetables
       expect(soldInPack('BARANGAN KERING'), isFalse); // onions, mung beans
       expect(soldInPack(null), isFalse);
+      expect(soldInPack(''), isFalse);
+      expect(soldInPack('  '), isFalse);
     });
 
     test('totals: the share, the till, and what is left once ticked', () {

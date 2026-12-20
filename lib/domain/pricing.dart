@@ -21,10 +21,12 @@ const nearbyShopMaxKm = 15.0;
 const weighedOutGroups = {'BARANGAN SEGAR', 'BARANGAN KERING'};
 
 /// Whether a PriceCatcher item in DOSM's [itemGroup] is sold as a sealed
-/// pack rather than weighed out. Unknown groups count as weighed out, as
-/// every per-kg item did before.
-bool soldInPack(String? itemGroup) =>
-    itemGroup != null && !weighedOutGroups.contains(itemGroup);
+/// pack rather than weighed out. A missing or blank group counts as
+/// weighed out, as every per-kg item did before.
+bool soldInPack(String? itemGroup) {
+  final group = itemGroup?.trim() ?? '';
+  return group.isNotEmpty && !weighedOutGroups.contains(group);
+}
 
 /// A PriceCatcher shop near the favourite one, [km] from it.
 typedef NearbyShop = ({int code, String name, double km});
