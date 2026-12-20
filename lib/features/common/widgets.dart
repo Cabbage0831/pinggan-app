@@ -529,9 +529,8 @@ class MacroBar extends StatelessWidget {
                         ),
                     ],
                   ),
-                  // Two lines, so "+22 g Over" is never cut off.
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  // No line limit: under large text "+22 g Over" wraps
+                  // rather than being cut to "+22 g O…".
                   style: text.labelMedium,
                 ),
               ),
@@ -902,6 +901,35 @@ class TagPill extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A place on a list, "1", in a small circle in the tab's colour
+/// (Progress, the shopping list). Drawn with a number, not a medal emoji,
+/// so it looks the same on every phone.
+class RankBadge extends StatelessWidget {
+  const RankBadge(this.place, {super.key});
+  final int place;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: place == 1 ? scheme.primary : scheme.primaryContainer,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        '$place',
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: place == 1 ? scheme.onPrimary : scheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

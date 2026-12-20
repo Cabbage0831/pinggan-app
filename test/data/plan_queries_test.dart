@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/data/backup.dart';
@@ -10,6 +11,7 @@ import 'package:pinggan_app/data/meal_scan_queries.dart';
 import 'package:pinggan_app/data/plan_queries.dart';
 import 'package:pinggan_app/data/price_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
@@ -223,5 +225,45 @@ void main() {
     expect(await other.readPlanLeaveOut(), {'usda:171287'});
     expect((await other.watchFollowedPlan().first)!.id, id);
     expect(await other.watchPlanItems(id).first, isNotEmpty);
+  });
+
+  group('shopping-list ticks', () {
+    // A Saturday, then the Monday after.
+    final saturday = DateTime(2026, 12, 12, 10);
+    final monday = DateTime(2026, 12, 14, 8);
+
+    test('kept per plan for the week, then cleared', () async {
+      final id = await db.savePlan('Week', await makeWeek());
+      final other = await db.savePlan('Other', await makeWeek());
+      await withClock(Clock.fixed(saturday), () async {
+        await db.setPlanTicks(id, {'a', 'b'});
+        expect(await db.watchPlanTicks(id).first, {'a', 'b'});
+        expect(await db.watchPlanTicks(other).first, isEmpty);
+      });
+      // A new week, a new shop: last week's ticks are gone.
+      await withClock(Clock.fixed(monday), () async {
+        expect(await db.watchPlanTicks(id).first, isEmpty);
+      });
+    });
+
+    test('cleared by none, and with the plan', () async {
+      final id = await db.savePlan('Week', await makeWeek());
+      await db.setPlanTicks(id, {'a'});
+      await db.setPlanTicks(id, const {});
+      expect(await db.readMeta('$planTicksKeyPrefix$id'), isNull);
+      await db.setPlanTicks(id, {'a'});
+      await db.deletePlan(id);
+      expect(await db.readMeta('$planTicksKeyPrefix$id'), isNull);
+    });
+
+    test('not in backups: they belong to this phone\'s shop trip', () async {
+      final id = await db.savePlan('Week', await makeWeek());
+      await db.setPlanTicks(id, {'a'});
+      final json = await db.exportBackup();
+      final other = AppDatabase(NativeDatabase.memory());
+      addTearDown(other.close);
+      await other.restoreBackup(json);
+      expect(await other.watchPlanTicks(id).first, isEmpty);
+    });
   });
 }

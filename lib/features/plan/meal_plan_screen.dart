@@ -1,20 +1,29 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
-import '../../data/database.dart';
+import '../../data/database.dart' hide ReceiptLine;
 import '../../data/plan_queries.dart';
+import '../../data/settings_queries.dart';
 import '../../domain/food_name.dart';
+import '../../domain/food_value.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/places.dart';
 import '../../domain/pricing.dart';
+import '../../domain/shopping.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../common/empty_state.dart';
+import '../common/receipt.dart';
 import '../common/widgets.dart';
+import '../settings/settings_dialogs.dart';
 import 'plan_setup_screen.dart';
 
 /// Saved meal plans (B9): the one followed first, then newest first.
@@ -88,8 +97,8 @@ class MealPlansScreen extends ConsumerWidget {
   }
 }
 
-/// One plan (title "Meal Plan"): what it costs against the budget, each
-/// day's meals with swaps, and the shopping list. Either a fresh [draft]
+/// One plan (title "Meal Plan"): the Week Receipt, each day's meals with
+/// swaps, and the shopping list as a till roll. Either a fresh [draft]
 /// not saved yet, or a saved plan by [planId].
 class MealPlanScreen extends ConsumerStatefulWidget {
   const MealPlanScreen({super.key, this.planId, this.draft})
@@ -107,6 +116,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   late String? _planId = widget.planId;
   int _weekday = clock.now().weekday;
 
+  /// A draft's ticks, kept here until it's saved.
+  Set<String> _draftTicks = const {};
+
   bool get _saved => _planId != null;
 
   Future<void> _update(WeekPlan plan) async {
@@ -114,6 +126,14 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       await ref.read(databaseProvider).replacePlanItems(_planId!, plan);
     } else {
       setState(() => _draft = plan);
+    }
+  }
+
+  Future<void> _setTicks(Set<String> ids) async {
+    if (_saved) {
+      await ref.read(databaseProvider).setPlanTicks(_planId!, ids);
+    } else {
+      setState(() => _draftTicks = ids);
     }
   }
 
@@ -127,17 +147,28 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       'Week of ${DateFormat('d MMM').format(_nextMonday())}',
     );
     if (name == null || !mounted) return;
-    final id = await ref
-        .read(databaseProvider)
-        .savePlan(name, plan, follow: true);
+    final db = ref.read(databaseProvider);
+    final id = await db.savePlan(name, plan, follow: true);
+    if (_draftTicks.isNotEmpty) await db.setPlanTicks(id, _draftTicks);
     if (!mounted) return;
+    unawaited(ref.read(hapticsProvider).play(Buzz.planSaved));
     setState(() {
       _planId = id;
       _draft = null;
+      _draftTicks = const {};
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Saved. Today now shows this plan.')),
     );
+  }
+
+  Future<void> _setBudget(double? current) async {
+    final v = await showDialog<double>(
+      context: context,
+      builder: (_) => BudgetDialog(current: current),
+    );
+    if (v == null) return;
+    await ref.read(databaseProvider).saveBudget(v > 0 ? v : null);
   }
 
   @override
@@ -153,56 +184,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final foods = ref.watch(planFoodsProvider).value ?? const <PlanFood>[];
     final book = ref.watch(priceBookProvider).value;
     final leaveOut = ref.watch(planLeaveOutProvider).value ?? const {};
+    final ticks = _saved
+        ? ref.watch(planTicksProvider(_planId!)).value ?? const <String>{}
+        : _draftTicks;
+    // Loaded now, so the save buzz knows whether haptics are on.
+    ref.watch(hapticsProvider);
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(saved?.name ?? 'Meal Plan'),
-          actions: [
-            if (saved != null)
-              PopupMenuButton<String>(
-                onSelected: (v) async {
-                  final db = ref.read(databaseProvider);
-                  switch (v) {
-                    case 'follow':
-                      await db.followPlan(saved.followed ? null : saved.id);
-                    case 'rename':
-                      final name = await _askName(
-                        context,
-                        'Rename',
-                        saved.name,
-                      );
-                      if (name != null) await db.renamePlan(saved.id, name);
-                    case 'delete':
-                      if (!context.mounted) return;
-                      if (await confirmDanger(
-                        context,
-                        title: 'Delete this plan?',
-                        body: 'Meals you logged from it stay logged.',
-                      )) {
-                        await db.deletePlan(saved.id);
-                        if (context.mounted) Navigator.of(context).pop();
-                      }
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'follow',
-                    child: Text(saved.followed ? 'Stop Following' : 'Follow'),
-                  ),
-                  const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                  const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                ],
-              ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Meals'),
-              Tab(text: 'Shopping List'),
-            ],
-          ),
-        ),
         bottomNavigationBar: plan == null
             ? null
             : !_saved
@@ -217,45 +207,102 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     ref.read(databaseProvider).followPlan(saved.id),
               )
             : null,
-        body: plan == null
-            ? const Center(child: CircularProgressIndicator())
-            : TabBarView(
-                children: [
-                  ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    children: [
-                      _CostCard(plan: plan, budgetRm: budget),
-                      const SizedBox(height: 12),
-                      _DayPicker(
-                        weekday: _weekday,
-                        plan: plan,
-                        onPick: (w) => setState(() => _weekday = w),
-                      ),
-                      const SizedBox(height: 12),
-                      _DayCard(
-                        day: plan.days[_weekday - 1],
-                        onSwap: (item) => _swap(
-                          plan,
-                          plan.days[_weekday - 1],
-                          item.food!,
-                          foods,
-                          leaveOut,
+        // As on Add From Label: the header sits on the tinted band, which
+        // draws under the status bar itself.
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TabHeaderBand(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const BackButton(),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              saved?.name ?? 'Meal Plan',
+                              style: text.titleLarge,
+                            ),
+                          ),
                         ),
-                        onEditOut: (slot, out) =>
-                            _editOut(plan, plan.days[_weekday - 1], slot, out),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Grams are raw weights, before cooking.',
-                        style: text.bodySmall?.copyWith(
-                          color: context.colors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  _ShoppingTab(plan: plan, book: book),
-                ],
+                        if (saved != null) _PlanMenu(plan: saved),
+                      ],
+                    ),
+                    const TabBar(
+                      dividerColor: Colors.transparent,
+                      tabs: [
+                        Tab(text: 'Meals'),
+                        Tab(text: 'Shopping List'),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+              Expanded(
+                child: plan == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : TabBarView(
+                        children: [
+                          ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                            children: [
+                              _WeekReceipt(
+                                receipt: WeekReceipt.of(plan, budgetRm: budget),
+                                onSetBudget: () => _setBudget(budget),
+                              ),
+                              const SizedBox(height: 12),
+                              _DayPicker(
+                                weekday: _weekday,
+                                today: clock.now().weekday,
+                                plan: plan,
+                                onPick: (w) => setState(() => _weekday = w),
+                              ),
+                              const SizedBox(height: 12),
+                              _DayCard(
+                                day: plan.days[_weekday - 1],
+                                onSwap: (item) => _swap(
+                                  plan,
+                                  plan.days[_weekday - 1],
+                                  item.food!,
+                                  foods,
+                                  leaveOut,
+                                ),
+                                onEditOut: (slot, out) => _editOut(
+                                  plan,
+                                  plan.days[_weekday - 1],
+                                  slot,
+                                  out,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Grams are raw weights, before cooking.',
+                                style: text.bodySmall?.copyWith(
+                                  color: context.colors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          _ShoppingTab(
+                            plan: plan,
+                            book: book,
+                            ticked: ticks,
+                            onTick: _setTicks,
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -340,10 +387,51 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   }
 }
 
+/// A saved plan's menu: follow, rename, delete.
+class _PlanMenu extends ConsumerWidget {
+  const _PlanMenu({required this.plan});
+  final MealPlan plan;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PopupMenuButton<String>(
+    onSelected: (v) async {
+      final db = ref.read(databaseProvider);
+      switch (v) {
+        case 'follow':
+          await db.followPlan(plan.followed ? null : plan.id);
+        case 'rename':
+          final name = await _askName(context, 'Rename', plan.name);
+          if (name != null) await db.renamePlan(plan.id, name);
+        case 'delete':
+          if (!context.mounted) return;
+          if (await confirmDanger(
+            context,
+            title: 'Delete this plan?',
+            body: 'Meals you logged from it stay logged.',
+          )) {
+            await db.deletePlan(plan.id);
+            if (context.mounted) Navigator.of(context).pop();
+          }
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: 'follow',
+        child: Text(plan.followed ? 'Stop Following' : 'Follow'),
+      ),
+      const PopupMenuItem(value: 'rename', child: Text('Rename')),
+      const PopupMenuItem(value: 'delete', child: Text('Delete')),
+    ],
+  );
+}
+
+/// The swap sheet's value for a food: protein per ringgit for protein
+/// sources, the same measure as Log Food and Progress; price per 100 g for
+/// the rest, which are there for their calories.
 String _valueLine(PlanFood f) {
-  final p = rmPer10gProtein(f);
-  return p != null
-      ? '${rm(p)} per 10 g protein'
+  final v = isProteinSource(f.food) ? proteinPerRm(f.food, f.quote) : null;
+  return v != null
+      ? '${v.toStringAsFixed(1)} g protein per RM'
       : '${rm(f.rmPerGram * 100)} per 100 g';
 }
 
@@ -406,50 +494,66 @@ class _NameDialogState extends State<_NameDialog> {
   );
 }
 
-/// What the week costs, groceries and eating out, against the budget (B4).
-class _CostCard extends StatelessWidget {
-  const _CostCard({required this.plan, required this.budgetRm});
-  final WeekPlan plan;
-  final double? budgetRm;
+/// The week's cost printed as a receipt (item 18, PR 8): groceries and
+/// eating out, the 7-day total, a day's share, protein per ringgit, and
+/// the weekly budget, the same lines and bar as Today's receipt. Over
+/// budget is orange with stripes and says by how much: a tracker, not a
+/// judge.
+class _WeekReceipt extends StatelessWidget {
+  const _WeekReceipt({required this.receipt, required this.onSetBudget});
+  final WeekReceipt receipt;
+  final VoidCallback onSetBudget;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final total = plan.totalRm;
-    final budget = budgetRm != null && budgetRm! > 0 ? budgetRm : null;
-    final diff = budget == null ? null : budget - total;
-    return SectionCard(
-      accent: true,
-      gap: 6,
+    final r = receipt;
+    final perRm = r.proteinPerRm;
+    final budget = r.budgetRm;
+    final under = r.underRm;
+    return ReceiptCard(
+      gap: 10,
       children: [
-        Text(
-          '${rm(total)} for 7 days',
-          style: text.headlineSmall?.copyWith(color: Colors.white),
+        const CardTitle(Icons.receipt_long_outlined, 'Week Receipt'),
+        ReceiptLine('Groceries', rm(r.groceriesRm)),
+        if (r.eatingOutRm > 0) ReceiptLine('Eating Out', rm(r.eatingOutRm)),
+        const DashedRule(),
+        ReceiptLine('7 Days', rm(r.totalRm), bold: true),
+        ReceiptLine('A Day', rm(r.perDayRm)),
+        ReceiptLine(
+          'Protein per RM',
+          perRm == null ? '–' : '${perRm.toStringAsFixed(1)} g',
+          semanticsLabel: perRm == null
+              ? 'Protein per ringgit, not known'
+              : 'Protein per ringgit, ${perRm.toStringAsFixed(1)} grams. '
+                    'Higher is better.',
         ),
-        Text(
-          [
-            '${rm(total / 7)} a day',
-            if (plan.eatingOutRm > 0)
-              '${rm(plan.groceriesRm)} groceries + '
-                  '${rm(plan.eatingOutRm)} eating out',
-          ].join(' · '),
-          style: text.bodyMedium?.copyWith(color: Colors.white),
-        ),
-        if (diff != null)
-          Text(
-            diff >= 0
-                ? '${rm(diff)} under your ${rm(budget!)} budget'
-                : '${rm(-diff)} over your ${rm(budget!)} budget. Eating out '
-                      'less or leaving out pricier foods brings it down.',
-            style: text.bodyMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
+        const DashedRule(),
+        if (budget != null && under != null) ...[
+          ReceiptLine('Budget', '${rm(r.totalRm)} of ${rm(budget)}'),
+          FillBar(
+            value: r.totalRm / budget,
+            color: r.over
+                ? context.colors.warning
+                : Theme.of(context).colorScheme.primary,
+            striped: r.over,
+          ),
+          if (r.over) ...[
+            ReceiptLine('Over Budget', rm(-under), bold: true),
+            Text(
+              'Eating out less or leaving out pricier foods brings it down.',
+              style: text.bodySmall,
             ),
-          )
-        else
-          Text(
-            'Set a weekly food budget in Settings to compare.',
-            style: text.bodySmall?.copyWith(color: Colors.white),
+          ] else
+            ReceiptLine('Under Budget', rm(under), bold: true),
+        ] else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onSetBudget,
+              icon: const Icon(Icons.savings_outlined),
+              label: const Text('Set a Weekly Budget'),
+            ),
           ),
       ],
     );
@@ -459,22 +563,26 @@ class _CostCard extends StatelessWidget {
 class _DayPicker extends StatelessWidget {
   const _DayPicker({
     required this.weekday,
+    required this.today,
     required this.plan,
     required this.onPick,
   });
   final int weekday;
+  final int today;
   final WeekPlan plan;
   final ValueChanged<int> onPick;
 
   @override
   Widget build(BuildContext context) => Row(
     spacing: AppSpacing.xs,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       for (final d in plan.days)
         Expanded(
           child: _DayTile(
             day: d,
             selected: d.weekday == weekday,
+            today: d.weekday == today,
             onTap: () => onPick(d.weekday),
           ),
         ),
@@ -483,16 +591,19 @@ class _DayPicker extends StatelessWidget {
 }
 
 /// One day of the picker: its short name over what it costs, so the
-/// dearer days stand out before you open them. Every tile is the same
-/// width; the picked one is filled in the accent colour.
+/// dearer days stand out before you open them, and a dot under today.
+/// Every tile is the same width; the picked one is filled in the accent
+/// colour. At least 56 dp tall, and taller when the text is large.
 class _DayTile extends StatelessWidget {
   const _DayTile({
     required this.day,
     required this.selected,
+    required this.today,
     required this.onTap,
   });
   final PlanDay day;
   final bool selected;
+  final bool today;
   final VoidCallback onTap;
 
   @override
@@ -501,10 +612,15 @@ class _DayTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final cost = day.groceryRm + day.eatingOutRm;
     final fg = selected ? scheme.onPrimary : context.colors.text;
+    // Seven tiles share the row, so under large text each line shrinks to
+    // fit its tile instead of overflowing it.
+    Widget fit(Widget child) => FittedBox(fit: BoxFit.scaleDown, child: child);
     return Semantics(
       button: true,
       selected: selected,
-      label: '${weekdayName(day.weekday)}, ${rm(cost)}',
+      label:
+          '${weekdayName(day.weekday)}${today ? ', today' : ''}, '
+          '${rm(cost)}',
       excludeSemantics: true,
       child: Material(
         color: selected ? scheme.primary : context.colors.surface,
@@ -517,31 +633,47 @@ class _DayTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            height: 56,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 2,
-              children: [
-                Text(
-                  weekdayShort(day.weekday),
-                  maxLines: 1,
-                  style: text.labelMedium?.copyWith(color: fg),
-                ),
-                // Ringgit only: "RM" on all seven would crowd the tiles.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    cost.toStringAsFixed(2),
-                    maxLines: 1,
-                    style: text.bodySmall?.copyWith(
-                      color: selected
-                          ? scheme.onPrimary
-                          : context.colors.textMuted,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 2,
+                children: [
+                  fit(
+                    Text(
+                      weekdayShort(day.weekday),
+                      maxLines: 1,
+                      style: text.labelMedium?.copyWith(color: fg),
                     ),
                   ),
-                ),
-              ],
+                  // Ringgit only: "RM" on all seven would crowd the tiles.
+                  fit(
+                    Text(
+                      cost.toStringAsFixed(2),
+                      maxLines: 1,
+                      style: text.bodySmall?.copyWith(
+                        color: selected
+                            ? scheme.onPrimary
+                            : context.colors.textMuted,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: !today
+                          ? Colors.transparent
+                          : selected
+                          ? scheme.onPrimary
+                          : scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -550,7 +682,8 @@ class _DayTile extends StatelessWidget {
   }
 }
 
-/// One day: its targets and totals, then each meal with its foods.
+/// One day: its targets and totals, then each meal with its foods. Each
+/// food is a button that opens its swaps; a meal out opens its numbers.
 class _DayCard extends StatelessWidget {
   const _DayCard({
     required this.day,
@@ -567,8 +700,8 @@ class _DayCard extends StatelessWidget {
     final t = day.targets;
     final total = day.total;
     final kind = switch (t.kind) {
-      DayKind.training => 'Training day',
-      DayKind.rest => 'Lighter day',
+      DayKind.training => 'Training Day',
+      DayKind.rest => 'Lighter Day',
       DayKind.flat => null,
     };
     return SectionCard(
@@ -608,50 +741,18 @@ class _DayCard extends StatelessWidget {
         for (final MapEntry(key: slot, value: items) in day.meals.entries) ...[
           const Divider(height: 1),
           Text(slotName(slot), style: text.titleSmall),
-          if (items.isEmpty) Text('Nothing planned', style: text.bodySmall),
+          if (items.isEmpty) Text('Nothing Planned', style: text.bodySmall),
           for (final i in items)
-            InkWell(
+            _PlanItemRow(
+              item: i,
               onTap: i.isEatingOut
                   ? () => onEditOut(slot, i.eatingOut!)
                   : () => onSwap(i),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            i.isEatingOut
-                                ? 'Eating out'
-                                : shortFoodName(i.name),
-                            style: text.bodyMedium,
-                          ),
-                          Text(
-                            i.isEatingOut
-                                ? '~${kcal(i.macros.kcal)} · '
-                                      '${i.macros.proteinG.round()} g protein'
-                                : '${i.amount} · ${kcal(i.macros.kcal)}',
-                            style: text.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      rm(i.isEatingOut ? i.eatingOutRm : i.groceryRm),
-                      style: text.bodySmall,
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      i.isEatingOut ? Icons.edit_outlined : Icons.swap_horiz,
-                      size: 18,
-                      color: context.colors.textMuted,
-                      semanticLabel: i.isEatingOut ? 'Edit' : 'Swap',
-                    ),
-                  ],
-                ),
-              ),
+              semanticsLabel: i.isEatingOut
+                  ? 'Edit ${slotName(slot)} Out, '
+                        '${rm(i.eatingOutRm)}'
+                  : 'Swap ${shortFoodName(i.name)}, ${i.amount}, '
+                        '${rm(i.groceryRm)}',
             ),
         ],
       ],
@@ -659,11 +760,88 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-/// The week's foods to buy (B1, B6, B7), and why they were picked.
+/// One food (or meal out) of a day, a 48 dp button.
+class _PlanItemRow extends StatelessWidget {
+  const _PlanItemRow({
+    required this.item,
+    required this.onTap,
+    required this.semanticsLabel,
+  });
+  final PlanItem item;
+  final VoidCallback onTap;
+  final String semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final i = item;
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: i.isEatingOut ? 'Edit' : 'Swap',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          i.isEatingOut ? 'Eating Out' : shortFoodName(i.name),
+                          style: text.bodyMedium,
+                        ),
+                        Text(
+                          i.isEatingOut
+                              ? '~${kcal(i.macros.kcal)} · '
+                                    '${i.macros.proteinG.round()} g protein'
+                              : '${i.amount} · ${kcal(i.macros.kcal)}',
+                          style: text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    rm(i.isEatingOut ? i.eatingOutRm : i.groceryRm),
+                    style: text.bodySmall,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    i.isEatingOut ? Icons.edit_outlined : Icons.swap_horiz,
+                    size: 20,
+                    color: context.colors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The week's foods to buy (B1, B6, B7), printed like a till roll: grouped
+/// by where each price is from, ticked off in the shop, with what the
+/// week's share costs and what the till will charge.
 class _ShoppingTab extends StatelessWidget {
-  const _ShoppingTab({required this.plan, required this.book});
+  const _ShoppingTab({
+    required this.plan,
+    required this.book,
+    required this.ticked,
+    required this.onTick,
+  });
   final WeekPlan plan;
   final PriceBook? book;
+  final Set<String> ticked;
+  final ValueChanged<Set<String>> onTick;
 
   @override
   Widget build(BuildContext context) {
@@ -671,55 +849,113 @@ class _ShoppingTab extends StatelessWidget {
     final b = book;
     if (b == null) return const Center(child: CircularProgressIndicator());
     final lines = shoppingList(plan, b);
-    final why = [
-      for (final l in lines)
-        if (rmPer10gProtein(l.food) case final p?) (l.food, p),
-    ]..sort((x, y) => x.$2.compareTo(y.$2));
+    const padding = EdgeInsets.fromLTRB(16, 12, 16, 24);
+    if (lines.isEmpty) {
+      return ListView(
+        padding: padding,
+        children: const [
+          SectionCard(
+            children: [
+              EmptyState(
+                icon: Icons.storefront_outlined,
+                message: 'Every meal is eaten out, so there\'s nothing to buy.',
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    final onList = {for (final l in lines) l.food.id};
+    final done = ticked.intersection(onList);
+    final totals = tillTotals(lines, ticked: done);
+    final best = bestProteinPerRm(lines);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: padding,
       children: [
-        SectionCard(
-          gap: 12,
+        ReceiptCard(
+          gap: 8,
           children: [
             CardTitle(
               Icons.shopping_basket_outlined,
-              'To Buy',
-              trailing: Text(rm(plan.groceriesRm), style: text.bodySmall),
-            ),
-            if (lines.isEmpty)
-              Text(
-                'Nothing to buy: every meal is eaten out.',
+              'Shopping List',
+              trailing: Text(
+                done.isEmpty
+                    ? '${lines.length} items'
+                    : '${done.length} of ${lines.length} ticked',
                 style: text.bodySmall,
               ),
-            for (final l in lines) _ShoppingRow(line: l),
+            ),
+            for (final g in tillRoll(lines, b)) ...[
+              _GroupHeader(group: g),
+              for (final l in g.lines)
+                _ShoppingRow(
+                  line: l,
+                  ticked: done.contains(l.food.id),
+                  onTap: () => onTick(
+                    done.contains(l.food.id)
+                        ? done.difference({l.food.id})
+                        : {...done, l.food.id},
+                  ),
+                ),
+            ],
+            const DashedRule(),
+            ReceiptLine('This Week\'s Share', rm(totals.share)),
+            ReceiptLine('At the Till', rm(totals.till), bold: true),
+            if (done.isNotEmpty)
+              ReceiptLine('Left to Buy', rm(totals.left), bold: true),
             Text(
-              'Costs count what the week uses, so a big pack shows only '
-              'its share.',
+              'The share counts only what this week eats, so a big pack '
+              'shows part of its price. At the Till is whole packs.',
               style: text.bodySmall?.copyWith(color: context.colors.textMuted),
             ),
+            if (done.isNotEmpty)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => onTick(const {}),
+                  child: const Text('Clear Ticks'),
+                ),
+              ),
           ],
         ),
-        if (why.isNotEmpty) ...[
+        if (best.isNotEmpty) ...[
           const SizedBox(height: 12),
           SectionCard(
-            gap: 8,
+            gap: 10,
             children: [
-              const CardTitle(Icons.lightbulb_outline, 'Why These Foods'),
+              const CardTitle(
+                Icons.emoji_events_outlined,
+                'Best Protein per Ringgit',
+              ),
               Text(
-                'What 10 g of protein costs from each, cheapest first.',
+                'The protein foods on this list that give the most protein '
+                'for RM 1.',
                 style: text.bodySmall,
               ),
-              for (final (f, p) in why)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        shortFoodName(f.food.name),
-                        style: text.bodyMedium,
+              for (final (i, (f, v)) in best.indexed)
+                Semantics(
+                  label:
+                      '${i + 1}. ${shortFoodName(f.food.name)}, '
+                      '${v.toStringAsFixed(1)} grams per ringgit',
+                  excludeSemantics: true,
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      RankBadge(i + 1),
+                      Expanded(
+                        child: Text(
+                          shortFoodName(f.food.name),
+                          style: text.bodyMedium,
+                        ),
                       ),
-                    ),
-                    Text(rm(p), style: text.bodyMedium),
-                  ],
+                      Text(
+                        '${v.toStringAsFixed(1)} g per RM',
+                        style: text.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -729,54 +965,166 @@ class _ShoppingTab extends StatelessWidget {
   }
 }
 
+/// The heading over one shop's foods on the till roll.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.group});
+  final TillGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final km = group.km;
+    final (title, note) = switch (group.kind) {
+      PriceSourceKind.yours => ('Your Prices', null),
+      PriceSourceKind.yourShop => (group.shop ?? 'Your Shop', 'Your shop'),
+      PriceSourceKind.nearbyShop => (
+        group.shop ?? 'Nearby Shop',
+        km == null ? 'Near your shop' : '${distanceLabel(km)} from your shop',
+      ),
+      PriceSourceKind.median => ('Any Shop', 'Typical prices in your area'),
+    };
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Text.rich(
+              TextSpan(
+                text: title,
+                children: [
+                  if (note != null)
+                    TextSpan(
+                      text: '  ·  $note',
+                      style: text.bodySmall?.copyWith(
+                        color: context.colors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+              style: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const DashedRule(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One food on the till roll: a tick box, what to buy, and what the till
+/// charges for it. Ticked foods are struck through and stay where they
+/// are, so nothing moves under your thumb.
 class _ShoppingRow extends StatelessWidget {
-  const _ShoppingRow({required this.line});
+  const _ShoppingRow({
+    required this.line,
+    required this.ticked,
+    required this.onTap,
+  });
   final ShoppingLine line;
+  final bool ticked;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final q = line.food.quote;
     final weeks = line.weeksPerPack;
-    final buy = q.level == PriceLevel.personal
-        ? null
-        : 'Buy ${line.packsToBuy} × ${q.unitLabel} at ${rm(q.rm)}'
-              '${weeks != null ? ', lasts $weeks weeks' : ''}';
-    final cheaper = line.cheaper;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 2,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                shortFoodName(line.food.food.name),
-                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-            Text(rm(line.rm), style: text.bodyMedium),
-          ],
-        ),
-        Text(
-          ['${groupDigits(line.grams.round())} g this week', ?buy].join(' · '),
-          style: text.bodySmall,
-        ),
-        Text(
-          priceLevelName(q.level, area: q.area),
-          style: text.bodySmall?.copyWith(color: context.colors.textMuted),
-        ),
-        if (cheaper != null)
-          Text(
-            'Cheaper at ${cheaper.shop}'
-            '${cheaper.km == null ? '' : ' (${distanceLabel(cheaper.km!)} away)'}'
-            ': ${rm(cheaper.rm)} (${(cheaper.share * 100).round()}% less)',
-            style: text.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+    // "Lasts 3 weeks" only means something for a pack you take home.
+    final buy = [
+      '${groupDigits(line.grams.round())} g',
+      if (!soldLoose(q)) ...[
+        'Buy ${line.packsToBuy} × ${q.unitLabel}',
+        if (weeks != null) 'lasts $weeks weeks',
       ],
+    ].join(' · ');
+    final name = shortFoodName(line.food.food.name);
+    final price = rm(tillRm(line));
+    final cheaper = line.cheaper;
+    final muted = context.colors.textMuted;
+    return MergeSemantics(
+      child: Semantics(
+        label: '$name, $buy, $price',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Checkbox(value: ticked, onChanged: (_) => onTap()),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: text.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: ticked ? muted : null,
+                                  decoration: ticked
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              price,
+                              style: text.bodyMedium?.copyWith(
+                                color: ticked ? muted : null,
+                                decoration: ticked
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(buy, style: text.bodySmall),
+                        if (cheaper != null && !ticked)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 4,
+                            children: [
+                              Icon(
+                                Icons.sell_outlined,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              Expanded(
+                                child: Text(
+                                  'Cheaper at ${cheaper.shop}'
+                                  '${cheaper.km == null ? '' : ' (${distanceLabel(cheaper.km!)} away)'}'
+                                  ': ${rm(cheaper.rm)} '
+                                  '(${(cheaper.share * 100).round()}% less)',
+                                  style: text.bodySmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

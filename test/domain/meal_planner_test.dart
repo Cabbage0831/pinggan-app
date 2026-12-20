@@ -375,10 +375,81 @@ void main() {
     expect(roundPortion(chicken, 8), 0);
   });
 
-  test('RM per 10 g protein explains the picks', () {
-    // Eggs: RM 7.60 a kg, 12.6 g protein per 100 g → RM 0.60 per 10 g.
-    expect(rmPer10gProtein(eggs), closeTo(0.603, 0.001));
-    expect(rmPer10gProtein(oil), isNull);
+  group('Week Receipt', () {
+    test('adds up the week from the plan', () {
+      final week = planWeek([
+        for (var d = 1; d <= 7; d++)
+          DayRequest(weekday: d, targets: targets, cooking: cooking),
+      ], foods);
+      final r = WeekReceipt.of(week, budgetRm: 150);
+      expect(r.totalRm, closeTo(week.totalRm, 1e-9));
+      expect(r.perDayRm, closeTo(week.totalRm / 7, 1e-9));
+      final protein = week.days.fold(0.0, (a, d) => a + d.total.proteinG);
+      expect(r.proteinPerRm, closeTo(protein / week.totalRm, 1e-9));
+      expect(r.underRm, closeTo(150 - week.totalRm, 1e-9));
+      expect(r.over, isFalse);
+    });
+
+    test('over budget, no budget, nothing spent', () {
+      const over = WeekReceipt(
+        groceriesRm: 120,
+        eatingOutRm: 42.4,
+        proteinG: 1000,
+        budgetRm: 150,
+      );
+      expect(over.totalRm, closeTo(162.4, 1e-9));
+      expect(over.underRm, closeTo(-12.4, 1e-9));
+      expect(over.over, isTrue);
+
+      final week = planWeek([
+        for (var d = 1; d <= 7; d++)
+          DayRequest(weekday: d, targets: targets, cooking: cooking),
+      ], foods);
+      expect(WeekReceipt.of(week, budgetRm: 0).budgetRm, isNull);
+      expect(WeekReceipt.of(week).underRm, isNull);
+      expect(WeekReceipt.of(week).over, isFalse);
+
+      const free = WeekReceipt(groceriesRm: 0, eatingOutRm: 0, proteinG: 0);
+      expect(free.proteinPerRm, isNull);
+    });
+  });
+
+  group('cheaperElsewhere', () {
+    PriceSnapshot snap(int shop, double rm) => PriceSnapshot(
+      itemCode: 1,
+      level: SnapshotLevel.premise,
+      areaKey: '$shop',
+      medianRm: rm,
+      minRm: rm,
+      maxRm: rm,
+      nObs: 3,
+      asOfDate: '2026-12-10',
+    );
+    PriceBook book(List<PriceSnapshot> snaps) => PriceBook(
+      today: DateTime(2026, 12, 12),
+      premiseCode: 10,
+      premiseName: 'MY SHOP',
+      nearbyShops: const [(code: 11, name: 'NEXT DOOR', km: 3.2)],
+      maps: {
+        eggs.id: FoodPriceMap(
+          foodId: eggs.id,
+          itemCode: 1,
+          gramsPerUnit: 1000,
+          mappingConfidence: 1,
+        ),
+      },
+      snapshots: {for (final s in snaps) (1, s.level, s.areaKey): s},
+    );
+
+    test('a nearby shop comes with how far it is', () {
+      final c = cheaperElsewhere(book([snap(11, 6)]), eggs)!;
+      expect((c.shop, c.rm, c.km), ('NEXT DOOR', 6, 3.2));
+    });
+
+    test('the favourite shop has no distance', () {
+      final c = cheaperElsewhere(book([snap(10, 6)]), eggs)!;
+      expect((c.shop, c.km), ('MY SHOP', null));
+    });
   });
 
   group('cheaperElsewhere', () {
