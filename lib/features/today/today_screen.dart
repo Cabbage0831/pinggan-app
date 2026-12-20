@@ -8,6 +8,7 @@ import '../../data/database.dart';
 import '../../data/plan_queries.dart';
 import '../../data/price_queries.dart';
 import '../../data/queries.dart';
+import '../../domain/food_name.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
@@ -316,7 +317,7 @@ class _MealRow extends StatelessWidget {
         ),
       );
     }
-    final names = entries.map((e) => e.name.split(',').first).toSet();
+    final names = entries.map((e) => shortFoodName(e.name)).toSet();
     final summary =
         names.take(3).join(', ') +
         (names.length > 3 ? ' +${names.length - 3}' : '') +
@@ -486,7 +487,7 @@ class _PlannedMeal extends StatelessWidget {
                           '${rm(out.eatingOutRm)}'
                     : items.isEmpty
                     ? 'Nothing planned'
-                    : '${items.map((i) => '${i.name.split(',').first} '
+                    : '${items.map((i) => '${shortFoodName(i.name)} '
                               '${i.amount}').join(', ')} · '
                           '${kcal(total.kcal)}',
                 style: text.bodySmall,

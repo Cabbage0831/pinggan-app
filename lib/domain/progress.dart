@@ -1,5 +1,6 @@
 import '../data/database.dart';
 import '../data/queries.dart';
+import 'food_name.dart';
 import 'food_value.dart' show minProteinKcalShare;
 import 'training.dart';
 
@@ -237,9 +238,6 @@ List<ProteinValue> proteinPerRinggit(
   final kcal = <String, double>{};
   final eatenOut = <String>{};
 
-  // A food's variants ("Chicken breast, bone-in") count as one.
-  String short(String name) => name.split(',').first.trim();
-
   void add(String key, double cost, Iterable<MealEntry> items) {
     rm[key] = (rm[key] ?? 0) + cost;
     protein[key] =
@@ -253,12 +251,13 @@ List<ProteinValue> proteinPerRinggit(
     }
     final cost = e.costRm;
     if (cost == null) continue;
-    add(short(e.name), cost, [e]);
+    // A food's variants ("Chicken breast, bone-in") count as one.
+    add(shortFoodName(e.name), cost, [e]);
   }
   for (final p in payments) {
     final items = entries.where((e) => e.mealPaymentId == p.id).toList();
     if (items.isEmpty) continue;
-    final key = {for (final e in items) short(e.name)}.join(' + ');
+    final key = {for (final e in items) shortFoodName(e.name)}.join(' + ');
     eatenOut.add(key);
     add(key, p.priceRm, items);
   }

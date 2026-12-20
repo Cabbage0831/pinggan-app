@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/plan_queries.dart';
+import '../../domain/food_name.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
 import '../../domain/splits.dart';
@@ -277,7 +278,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           children: [
             ListTile(
               title: Text(
-                'Swap ${from.food.name.split(',').first}',
+                'Swap ${shortFoodName(from.food.name)}',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               subtitle: const Text('Cheapest for what it gives first.'),
@@ -293,7 +294,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.block),
-              title: Text('Never Suggest ${from.food.name.split(',').first}'),
+              title: Text('Never Suggest ${shortFoodName(from.food.name)}'),
               subtitle: const Text(
                 'Swaps it here and leaves it out of new '
                 'plans.',
@@ -623,7 +624,7 @@ class _DayCard extends StatelessWidget {
                           Text(
                             i.isEatingOut
                                 ? 'Eating out'
-                                : i.name.split(',').first,
+                                : shortFoodName(i.name),
                             style: text.bodyMedium,
                           ),
                           Text(
@@ -712,7 +713,7 @@ class _ShoppingTab extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        f.food.name.split(',').first,
+                        shortFoodName(f.food.name),
                         style: text.bodyMedium,
                       ),
                     ),
@@ -749,7 +750,7 @@ class _ShoppingRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                line.food.food.name.split(',').first,
+                shortFoodName(line.food.food.name),
                 style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),

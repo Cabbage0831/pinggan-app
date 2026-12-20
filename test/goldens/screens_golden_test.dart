@@ -47,6 +47,9 @@ void main() {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
+      // A failed shot mid large-text mustn't leave the next test's text
+      // doubled.
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       final db = AppDatabase(
         DatabaseConnection(

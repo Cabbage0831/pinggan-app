@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/plan_queries.dart';
+import '../../domain/food_name.dart';
 import '../../domain/leave_out.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/splits.dart';
@@ -248,7 +249,7 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
                     for (final f in foods ?? const <PlanFood>[])
                       if (leaveOut.contains(f.id))
                         InputChip(
-                          label: Text(f.food.name.split(',').first),
+                          label: Text(shortFoodName(f.food.name)),
                           onDeleted: () => ref
                               .read(databaseProvider)
                               .setPlanLeaveOut({...leaveOut}..remove(f.id)),
