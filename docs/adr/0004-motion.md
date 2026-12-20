@@ -1,0 +1,61 @@
+# ADR 0004: Motion, one reduced-motion flag, predictive back kept
+
+- Status: accepted
+- Date: 20 Dec 2026
+- Context: item 18 redesign, PR 10 `motion-polish` (plan: project file
+  `plans/MOTION_POLISH_PLAN.md`); builds on ADR 0001's `AppMotion` tokens
+
+## Context
+
+ADR 0001 added motion tokens (`AppMotion`) and `AnimatedFill`, which
+already jumps when the phone's Remove animations is on. The rest of the
+app had no motion polish and three problems:
+
+- Only two widgets read the phone's setting, and there was no in-app
+  Reduce Motion. Every new animation would need its own check.
+- Pushed screens use Flutter's default on Android,
+  `PredictiveBackPageTransitionsBuilder`: on Android 14+ the back swipe
+  shows the previous screen peeking in. The redesign plan had proposed
+  shared-axis transitions from the `animations` package for every push.
+- The Ate Out sheet waited a guessed 250 ms for itself to close before
+  Snap Meal opened its sheet.
+
+## Decisions
+
+1. **One flag at the root.** `MaterialApp.builder` folds the app's Reduce
+   Motion into `MediaQuery.disableAnimations` (`motionMediaQuery`). Every
+   animation, ours through `AppMotion.of` / `exitOf` / `reduced` and
+   Flutter's own, reads that one flag. The setting can only turn motion
+   down: when the phone asks for less, the app never asks for more.
+2. **Keep predictive back for pushed screens.** Replacing it with
+   shared-axis would remove the system back-swipe peek. When motion is
+   reduced, `withMotionTransitions` swaps in a 150 ms fade.
+3. **`animations` (Flutter team, BSD, 150/160 pub points, RM 0) is only
+   for swapping content in place:** fade-through on Today's Logged / Plan
+   card. The tab change uses the incoming half of fade-through, built from
+   `FadeTransition` and `ScaleTransition`, because `FadeThroughTransition`
+   expects the old page to fade out first. The tabs sit in an
+   `IndexedStack` (which keeps each tab's scroll position), so the old tab
+   is already gone and the first 30% of the transition would be blank.
+4. **Count-ups only on the two receipts** (`CountUp`, `ReceiptLine.counting`).
+   They never apply to numbers the user types. Screen readers hear only the
+   final value.
+5. **One celebration:** `ReceiptPrint` plays when a plan is saved. The
+   buzz fires with the stamp, and the screen clears a pending flag on the
+   stamp, so a rebuild in the middle of the print still plays it exactly
+   once.
+6. **No guessed waits.** Ate Out awaits its sheet route's `completed`
+   future. A test bans `.delayed(` and raw millisecond durations in
+   `lib/features`, so timings stay in the tokens.
+
+## Consequences
+
+- A new animation picks up reduced motion for free if it takes its
+  duration from `AppMotion.of`. Code that builds a controller itself must
+  check `AppMotion.reduced` (as `TabFadeIn` and `ReceiptPrint` do).
+- Bottom sheets and dialogs keep Flutter's own slide, even when motion is
+  reduced. They're short, and replacing them would mean wrapping every
+  `showModalBottomSheet` call.
+- Widget tests that read a counted number need to pump `AppMotion.count`
+  (or settle) first. Golden tests settle, so the goldens show final values
+  and didn't change.

@@ -213,6 +213,11 @@ void main() {
       await settle(5);
       await tester.tap(find.text('Meals'));
       await settle(5);
+      // Item 18, PR 10: saving prints the Week Receipt with a SAVED stamp.
+      await tester.tap(find.text('Save and Follow'));
+      await settle(5);
+      await tester.tap(find.text('Save'));
+      await shot('plan_saved');
 
       // A session mid-rest: Train Anyway on the rest day, log a set.
       await tester.pageBack();
