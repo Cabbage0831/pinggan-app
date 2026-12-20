@@ -23,7 +23,7 @@ extension PriceQueries on AppDatabase {
     )..where((p) => p.id.equals(1))).getSingleOrNull();
     final premise = profile?.favouritePremiseCode;
     final nearby = premise == null
-        ? const <({int code, String name})>[]
+        ? const <NearbyShop>[]
         : await _shopsNear(premise, shops ?? await cachedShopLocations());
     final premiseKeys = [
       if (premise != null) '$premise',
@@ -68,10 +68,11 @@ extension PriceQueries on AppDatabase {
   }
 
   /// PriceCatcher shops with prices on the phone, nearest [premise] first,
-  /// without it: the [nearbyShopCount] nearest (item 13). Distance is from
-  /// the favourite shop, so the phone's location is never needed. None when
-  /// the favourite shop's place isn't known.
-  Future<List<({int code, String name})>> _shopsNear(
+  /// without it: the [nearbyShopCount] nearest within [nearbyShopMaxKm]
+  /// (item 13). Distance is from the favourite shop, so the phone's
+  /// location is never needed. None when the favourite shop's place isn't
+  /// known.
+  Future<List<NearbyShop>> _shopsNear(
     int premise,
     Map<int, ShopLocation> places,
   ) async {
@@ -83,16 +84,11 @@ extension PriceQueries on AppDatabase {
       for (final p in known)
         if (p.premiseCode != premise)
           if (places[p.premiseCode] case final at?)
-            (
-              code: p.premiseCode,
-              name: p.premise,
-              km: distanceKm(origin, (lat: at.lat, lng: at.lng)),
-            ),
+            if (distanceKm(origin, (lat: at.lat, lng: at.lng)) case final km
+                when km <= nearbyShopMaxKm)
+              (code: p.premiseCode, name: p.premise, km: km),
     ]..sort((a, b) => a.km.compareTo(b.km));
-    return [
-      for (final r in ranked.take(nearbyShopCount))
-        (code: r.code, name: r.name),
-    ];
+    return ranked.take(nearbyShopCount).toList();
   }
 
   /// Saves the user's standing price for a food: [priceRm] for [unitGrams]

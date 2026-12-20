@@ -681,8 +681,13 @@ class CheaperShop {
     required this.shop,
     required this.rm,
     required this.share,
+    this.km,
   });
   final String shop;
+
+  /// How far it is from the favourite shop, or null for the favourite shop
+  /// itself.
+  final double? km;
 
   /// Its price for the same unit as the quote.
   final double rm;
@@ -726,7 +731,11 @@ CheaperShop? cheaperElsewhere(PriceBook book, PlanFood food) {
   CheaperShop? best;
   for (final shop in [
     if (book.premiseCode != null)
-      (code: book.premiseCode!, name: book.premiseName ?? 'Your shop'),
+      (
+        code: book.premiseCode!,
+        name: book.premiseName ?? 'Your shop',
+        km: null,
+      ),
     ...book.nearbyShops,
   ]) {
     final s =
@@ -741,7 +750,12 @@ CheaperShop? cheaperElsewhere(PriceBook book, PlanFood food) {
     final share = 1 - s.medianRm / q.rm;
     if (share >= cheaperElsewhereShare &&
         (best == null || share > best.share)) {
-      best = CheaperShop(shop: shop.name, rm: s.medianRm, share: share);
+      best = CheaperShop(
+        shop: shop.name,
+        rm: s.medianRm,
+        share: share,
+        km: shop.km,
+      );
     }
   }
   return best;
