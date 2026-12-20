@@ -246,6 +246,20 @@ void main() {
       });
     });
 
+    test('a tick on Monday doesn\'t carry last week\'s over', () async {
+      final id = await db.savePlan('Week', await makeWeek());
+      await withClock(Clock.fixed(saturday), () async {
+        await db.togglePlanTick(id, 'eggs');
+        await db.togglePlanTick(id, 'rice');
+        await db.togglePlanTick(id, 'rice');
+        expect(await db.watchPlanTicks(id).first, {'eggs'});
+      });
+      await withClock(Clock.fixed(monday), () async {
+        await db.togglePlanTick(id, 'chicken');
+        expect(await db.watchPlanTicks(id).first, {'chicken'});
+      });
+    });
+
     test('cleared by none, and with the plan', () async {
       final id = await db.savePlan('Week', await makeWeek());
       await db.setPlanTicks(id, {'a'});

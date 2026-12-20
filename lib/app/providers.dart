@@ -342,10 +342,13 @@ final planItemsProvider = StreamProvider.family<List<MealPlanItem>, String>(
   (ref, planId) => ref.watch(databaseProvider).watchPlanItems(planId),
 );
 
-/// Foods ticked off a saved plan's shopping list this week.
-final planTicksProvider = StreamProvider.family<Set<String>, String>(
-  (ref, planId) => ref.watch(databaseProvider).watchPlanTicks(planId),
-);
+/// Foods ticked off a saved plan's shopping list this week. Auto-disposed,
+/// so opening the list again after Monday starts re-checks the week (the
+/// stored row doesn't change at midnight, so the stream wouldn't).
+final planTicksProvider = StreamProvider.autoDispose
+    .family<Set<String>, String>(
+      (ref, planId) => ref.watch(databaseProvider).watchPlanTicks(planId),
+    );
 
 final planLeaveOutProvider = StreamProvider<Set<String>>(
   (ref) => ref.watch(databaseProvider).watchPlanLeaveOut(),

@@ -259,6 +259,20 @@ extension PlanQueries on AppDatabase {
     ids.isEmpty ? null : '${_thisMonday()}|${ids.join(',')}',
   );
 
+  /// Ticks [id] off [planId]'s shopping list this week, or unticks it. It
+  /// starts from what's stored, not from a set the screen holds, so last
+  /// week's ticks can't be saved again as this week's.
+  Future<void> togglePlanTick(String planId, String id) =>
+      transaction(() async {
+        final ticks = _thisWeeksTicks(
+          await readMeta('$planTicksKeyPrefix$planId'),
+        );
+        await setPlanTicks(
+          planId,
+          ticks.contains(id) ? ticks.difference({id}) : {...ticks, id},
+        );
+      });
+
   /// "More on Training Days" (Goal setting, C3).
   Future<void> setMoreOnTrainingDays(bool on) =>
       (update(profiles)..where((p) => p.id.equals(1))).write(
