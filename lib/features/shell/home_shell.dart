@@ -68,6 +68,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// screen), so the pages passed on the way don't become the tab.
   bool _sliding = false;
 
+  /// Counts slides, so a slide cut short by a newer one (a second tap
+  /// mid-slide) leaves [_sliding] to the newer one.
+  int _slideRun = 0;
+
   @override
   void dispose() {
     _pages.dispose();
@@ -78,8 +82,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// A tab further than one away jumps to its neighbour first, so the
   /// slide is always one page long (no flashing past the tabs between).
   Future<void> _slideTo(int tab) async {
+    if (!_pages.hasClients) return;
     final page = _pages.page?.round() ?? tab;
-    if (!_pages.hasClients || page == tab) return;
+    if (page == tab) return;
+    final run = ++_slideRun;
     _sliding = true;
     try {
       if (AppMotion.reduced(context)) {
@@ -95,7 +101,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         curve: AppMotion.standard,
       );
     } finally {
-      _sliding = false;
+      if (run == _slideRun) _sliding = false;
     }
   }
 

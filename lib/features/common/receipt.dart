@@ -321,7 +321,9 @@ class _ReceiptPrintState extends State<ReceiptPrint>
         Positioned(
           top: 14,
           right: 14,
-          // Decoration: the snackbar says "Saved" to screen readers.
+          // Decoration: the snackbar says "Saved" to screen readers. Kept at
+          // its normal size with large text, like an icon, so it never grows
+          // over the receipt's title.
           child: ExcludeSemantics(
             child: FadeTransition(
               opacity: _stampIn,
@@ -341,6 +343,7 @@ class _ReceiptPrintState extends State<ReceiptPrint>
                       ),
                       child: Text(
                         widget.stamp,
+                        textScaler: TextScaler.noScaling,
                         style: text.labelLarge?.copyWith(
                           color: ink,
                           fontWeight: FontWeight.w800,

@@ -274,12 +274,17 @@ void main() {
       expect(tester.getTopLeft(chips).dy, lessThan(chipsTop));
       expect(find.text('Add To:'), findsOneWidget);
       expect(search, findsOneWidget, reason: 'kept, with what was typed');
+      final field = tester.widget<EditableText>(
+        find.descendant(of: search, matching: find.byType(EditableText)),
+      );
+      expect(field.focusNode.canRequestFocus, isFalse, reason: 'no Tab in');
 
       // Back as soon as the list scrolls up a little.
       await tester.drag(list, const Offset(0, 40));
       await tester.pumpAndSettle();
       expect(searchHeight(), shownHeight);
       expect(tester.getTopLeft(chips).dy, chipsTop);
+      expect(field.focusNode.canRequestFocus, isTrue);
 
       // Hidden, then a filter leaves too few foods to scroll: it comes back,
       // so it can't get stuck out of reach.

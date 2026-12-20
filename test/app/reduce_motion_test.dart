@@ -208,6 +208,21 @@ void main() {
     await closeDb(tester);
   });
 
+  testWidgets('a second tap mid-slide wins', (tester) async {
+    await openHome(tester);
+    await tester.tap(find.text('Settings').last);
+    await tester.pump();
+    await tester.pump(AppMotion.base ~/ 4);
+    await tester.tap(find.text('Workout').last);
+    await tester.pump();
+    await tester.pump(AppMotion.base ~/ 4);
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    expect(page(tester), 0);
+    expect(selectedTab(tester), 0, reason: 'not left on a page passed');
+    await closeDb(tester);
+  });
+
   testWidgets('no swiping while a sheet is open over a tab', (tester) async {
     // Foods loaded before the app opens (writing them later, while the
     // screens watch the database, deadlocks the test).

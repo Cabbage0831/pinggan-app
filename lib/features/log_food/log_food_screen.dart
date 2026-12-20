@@ -56,6 +56,9 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   /// The search bar, hidden while the list scrolls down (the filters stay).
   bool _searchShown = true;
 
+  /// On the search bar, for its height (see [shownAfterScroll]'s room).
+  final _searchKey = GlobalKey();
+
   void _showSearch(bool shown) {
     if (shown == _searchShown) return;
     // Hiding it closes the keyboard too, so the list has the room.
@@ -338,6 +341,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                   SlideUpHide(
                     shown: _searchShown,
                     child: Padding(
+                      key: _searchKey,
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                       child: FoodSearchField(
                         controller: _search,
@@ -356,7 +360,13 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                 },
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (n) {
-                    _showSearch(shownAfterScroll(_searchShown, n));
+                    _showSearch(
+                      shownAfterScroll(
+                        _searchShown,
+                        n,
+                        room: _searchKey.currentContext?.size?.height ?? 0,
+                      ),
+                    );
                     return false;
                   },
                   child: FoodPicker(

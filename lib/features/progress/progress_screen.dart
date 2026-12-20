@@ -573,7 +573,7 @@ class _WeightChart extends StatelessWidget {
               touchSpotThreshold: 24,
               getTouchedSpotIndicator: (bar, indexes) => [
                 for (final _ in indexes)
-                  bar == dots
+                  bar == shown
                       ? TouchedSpotIndicatorData(
                           FlLine(color: context.colors.divider, strokeWidth: 1),
                           FlDotData(
@@ -595,7 +595,7 @@ class _WeightChart extends StatelessWidget {
                 fitInsideVertically: true,
                 getTooltipItems: (spots) => [
                   for (final s in spots)
-                    s.bar == dots
+                    s.barIndex == dotsIndex
                         ? LineTooltipItem(
                             weighInTip(points[s.spotIndex]),
                             _tipStyle(context),

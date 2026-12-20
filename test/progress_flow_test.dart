@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:drift/drift.dart'
     show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -174,6 +176,42 @@ void main() {
     for (final key in ['Weigh-In', 'Trend', 'Plan']) {
       expect(find.text(key), findsOneWidget);
     }
+
+    // Tapping the last weigh-in shows its tooltip and its marker; tapping
+    // it again hides them. The chart paints tooltips, so read them off it.
+    LineChartData weightChart() =>
+        tester.widget<LineChart>(find.byType(LineChart).first).data;
+    void tapDot(int index) {
+      final data = weightChart();
+      final dotsIndex = data.lineBarsData.length - 1;
+      final dots = data.lineBarsData[dotsIndex];
+      data.lineTouchData.touchCallback!(
+        FlTapUpEvent(TapUpDetails(kind: PointerDeviceKind.touch)),
+        LineTouchResponse(
+          touchLocation: Offset.zero,
+          touchChartCoordinate: Offset.zero,
+          lineBarSpots: [
+            TouchLineBarSpot(dots, dotsIndex, dots.spots[index], 0),
+          ],
+        ),
+      );
+    }
+
+    final lastDot = weightChart().lineBarsData.last.spots.length - 1;
+    tapDot(lastDot);
+    await tester.pump();
+    final tipped = weightChart();
+    final shownBar = tipped.lineBarsData.last;
+    expect(shownBar.showingIndicators, [lastDot]);
+    final tip = tipped.showingTooltipIndicators.single.showingSpots;
+    final items = tipped.lineTouchData.touchTooltipData.getTooltipItems(tip);
+    expect(items.single?.text, endsWith('80.5 kg'));
+    expect(tipped.lineTouchData.getTouchedSpotIndicator(shownBar, [lastDot]), [
+      isNotNull,
+    ]);
+    tapDot(lastDot);
+    await tester.pump();
+    expect(weightChart().showingTooltipIndicators, isEmpty);
 
     // Protein per ringgit over 4 weeks: 45 g of chicken for RM 2.79.
     await tester.scrollUntilVisible(

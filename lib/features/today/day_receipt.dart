@@ -8,6 +8,13 @@ import '../common/count_up.dart';
 import '../common/receipt.dart';
 import '../common/widgets.dart';
 
+/// The ring's centre while it counts: kcal left, or "+250" once over.
+/// Rounds first, so a value just under zero reads "0", not "+0".
+String kcalLeftLabel(double kcalLeft) {
+  final left = kcalLeft.round();
+  return left < 0 ? '+${groupDigits(-left)}' : groupDigits(left);
+}
+
 /// Today's hero (redesign item 18, §3): the day as a shop receipt.
 /// Calories and macros on top, then below the till's dashed rule what the
 /// day cost, how much protein each ringgit bought and the week's budget.
@@ -250,9 +257,7 @@ class _CalorieRing extends StatelessWidget {
                     // what screen readers hear.
                     CountUp(
                       value: left.toDouble(),
-                      format: (v) => v < 0
-                          ? '+${groupDigits(-v.round())}'
-                          : groupDigits(v.round()),
+                      format: kcalLeftLabel,
                       style: text.headlineSmall,
                     ),
                     Text(
