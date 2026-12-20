@@ -18,6 +18,7 @@ import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
 
 import 'support/fake_prices.dart';
+import 'support/haptics.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -233,6 +234,8 @@ void main() {
 
     await tester.tap(find.text('Save and Follow'));
     await settle();
+    expect(find.text('SAVED'), findsNothing);
+    final buzzes = recordHaptics(tester);
     await tester.tap(find.text('Save'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
@@ -240,6 +243,11 @@ void main() {
     await settle();
     final followed = await tester.runAsync(() => db.watchFollowedPlan().first);
     expect(followed, isNotNull);
+    // The Week Receipt prints with a stamp, and the buzz comes once, with
+    // the stamp (the print starts on the frame after the save).
+    await settle();
+    expect(find.text('SAVED'), findsOneWidget);
+    expect(buzzes, ['HapticFeedbackType.mediumImpact']);
     // The draft's tick was saved with it.
     expect(
       await tester.runAsync(() => db.watchPlanTicks(followed!.id).first),

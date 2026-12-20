@@ -121,6 +121,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
 
   bool get _saved => _planId != null;
 
+  /// Saved on this screen: the Week Receipt wears a SAVED stamp.
+  bool _printed = false;
+
+  /// The Week Receipt's print is still to play (until its stamp lands).
+  bool _printPending = false;
+
   Future<void> _update(WeekPlan plan) async {
     if (_saved) {
       await ref.read(databaseProvider).replacePlanItems(_planId!, plan);
@@ -170,8 +176,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       final id = await db.savePlan(name, plan, follow: true);
       if (_draftTicks.isNotEmpty) await db.setPlanTicks(id, _draftTicks);
       if (!mounted) return;
-      unawaited(ref.read(hapticsProvider).play(Buzz.planSaved));
       setState(() {
+        // Prints the Week Receipt; the buzz comes with its stamp.
+        _printed = true;
+        _printPending = true;
         _planId = id;
         _draft = null;
         _draftTicks = const {};
@@ -276,9 +284,25 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                           ListView(
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                             children: [
-                              _WeekReceipt(
-                                receipt: WeekReceipt.of(plan, budgetRm: budget),
-                                onSetBudget: () => _setBudget(budget),
+                              ReceiptPrint(
+                                printed: _printed,
+                                play: _printPending,
+                                stamp: 'SAVED',
+                                onStamp: () {
+                                  _printPending = false;
+                                  unawaited(
+                                    ref
+                                        .read(hapticsProvider)
+                                        .play(Buzz.planSaved),
+                                  );
+                                },
+                                child: _WeekReceipt(
+                                  receipt: WeekReceipt.of(
+                                    plan,
+                                    budgetRm: budget,
+                                  ),
+                                  onSetBudget: () => _setBudget(budget),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               _DayPicker(
@@ -541,7 +565,12 @@ class _WeekReceipt extends StatelessWidget {
         ReceiptLine('Groceries', rm(r.groceriesRm)),
         if (r.eatingOutRm > 0) ReceiptLine('Eating Out', rm(r.eatingOutRm)),
         const DashedRule(),
-        ReceiptLine('7 Days', rm(r.totalRm), bold: true),
+        ReceiptLine.counting(
+          '7 Days',
+          amount: r.totalRm,
+          format: rm,
+          bold: true,
+        ),
         ReceiptLine('A Day', rm(r.perDayRm)),
         ReceiptLine(
           'Protein per RM',
@@ -553,7 +582,11 @@ class _WeekReceipt extends StatelessWidget {
         ),
         const DashedRule(),
         if (budget != null && under != null) ...[
-          ReceiptLine('Budget', '${rm(r.totalRm)} of ${rm(budget)}'),
+          ReceiptLine.counting(
+            'Budget',
+            amount: r.totalRm,
+            format: (v) => '${rm(v)} of ${rm(budget)}',
+          ),
           FillBar(
             value: r.totalRm / budget,
             color: r.over
@@ -562,13 +595,23 @@ class _WeekReceipt extends StatelessWidget {
             striped: r.over,
           ),
           if (r.over) ...[
-            ReceiptLine('Over Budget', rm(-under), bold: true),
+            ReceiptLine.counting(
+              'Over Budget',
+              amount: -under,
+              format: rm,
+              bold: true,
+            ),
             Text(
               'Eating out less or leaving out pricier foods brings it down.',
               style: text.bodySmall,
             ),
           ] else
-            ReceiptLine('Under Budget', rm(under), bold: true),
+            ReceiptLine.counting(
+              'Under Budget',
+              amount: under,
+              format: rm,
+              bold: true,
+            ),
         ] else
           Align(
             alignment: Alignment.centerLeft,
@@ -1072,6 +1115,16 @@ class _ShoppingRow extends StatelessWidget {
               ': ${rm(cheaper.rm)} '
               '(${(cheaper.share * 100).round()}% less)';
     final muted = context.colors.textMuted;
+    // Ticking greys the line and strikes it through, fading over a beat
+    // rather than snapping.
+    Widget tickFade(TextStyle style, Widget child) => AnimatedDefaultTextStyle(
+      duration: AppMotion.of(context, AppMotion.fast),
+      curve: AppMotion.standard,
+      style: ticked
+          ? style.copyWith(color: muted, decoration: TextDecoration.lineThrough)
+          : style,
+      child: child,
+    );
     return MergeSemantics(
       child: Semantics(
         label: [name, buy, price, ?cheaperText].join(', '),
@@ -1094,27 +1147,15 @@ class _ShoppingRow extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: Text(
-                                name,
-                                style: text.bodyMedium?.copyWith(
+                              child: tickFade(
+                                text.bodyMedium!.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: ticked ? muted : null,
-                                  decoration: ticked
-                                      ? TextDecoration.lineThrough
-                                      : null,
                                 ),
+                                Text(name),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              price,
-                              style: text.bodyMedium?.copyWith(
-                                color: ticked ? muted : null,
-                                decoration: ticked
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                            ),
+                            tickFade(text.bodyMedium!, Text(price)),
                           ],
                         ),
                         Text(buy, style: text.bodySmall),
