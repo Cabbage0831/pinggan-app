@@ -360,6 +360,22 @@ void main() {
         expect(book.nearbyShops, hasLength(nearbyShopCount));
         expect(book.nearbyShops.first.name, 'SHOP 0');
       });
+
+      test('shops over 15 km from the favourite one are not tried', () async {
+        // FAR is about 30 km away: its cheaper price is never used, and the
+        // food falls back to the medians.
+        await price('3', 9.90, '2026-11-18');
+        var book = await db.loadPriceBook(today: now, shops: places);
+        expect(book.nearbyShops.map((s) => s.name), ['NEAR', 'FURTHER']);
+        expect(book.quoteFor(await food(wings)), isNull);
+
+        // About 14.4 km is still in.
+        final edge = {...places, 3: at('FAR', 3.13, 101.5)};
+        book = await db.loadPriceBook(today: now, shops: edge);
+        expect(book.nearbyShops.last.name, 'FAR');
+        expect(book.nearbyShops.last.km, closeTo(14.46, 0.05));
+        expect(book.quoteFor(await food(wings))!.area, 'FAR');
+      });
     });
 
     test('the user\'s own price beats PriceCatcher, per gram logged', () async {

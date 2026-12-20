@@ -8,6 +8,14 @@ const premiseMaxAgeDays = 7;
 /// item the favourite shop doesn't sell (item 13).
 const nearbyShopCount = 25;
 
+/// Shops further than this from the favourite one aren't tried: a price
+/// from a shop you won't drive to is worse than your district's median
+/// (Law, 18 Dec 2026: 15 km).
+const nearbyShopMaxKm = 15.0;
+
+/// A PriceCatcher shop near the favourite one, [km] from it.
+typedef NearbyShop = ({int code, String name, double km});
+
 /// National medians are stored under this area key.
 const nationalAreaKey = 'MY';
 
@@ -79,9 +87,9 @@ class PriceBook {
   final int? premiseCode;
   final String? premiseName;
 
-  /// PriceCatcher shops near the favourite shop, nearest first, not counting
-  /// it (item 13).
-  final List<({int code, String name})> nearbyShops;
+  /// PriceCatcher shops within [nearbyShopMaxKm] of the favourite shop,
+  /// nearest first, not counting it (item 13).
+  final List<NearbyShop> nearbyShops;
 
   /// The user's standing prices, by food ID (FR-COST-8).
   final Map<String, PriceOverride> overrides;

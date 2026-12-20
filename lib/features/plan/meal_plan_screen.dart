@@ -9,6 +9,7 @@ import '../../data/database.dart';
 import '../../data/plan_queries.dart';
 import '../../domain/food_name.dart';
 import '../../domain/meal_planner.dart';
+import '../../domain/places.dart';
 import '../../domain/pricing.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
@@ -767,8 +768,9 @@ class _ShoppingRow extends StatelessWidget {
         ),
         if (cheaper != null)
           Text(
-            'Cheaper at ${cheaper.shop}: ${rm(cheaper.rm)} '
-            '(${(cheaper.share * 100).round()}% less)',
+            'Cheaper at ${cheaper.shop}'
+            '${cheaper.km == null ? '' : ' (${distanceLabel(cheaper.km!)} away)'}'
+            ': ${rm(cheaper.rm)} (${(cheaper.share * 100).round()}% less)',
             style: text.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w600,
