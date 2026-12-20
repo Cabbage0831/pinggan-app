@@ -451,4 +451,42 @@ void main() {
       expect((c.shop, c.km), ('MY SHOP', null));
     });
   });
+
+  group('cheaperElsewhere', () {
+    PriceSnapshot snap(int shop, double rm) => PriceSnapshot(
+      itemCode: 1,
+      level: SnapshotLevel.premise,
+      areaKey: '$shop',
+      medianRm: rm,
+      minRm: rm,
+      maxRm: rm,
+      nObs: 3,
+      asOfDate: '2026-12-10',
+    );
+    PriceBook book(List<PriceSnapshot> snaps) => PriceBook(
+      today: DateTime(2026, 12, 12),
+      premiseCode: 10,
+      premiseName: 'MY SHOP',
+      nearbyShops: const [(code: 11, name: 'NEXT DOOR', km: 3.2)],
+      maps: {
+        eggs.id: FoodPriceMap(
+          foodId: eggs.id,
+          itemCode: 1,
+          gramsPerUnit: 1000,
+          mappingConfidence: 1,
+        ),
+      },
+      snapshots: {for (final s in snaps) (1, s.level, s.areaKey): s},
+    );
+
+    test('a nearby shop comes with how far it is', () {
+      final c = cheaperElsewhere(book([snap(11, 6)]), eggs)!;
+      expect((c.shop, c.rm, c.km), ('NEXT DOOR', 6, 3.2));
+    });
+
+    test('the favourite shop has no distance', () {
+      final c = cheaperElsewhere(book([snap(10, 6)]), eggs)!;
+      expect((c.shop, c.km), ('MY SHOP', null));
+    });
+  });
 }
