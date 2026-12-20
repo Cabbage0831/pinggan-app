@@ -113,16 +113,20 @@ class DayReceipt extends StatelessWidget {
               ? '${rm(week.rm)} of ${rm(budget)}'
               : rm(week.rm),
         ),
-        if (budget != null && budget > 0)
+        if (budget != null && budget > 0) ...[
+          // Orange from 80% (the FR-COST-12 warning); past the budget it
+          // gains stripes and says by how much, like the Week Receipt and
+          // Progress: a tracker, not a judge, so never red.
           FillBar(
             value: week.rm / budget,
-            // Warned at 80% and 100% (FR-COST-12).
-            color: week.rm >= budget
-                ? context.colors.danger
-                : week.rm >= budget * 0.8
+            color: week.rm >= budget * 0.8
                 ? context.colors.warning
                 : Theme.of(context).colorScheme.primary,
+            striped: week.rm > budget,
           ),
+          if (week.rm > budget)
+            ReceiptLine('Over Budget', rm(week.rm - budget), bold: true),
+        ],
       ],
     );
   }
