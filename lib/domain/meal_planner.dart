@@ -761,8 +761,41 @@ CheaperShop? cheaperElsewhere(PriceBook book, PlanFood food) {
   return best;
 }
 
-/// RM for 10 g of protein from [food], or null for foods with almost
-/// none: "why these foods".
-double? rmPer10gProtein(PlanFood food) => food.food.protein100g < 2
-    ? null
-    : food.rmPerGram * 100 / food.food.protein100g * 10;
+/// The Week Receipt's numbers (item 18, PR 8): what the week costs, split
+/// into groceries and eating out, against the weekly budget.
+class WeekReceipt {
+  const WeekReceipt({
+    required this.groceriesRm,
+    required this.eatingOutRm,
+    required this.proteinG,
+    this.budgetRm,
+  });
+
+  factory WeekReceipt.of(WeekPlan plan, {double? budgetRm}) => WeekReceipt(
+    groceriesRm: plan.groceriesRm,
+    eatingOutRm: plan.eatingOutRm,
+    proteinG: plan.days.fold(0.0, (a, d) => a + d.total.proteinG),
+    budgetRm: budgetRm != null && budgetRm > 0 ? budgetRm : null,
+  );
+
+  final double groceriesRm;
+  final double eatingOutRm;
+
+  /// Protein over the 7 days, from cooking and eating out.
+  final double proteinG;
+
+  /// The weekly food budget, or null when none is set.
+  final double? budgetRm;
+
+  double get totalRm => groceriesRm + eatingOutRm;
+  double get perDayRm => totalRm / 7;
+
+  /// Grams of protein bought with RM 1 over the week, or null when the
+  /// week costs nothing.
+  double? get proteinPerRm => totalRm > 0 ? proteinG / totalRm : null;
+
+  /// How far under the budget (negative when over), or null without one.
+  double? get underRm => budgetRm == null ? null : budgetRm! - totalRm;
+
+  bool get over => (underRm ?? 0) < 0;
+}

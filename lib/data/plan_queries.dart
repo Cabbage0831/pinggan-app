@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/meal_planner.dart';
 import '../domain/pricing.dart';
+import '../domain/splits.dart';
 import '../domain/targets.dart';
 import 'database.dart';
 import 'food_queries.dart';
@@ -12,6 +13,12 @@ import 'settings_queries.dart';
 /// AppMeta key for foods the planner must leave out, comma-separated IDs
 /// (item 14). A setting: it goes in backups.
 const planLeaveOutKey = 'plan_leave_out';
+
+/// AppMeta key prefix for a plan's ticked shopping-list foods:
+/// `plan_ticks:<plan ID>` holds `<Monday>|id,id` (item 18, PR 8). Ticks
+/// belong to one week's shop, so they clear when a new week starts, and
+/// they stay on the phone (not in backups).
+const planTicksKeyPrefix = 'plan_ticks:';
 
 /// Ate Out meals needed before their average replaces the placeholder
 /// for a meal eaten out (Law, 12 Dec, C1).
@@ -119,15 +126,18 @@ extension PlanQueries on AppDatabase {
         MealPlansCompanion(name: Value(name), updatedAt: Value(clock.now())),
       );
 
-  /// Deletes a plan (kept as a tombstone for sync, like other records).
-  Future<void> deletePlan(String planId) =>
-      (update(mealPlans)..where((p) => p.id.equals(planId))).write(
-        MealPlansCompanion(
-          deleted: const Value(true),
-          followed: const Value(false),
-          updatedAt: Value(clock.now()),
-        ),
-      );
+  /// Deletes a plan (kept as a tombstone for sync, like other records),
+  /// and its shopping-list ticks.
+  Future<void> deletePlan(String planId) => transaction(() async {
+    await (update(mealPlans)..where((p) => p.id.equals(planId))).write(
+      MealPlansCompanion(
+        deleted: const Value(true),
+        followed: const Value(false),
+        updatedAt: Value(clock.now()),
+      ),
+    );
+    await setPlanTicks(planId, const {});
+  });
 
   /// Every food the planner may use, priced with [book]: plannable foods
   /// that have a price, each with its first natural serving.
@@ -238,6 +248,17 @@ extension PlanQueries on AppDatabase {
   Future<void> setPlanLeaveOut(Set<String> ids) =>
       writeMeta(planLeaveOutKey, ids.isEmpty ? null : ids.join(','));
 
+  /// The foods ticked off [planId]'s shopping list this week.
+  Stream<Set<String>> watchPlanTicks(String planId) =>
+      watchMeta('$planTicksKeyPrefix$planId').map(_thisWeeksTicks);
+
+  /// Ticks [ids] off [planId]'s shopping list for this week; none clears
+  /// them.
+  Future<void> setPlanTicks(String planId, Set<String> ids) => writeMeta(
+    '$planTicksKeyPrefix$planId',
+    ids.isEmpty ? null : '${_thisMonday()}|${ids.join(',')}',
+  );
+
   /// "More on Training Days" (Goal setting, C3).
   Future<void> setMoreOnTrainingDays(bool on) =>
       (update(profiles)..where((p) => p.id.equals(1))).write(
@@ -246,6 +267,17 @@ extension PlanQueries on AppDatabase {
           updatedAt: Value(clock.now()),
         ),
       );
+}
+
+String _thisMonday() => isoDay(mondayOf(clock.now()));
+
+/// The IDs in a stored `<Monday>|id,id`, or none when they're from an
+/// earlier week.
+Set<String> _thisWeeksTicks(String? stored) {
+  if (stored == null) return {};
+  final bar = stored.indexOf('|');
+  if (bar < 0 || stored.substring(0, bar) != _thisMonday()) return {};
+  return _parseIds(stored.substring(bar + 1));
 }
 
 Set<String> _parseIds(String? s) =>

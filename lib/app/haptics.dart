@@ -18,6 +18,9 @@ enum Buzz {
   /// A label or meal scan came back: you've usually looked away while it
   /// worked.
   scanDone,
+
+  /// A meal plan saved and followed.
+  planSaved,
 }
 
 /// Whether the phone buzzes on these moments (Settings, Workout). On until
@@ -40,6 +43,7 @@ class Haptics {
       Buzz.personalRecord => HapticFeedback.mediumImpact(),
       Buzz.restOver => HapticFeedback.vibrate(),
       Buzz.scanDone => HapticFeedback.lightImpact(),
+      Buzz.planSaved => HapticFeedback.mediumImpact(),
     };
   }
 }

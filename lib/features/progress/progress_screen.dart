@@ -1103,7 +1103,7 @@ class _ProteinValueCard extends StatelessWidget {
                 child: Row(
                   spacing: 12,
                   children: [
-                    _Rank(i + 1),
+                    RankBadge(i + 1),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1132,34 +1132,6 @@ class _ProteinValueCard extends StatelessWidget {
             ),
         ],
       ],
-    );
-  }
-}
-
-/// A place on a list, "1", in a small circle in the tab's colour. Drawn
-/// with a number, not a medal emoji, so it looks the same on every phone.
-class _Rank extends StatelessWidget {
-  const _Rank(this.place);
-  final int place;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 26,
-      height: 26,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: place == 1 ? scheme.primary : scheme.primaryContainer,
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        '$place',
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: place == 1 ? scheme.onPrimary : scheme.primary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }

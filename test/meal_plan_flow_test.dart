@@ -181,21 +181,53 @@ void main() {
     await settle();
 
     await tester.tap(find.text('Make My Plan'));
-    await waitFor(find.textContaining('for 7 days'));
+    await waitFor(find.text('Week Receipt'));
     await settle();
-    expect(find.textContaining('under your RM 150.00 budget'), findsOneWidget);
+    // The Week Receipt: the 7 days against the RM 150 budget.
+    expect(find.text('7 Days'), findsOneWidget);
+    expect(find.text('Protein per RM'), findsOneWidget);
+    expect(find.text('Under Budget'), findsOneWidget);
+    expect(find.text('Over Budget'), findsNothing);
     // The day tiles are all the same width, however long the day's name.
     Size tile(String day) => tester.getSize(
       find.ancestor(of: find.text(day), matching: find.byType(InkWell)).first,
     );
     expect(tile('Fri'), tile('Wed'));
     expect(tile('Fri').height, greaterThanOrEqualTo(48));
-
-    // The shopping list has the week's foods.
-    await tester.tap(find.text('Shopping List'));
+    // Under double-size text the tiles grow instead of overflowing.
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await settle();
-    expect(find.text('To Buy'), findsOneWidget);
-    expect(find.textContaining('g this week'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await settle();
+    // Each food is a button that opens its swaps.
+    expect(find.bySemanticsLabel(RegExp(r'^Swap .+, RM')), findsWidgets);
+
+    // The shopping list: a till roll to tick off, with totals.
+    await tester.tap(find.text('Shopping List').first);
+    await settle();
+    expect(find.text('Your Prices'), findsOneWidget);
+    final boxes = find.byType(Checkbox);
+    expect(boxes, findsWidgets);
+    await tester.tap(boxes.first);
+    await settle();
+    expect(tester.widget<Checkbox>(boxes.first).value, isTrue);
+    expect(find.textContaining('1 of '), findsOneWidget);
+    final list = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.text('Left to Buy'),
+      300,
+      scrollable: list,
+    );
+    expect(find.text('At the Till'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Best Protein per Ringgit'),
+      300,
+      scrollable: list,
+    );
+    await tester.drag(list, const Offset(0, 5000));
+    await settle();
     await tester.tap(find.text('Meals'));
     await settle();
 
@@ -206,9 +238,12 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
     await settle();
+    final followed = await tester.runAsync(() => db.watchFollowedPlan().first);
+    expect(followed, isNotNull);
+    // The draft's tick was saved with it.
     expect(
-      await tester.runAsync(() => db.watchFollowedPlan().first),
-      isNotNull,
+      await tester.runAsync(() => db.watchPlanTicks(followed!.id).first),
+      hasLength(1),
     );
 
     // Back on Today, the Plan view shows today's planned meals.

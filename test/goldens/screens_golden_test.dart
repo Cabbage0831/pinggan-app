@@ -21,6 +21,7 @@ import 'package:pinggan_app/data/progress_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_exercises.dart';
 import 'package:pinggan_app/data/session_queries.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/data/workout_queries.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
@@ -193,8 +194,25 @@ void main() {
       await tester.tap(find.text('Make My Plan'));
       await settle(60);
       await shot('plan_meals');
-      await tester.tap(find.text('Shopping List'));
+      // Item 18, PR 8: double-size text grows the day tiles instead of
+      // overflowing them, and "+3 kcal Over" wraps instead of being cut.
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await shot('plan_meals_large_text');
+      expect(tester.takeException(), isNull);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.tap(find.text('Shopping List').first);
       await shot('plan_shopping');
+      final shopping = find.byType(Scrollable).last;
+      await tester.drag(shopping, const Offset(0, -1400));
+      await shot('plan_shopping_scrolled');
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await shot('plan_shopping_large_text');
+      expect(tester.takeException(), isNull);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.drag(shopping, const Offset(0, 5000));
+      await settle(5);
+      await tester.tap(find.text('Meals'));
+      await settle(5);
 
       // A session mid-rest: Train Anyway on the rest day, log a set.
       await tester.pageBack();
@@ -217,6 +235,87 @@ void main() {
       tester.platformDispatcher.clearTextScaleFactorTestValue();
 
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(db.close);
+    });
+  });
+
+  testWidgets('plan shopping list from shop prices', skip: !Platform.isLinux, (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(now), () async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+
+      final db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
+      await tester.runAsync(() async {
+        await _seed(db, now);
+        await _shopPrices(db);
+      });
+
+      Future<void> settle([int frames = 30]) async {
+        for (var i = 0; i < frames; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<void> shot(String name) async {
+        await settle();
+        await expectLater(
+          find.byType(PingganApp),
+          matchesGoldenFile('screens/$name.png'),
+        );
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            httpClientProvider.overrideWithValue(offlineClient()),
+            restAlarmProvider.overrideWithValue(_NoAlarm()),
+          ],
+          child: const PingganApp(),
+        ),
+      );
+      await settle(40);
+      await tester.drag(find.text('Meals').first, const Offset(0, 3000));
+      await settle(5);
+      await tester.tap(find.text('Plan').first);
+      await settle(5);
+      final plan = find.widgetWithText(OutlinedButton, 'Plan My Week').first;
+      await tester.ensureVisible(plan);
+      await settle(3);
+      await tester.tap(plan);
+      await settle(40);
+      await tester.tap(find.text('Make My Plan'));
+      await settle(60);
+      await tester.tap(find.text('Shopping List').first);
+      await shot('plan_shopping_shops');
+      // Ticked: struck through, and Left to Buy drops.
+      await tester.scrollUntilVisible(
+        find.text('At the Till'),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+      await settle(5);
+      await tester.tap(find.text('Chicken breast fillet').hitTestable());
+      await settle(3);
+      await shot('plan_shopping_ticked');
+      // Your shop's and the nearby shop's groups, with whole packs and
+      // the "Cheaper at" hint.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, 650));
+      await shot('plan_shopping_groups');
+
+      await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
     });
   });
@@ -432,4 +531,57 @@ class _NoAlarm implements RestAlarm {
 
   @override
   Future<void> cancel() async {}
+}
+
+/// Shop prices for the planner's shopping list golden: eggs at the
+/// favourite shop (and cheaper at a nearby one), chicken at the nearby
+/// shop 2.1 km away, mung beans from the district median, the rest at your
+/// own prices.
+Future<void> _shopPrices(AppDatabase db) async {
+  const shop = 330, nearby = 21279;
+  for (final (code, name) in [
+    (shop, 'TESCO SEKSYEN 13'),
+    (nearby, 'PASAR MINI ASIQ SEK 9 SHAH ALAM'),
+  ]) {
+    await db
+        .into(db.pcPremises)
+        .insert(
+          PcPremisesCompanion.insert(
+            premiseCode: Value(code),
+            premise: name,
+            district: 'Petaling',
+            state: 'Selangor',
+          ),
+        );
+  }
+  await db.saveFavouriteShop(shop);
+  final foods = await db.select(db.foods).get();
+  for (final name in [
+    'Eggs',
+    'Chicken breast fillet (boneless, skinless)',
+    'Mung beans',
+  ]) {
+    await db.removePersonalPrice(foods.firstWhere((f) => f.name == name).id);
+  }
+  for (final (item, level, area, rm) in [
+    (1110, SnapshotLevel.premise, '$shop', 9.90),
+    (1110, SnapshotLevel.premise, '$nearby', 7.90),
+    (1551, SnapshotLevel.premise, '$nearby', 9.80),
+    (152, SnapshotLevel.district, 'Petaling', 8.50),
+  ]) {
+    await db
+        .into(db.priceSnapshots)
+        .insert(
+          PriceSnapshotsCompanion.insert(
+            itemCode: item,
+            level: level,
+            areaKey: area,
+            medianRm: rm,
+            minRm: rm,
+            maxRm: rm,
+            nObs: 3,
+            asOfDate: '2026-12-10',
+          ),
+        );
+  }
 }
