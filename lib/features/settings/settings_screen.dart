@@ -239,11 +239,15 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     for (final c in ThemeChoice.values)
                       ListTile(
+                        // TalkBack says "selected" on the current one.
+                        selected: c == theme,
                         title: Text(_themeLabel(c)),
                         subtitle: c == ThemeChoice.system
                             ? const Text('Follows your phone')
                             : null,
-                        trailing: c == theme ? const Icon(Icons.check) : null,
+                        trailing: c == theme
+                            ? const ExcludeSemantics(child: Icon(Icons.check))
+                            : null,
                         onTap: () => Navigator.of(context).pop(c),
                       ),
                   ],
@@ -289,9 +293,10 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     for (final d in photoAutoDeleteChoices)
                       ListTile(
+                        selected: d == photoDays,
                         title: Text(d == null ? 'Never' : 'After $d days'),
                         trailing: d == photoDays
-                            ? const Icon(Icons.check)
+                            ? const ExcludeSemantics(child: Icon(Icons.check))
                             : null,
                         onTap: () => Navigator.of(context).pop((d,)),
                       ),
@@ -418,7 +423,7 @@ class SettingsScreen extends ConsumerWidget {
     String json,
   ) async {
     final when = _exportedAt(json);
-    final ok = await _confirm(
+    final ok = await confirmDanger(
       context,
       title: 'Restore This Backup?',
       body:
@@ -458,7 +463,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
-    final ok = await _confirm(
+    final ok = await confirmDanger(
       context,
       title: 'Delete All Data?',
       body:
@@ -481,34 +486,6 @@ class SettingsScreen extends ConsumerWidget {
     await db.tidyMealPhotos(ref.read(mealPhotoStoreProvider));
     container.invalidate(startupProvider);
   }
-
-  static Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String body,
-    required String action,
-  }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: context.colors.danger,
-              ),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
 
   static void _say(BuildContext context, String message) =>
       ScaffoldMessenger.of(context)
@@ -557,7 +534,6 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// A 56 dp row: label on the left, value and › on the right.
 /// The Theme setting's name, in the row and its dialog.
 String _themeLabel(ThemeChoice c) => switch (c) {
   ThemeChoice.system => 'System',
@@ -565,6 +541,7 @@ String _themeLabel(ThemeChoice c) => switch (c) {
   ThemeChoice.dark => 'Dark',
 };
 
+/// A 56 dp row: label on the left, value and › on the right.
 class _Row extends StatelessWidget {
   const _Row(this.label, {this.value, this.onTap, this.color});
   final String label;

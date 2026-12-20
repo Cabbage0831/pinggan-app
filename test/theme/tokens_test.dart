@@ -33,6 +33,8 @@ void main() {
         test('$token reads at 4.5:1', () {
           expect(contrast(colour, c.surface), greaterThanOrEqualTo(4.5));
           expect(contrast(colour, c.background), greaterThanOrEqualTo(4.5));
+          // The receipt cards' paper too (TEST-011).
+          expect(contrast(colour, c.receipt), greaterThanOrEqualTo(4.5));
         });
       }
 
@@ -65,6 +67,7 @@ void main() {
         expect(contrast(c.text, c.cautionBg), greaterThanOrEqualTo(4.5));
         expect(contrast(c.onHighlight, c.highlight), greaterThanOrEqualTo(4.5));
         expect(contrast(c.onDanger, c.danger), greaterThanOrEqualTo(4.5));
+        expect(contrast(c.brand, c.brandSoft), greaterThanOrEqualTo(4.5));
       });
 
       test('macro fills stand out from the track at 3:1', () {

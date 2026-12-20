@@ -423,6 +423,7 @@ Future<bool> confirmDanger(
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: context.colors.danger,
+              foregroundColor: context.colors.onDanger,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(action),

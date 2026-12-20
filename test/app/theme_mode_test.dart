@@ -9,6 +9,7 @@ import 'package:pinggan_app/app/theme_mode.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/settings_queries.dart';
+import 'package:pinggan_app/features/common/widgets.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
 import '../support/fake_prices.dart';
@@ -140,6 +141,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SimpleDialog), findsOneWidget);
     expect(find.text('Follows your phone'), findsOneWidget);
+    // TalkBack hears which one is on (BUG-039): System, and only System.
+    final selected = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .where((t) => t.selected);
+    expect(selected, hasLength(1));
+    expect((selected.single.title! as Text).data, 'System');
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.widgetWithText(ListTile, 'System')),
+      matchesSemantics(
+        label: 'System\nFollows your phone',
+        isSelected: true,
+        hasSelectedState: true,
+        isButton: true,
+        hasTapAction: true,
+        isEnabled: true,
+        hasEnabledState: true,
+        isFocusable: true,
+        hasFocusAction: true,
+      ),
+    );
+    semantics.dispose();
     await tester.tap(find.text('Dark'));
     await waitFor(tester, find.text('Dark'));
     await tester.runAsync(
@@ -149,6 +172,34 @@ void main() {
     expect(brightness(tester), Brightness.dark);
     expect(await tester.runAsync(db.readThemeChoice), ThemeChoice.dark);
     await closeDb(tester);
+  });
+
+  testWidgets('delete buttons use the danger ink in both themes', (
+    tester,
+  ) async {
+    // BUG-040: the red button's text came from onPrimary (teal ink in dark).
+    for (final b in Brightness.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(brightness: b),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  confirmDanger(context, title: 'Delete?', body: ''),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      final c = b == Brightness.dark ? PingganColors.dark : PingganColors.light;
+      final button = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(button.style!.foregroundColor!.resolve({}), c.onDanger);
+      expect(button.style!.backgroundColor!.resolve({}), c.danger);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    }
   });
 
   test('status bar icons are light on dark and dark on light', () {
