@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
@@ -49,6 +52,9 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   final _search = TextEditingController();
 
   AppDatabase get _db => ref.read(databaseProvider);
+
+  /// A light tap for food logged (not for Undo).
+  void _buzz() => unawaited(ref.read(hapticsProvider).play(Buzz.foodLogged));
 
   /// Where food goes: the day passed in, or today.
   String get _day => widget.day ?? isoDay(clock.now());
@@ -121,6 +127,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       grams: amount.grams,
       cooked: amount.cooked,
     );
+    _buzz();
     if (!mounted) return;
     _toast(
       'Added ${_amountLabel(food, amount.grams)} ${food.name} to '
@@ -140,6 +147,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       grams: last.grams,
       cooked: last.cooked,
     );
+    _buzz();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final what = '${_amountLabel(food, last.grams)} ${food.name}';
@@ -198,6 +206,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
     await _db.logSavedMeal(meal, day: _day, slot: _slot);
+    _buzz();
     _toast('Added ${meal.meal.name} to ${slotName(_slot).toLowerCase()}');
   }
 
@@ -213,6 +222,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
     final text = Theme.of(context).textTheme;
     final snap = ref.watch(mealScannerProvider).isAvailable;
 

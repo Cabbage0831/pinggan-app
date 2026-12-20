@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:animations/animations.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/plan_queries.dart';
@@ -419,6 +422,8 @@ class _PlanCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
     final text = Theme.of(context).textTheme;
     final followed = ref.watch(followedPlanProvider).value;
     if (followed == null) {
@@ -470,6 +475,9 @@ class _PlanCard extends ConsumerWidget {
                   items,
                   await db.loadPriceBook(),
                 );
+                if (n > 0) {
+                  unawaited(ref.read(hapticsProvider).play(Buzz.foodLogged));
+                }
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

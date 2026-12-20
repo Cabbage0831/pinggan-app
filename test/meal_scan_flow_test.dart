@@ -108,7 +108,15 @@ void main() {
     tester,
   ) async {
     const wholeMeal = 'Logged it already? One price for the whole meal';
-    await open(tester, FakeMealScanner(isAvailable: false));
+    // Foods loaded before the screen opens: loading them mid-test writes
+    // AppMeta while the screen watches it (the Haptics setting), and a
+    // write inside runAsync while a watched query waits on fake time
+    // deadlocks the test.
+    await open(
+      tester,
+      FakeMealScanner(isAvailable: false),
+      seed: ensureBundledFoods,
+    );
     // Nothing in lunch yet: no price paid to share.
     await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
@@ -117,7 +125,6 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.runAsync(() async {
-      await ensureBundledFoods(db);
       await db.logFood(
         food: (await db.foodById('usda:171287'))!,
         day: today,

@@ -96,6 +96,7 @@ void main() {
         );
     await db.saveSetsRange((low: 12, high: 18));
     await db.saveThemeChoice(ThemeChoice.dark);
+    await db.saveReduceMotion(on: true);
     await db.writeMeta('prices_manifest_etag', 'abc');
   });
   tearDown(() => db.close());
@@ -126,6 +127,7 @@ void main() {
     expect(await db.watchSetsRange().first, (low: 12, high: 18));
     // The Theme setting travels with the backup (item 18, PR 9 Q4).
     expect(await db.readThemeChoice(), ThemeChoice.dark);
+    expect(await db.readReduceMotion(), isTrue);
     // This phone's own bookkeeping is left alone.
     expect(await db.readMeta('prices_manifest_etag'), 'xyz');
   });

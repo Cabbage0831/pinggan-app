@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
@@ -202,6 +205,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         grams: grams,
         priceRm: price,
       );
+      unawaited(ref.read(hapticsProvider).play(Buzz.foodLogged));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -211,6 +215,8 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
     final text = Theme.of(context).textTheme;
     final dishes = _dishes;
     return Padding(

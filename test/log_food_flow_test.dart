@@ -24,6 +24,7 @@ import 'package:pinggan_app/features/log_food/log_food_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
 import 'support/fake_prices.dart';
+import 'support/haptics.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -323,14 +324,17 @@ void main() {
         () => db.watchEntriesForDay(isoDay(DateTime.now())).first,
       ))!.length;
 
+      final buzzes = recordHaptics(tester);
       await tester.tap(find.byTooltip('Add Test tofu'));
       await waitFor(tester, find.text('Added 150 g Test tofu to lunch'));
       expect(await entries(), 2);
+      expect(buzzes, ['HapticFeedbackType.lightImpact']);
 
       await tester.pump(const Duration(seconds: 1)); // let the bar slide in
       await tester.tap(find.text('Undo'));
       await waitFor(tester, find.text('Removed 150 g Test tofu'));
       expect(await entries(), 1);
+      expect(buzzes, hasLength(1), reason: 'Undo doesn\'t buzz');
 
       // Never logged: the button asks how much, like tapping the row.
       await tester.tap(find.byTooltip('Add Test fish'));

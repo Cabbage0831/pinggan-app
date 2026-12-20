@@ -17,10 +17,14 @@ void main() {
     await on.play(Buzz.personalRecord);
     await on.play(Buzz.restOver);
     await on.play(Buzz.scanDone);
+    await on.play(Buzz.planSaved);
+    await on.play(Buzz.foodLogged);
     expect(calls, [
       'HapticFeedbackType.lightImpact',
       'HapticFeedbackType.mediumImpact',
       null,
+      'HapticFeedbackType.lightImpact',
+      'HapticFeedbackType.mediumImpact',
       'HapticFeedbackType.lightImpact',
     ]);
   });

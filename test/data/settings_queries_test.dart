@@ -65,6 +65,18 @@ void main() {
     }
   });
 
+  test('Reduce Motion: off (follow the phone) until turned on', () async {
+    expect(await db.readReduceMotion(), isFalse);
+    await db.saveReduceMotion(on: true);
+    expect(await db.watchReduceMotion().first, isTrue);
+    expect(await db.readMeta(reduceMotionKey), 'on');
+    await db.saveReduceMotion(on: false);
+    expect(await db.readMeta(reduceMotionKey), isNull);
+    for (final v in [null, '', 'off', 'On']) {
+      expect(parseReduceMotion(v), isFalse, reason: '$v');
+    }
+  });
+
   test('sets range: 10–20 until saved', () async {
     expect(await db.watchSetsRange().first, defaultSetsRange);
     await db.saveSetsRange((low: 12, high: 18));
