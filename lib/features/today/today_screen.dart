@@ -1,3 +1,5 @@
+import '../../domain/food_name.dart';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -316,7 +318,7 @@ class _MealRow extends StatelessWidget {
         ),
       );
     }
-    final names = entries.map((e) => e.name.split(',').first).toSet();
+    final names = entries.map((e) => shortFoodName(e.name)).toSet();
     final summary =
         names.take(3).join(', ') +
         (names.length > 3 ? ' +${names.length - 3}' : '') +
@@ -486,7 +488,7 @@ class _PlannedMeal extends StatelessWidget {
                           '${rm(out.eatingOutRm)}'
                     : items.isEmpty
                     ? 'Nothing planned'
-                    : '${items.map((i) => '${i.name.split(',').first} '
+                    : '${items.map((i) => '${shortFoodName(i.name)} '
                               '${i.amount}').join(', ')} · '
                           '${kcal(total.kcal)}',
                 style: text.bodySmall,

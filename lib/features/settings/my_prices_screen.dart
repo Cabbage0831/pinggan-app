@@ -1,3 +1,5 @@
+import '../../domain/food_name.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,14 +53,14 @@ class MyPricesScreen extends ConsumerWidget {
                   for (final (i, (o, f)) in prices.indexed) ...[
                     if (i > 0) const Divider(),
                     ListTile(
-                      title: Text(f.name.split(',').first),
+                      title: Text(shortFoodName(f.name)),
                       subtitle: Text(
                         '${rm(o.priceRm)} for ${gramsLabel(o.unitGrams) == 'kg' ? '1 kg' : gramsLabel(o.unitGrams)}'
                         ' · ${rm(o.priceRm / o.unitGrams * 100)} per 100 g',
                       ),
                       trailing: IconButton(
                         tooltip:
-                            'Remove your price for ${f.name.split(',').first}',
+                            'Remove your price for ${shortFoodName(f.name)}',
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
                           final providers = ProviderScope.containerOf(

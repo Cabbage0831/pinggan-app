@@ -1,3 +1,5 @@
+import '../../domain/food_name.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,7 +69,7 @@ class _PersonalPriceDialogState extends State<_PersonalPriceDialog> {
     final g = _parse(_weight.text);
     final ok = rmValue != null && g != null && g > 0;
     return AlertDialog(
-      title: Text('Your Price for ${widget.foodName.split(',').first}'),
+      title: Text('Your Price for ${shortFoodName(widget.foodName)}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,7 +182,7 @@ class _EntryPriceDialogState extends State<_EntryPriceDialog> {
     final v = _parse(_price.text);
     return AlertDialog(
       title: Text(
-        'Price of ${widget.amount} ${widget.itemName.split(',').first}',
+        'Price of ${widget.amount} ${shortFoodName(widget.itemName)}',
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
