@@ -90,6 +90,36 @@ void main() {
     expect(await quota.today(), (flash: 0, lite: 1));
   });
 
+  test(
+    'falling back once Flash-Lite is used up still counts as Flash',
+    () async {
+      final labels = QuotaLabelScanner(FakeLabelScanner(result: _label), quota);
+      for (var i = 0; i < liteScansPerDay; i++) {
+        await labels.scan(photo);
+      }
+      // Flash is busy every time, so the Worker answers with Flash-Lite.
+      final meals = QuotaMealScanner(
+        FakeMealScanner(result: nasiLemakScan(model: 'gemini-3.5-flash-lite')),
+        quota,
+      );
+      for (var i = 0; i < flashScansPerDay; i++) {
+        await meals.scan(photo);
+      }
+      expect(await quota.today(), (flash: 2, lite: 20));
+      expect(scansLeft(await quota.today(), ScanKind.meal), 0);
+      await expectLater(
+        meals.scan(photo),
+        throwsA(
+          isA<MealScanException>().having(
+            (e) => e.kind,
+            'kind',
+            MealScanFailure.limitReached,
+          ),
+        ),
+      );
+    },
+  );
+
   test('scans that never reached Gemini are given back', () async {
     for (final kind in [
       MealScanFailure.offline,

@@ -103,10 +103,13 @@ class ScanQuota {
   });
 
   /// A Flash booking that the Worker answered with Flash-Lite (Flash was
-  /// busy): it counts as Flash-Lite instead, on the day it was booked.
+  /// busy): it counts as Flash-Lite instead, on the day it was booked. When
+  /// Flash-Lite is already used up it stays counted as Flash, so falling
+  /// back can't hand the Flash scan back and go past the day's limit.
   Future<void> movedToLite(ScanBooking booking) => db.transaction(() async {
     if (booking.day != _today) return;
     final use = await today();
+    if (use.lite >= liteScansPerDay) return;
     await _write((flash: use.flash - 1, lite: use.lite + 1));
   });
 }
