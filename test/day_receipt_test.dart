@@ -4,6 +4,7 @@ import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/domain/pricing.dart';
 import 'package:pinggan_app/domain/targets.dart';
 import 'package:pinggan_app/features/common/receipt.dart';
+import 'package:pinggan_app/features/common/widgets.dart';
 import 'package:pinggan_app/features/today/day_receipt.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
@@ -29,6 +30,7 @@ void main() {
 
   DayReceipt receipt({
     Spend today = const Spend(rm: 8, pricedProteinG: 100, unpriced: 0),
+    double weekRm = 40,
     bool isToday = true,
     String? weekOf,
     VoidCallback? onAddPrices,
@@ -36,7 +38,7 @@ void main() {
     eaten: eaten,
     targets: targets,
     today: today,
-    week: const Spend(rm: 40, pricedProteinG: 300, unpriced: 0),
+    week: Spend(rm: weekRm, pricedProteinG: 300, unpriced: 0),
     budgetRm: 150,
     isToday: isToday,
     weekOf: weekOf,
@@ -56,6 +58,30 @@ void main() {
     expect(find.text('RM 40.00 of RM 150.00'), findsOneWidget);
     expect(find.byType(DashedRule), findsNWidgets(2));
     expect(find.textContaining('no price'), findsNothing);
+  });
+
+  testWidgets('over the weekly budget: orange with stripes, never red', (
+    tester,
+  ) async {
+    FillBar bar() => tester.widget<FillBar>(find.byType(FillBar).last);
+    const colors = PingganColors.light;
+
+    await tester.pumpWidget(host(receipt()));
+    await tester.pumpAndSettle();
+    expect(bar().striped, isFalse);
+    expect(find.text('Over Budget'), findsNothing);
+
+    // 80% warns, still without stripes.
+    await tester.pumpWidget(host(receipt(weekRm: 125)));
+    await tester.pumpAndSettle();
+    expect((bar().color, bar().striped), (colors.warning, false));
+
+    await tester.pumpWidget(host(receipt(weekRm: 162.40)));
+    await tester.pumpAndSettle();
+    expect((bar().color, bar().striped), (colors.warning, true));
+    expect(bar().color, isNot(colors.danger));
+    expect(find.text('Over Budget'), findsOneWidget);
+    expect(find.text('RM 12.40'), findsOneWidget);
   });
 
   testWidgets('an earlier day doesn\'t say what\'s left', (tester) async {
