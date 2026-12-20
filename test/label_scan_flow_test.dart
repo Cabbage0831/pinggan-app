@@ -178,6 +178,96 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('scanning again empties boxes only the old scan filled', (
+    tester,
+  ) async {
+    final scanner = FakeLabelScanner(
+      result: LabelScan.fromJson({
+        'productName': 'Oat Bar',
+        'servingSize': 30,
+        'per100': {
+          'energy': 400,
+          'protein': 20,
+          'carbohydrate': 50,
+          'fat': 13,
+          'sugar': 12,
+        },
+      }),
+    );
+    await open(tester, scanner: scanner);
+
+    String box(String label) => tester
+        .widget<TextFormField>(find.widgetWithText(TextFormField, label))
+        .controller!
+        .text;
+    Future<void> scroll(Finder f, {bool up = false}) => tester.dragUntilVisible(
+      f,
+      find.byType(ListView),
+      Offset(0, up ? 200 : -200),
+    );
+    Finder field(String label) => find.widgetWithText(TextFormField, label);
+
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    await scroll(field('Sugar'));
+    expect(box('Sugar'), '12');
+    // Typed by the user, so a new scan keeps it.
+    await tester.enterText(field('Fibre'), '4');
+    await tester.pump();
+
+    // A different pack, whose label has no sugar or serving size.
+    scanner.result = LabelScan.fromJson({
+      'productName': 'Rice Cake',
+      'per100': {'energy': 380, 'protein': 8, 'carbohydrate': 80, 'fat': 3},
+    });
+    await tester.dragUntilVisible(
+      find.text('Scan Again'),
+      find.byType(ListView),
+      const Offset(0, 200),
+    );
+    await tester.ensureVisible(find.text('Scan Again'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scan Again'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Replace'));
+    await tester.pumpAndSettle();
+
+    expect(scanner.scans, 2);
+    await scroll(field('Name'), up: true);
+    expect(box('Name'), 'Rice Cake');
+    // Per 100 g label, so the serving is optional.
+    await scroll(field('Serving Size (Optional)'));
+    expect(box('Serving Size (Optional)'), isEmpty);
+    await scroll(field('Sugar'));
+    expect(box('Sugar'), isEmpty);
+    expect(box('Fibre'), '4');
+    await close(tester);
+  });
+
+  testWidgets('a pack size alone doesn\'t ask before scanning', (tester) async {
+    await open(tester, scanner: FakeLabelScanner(result: _oatBar));
+    final pack = find.widgetWithText(TextFormField, 'Pack Size');
+    await tester.dragUntilVisible(
+      pack,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(pack, '180');
+    await tester.pump();
+    await tester.dragUntilVisible(
+      find.text('Take Photo'),
+      find.byType(ListView),
+      const Offset(0, 200),
+    );
+    await tester.ensureVisible(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace What You Typed?'), findsNothing);
+    expect(find.text('Oat Bar'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('a failed scan says why and leaves the form', (tester) async {
     await open(
       tester,

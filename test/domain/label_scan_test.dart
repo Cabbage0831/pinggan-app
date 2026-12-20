@@ -130,6 +130,28 @@ void main() {
     );
   });
 
+  test(
+    'staleScanBoxes: boxes the last scan filled that the next one missed',
+    () {
+      final next = labelScanToForm(
+        LabelScan.fromJson({
+          'productName': 'Rice Cake',
+          'per100': {'energy': 380, 'protein': 8},
+        }),
+      );
+      expect(
+        staleScanBoxes({
+          'name': 'Oat Bar',
+          'servingGrams': '30',
+          'energy': '400',
+          'sugar': '12',
+        }, next),
+        {'servingGrams', 'sugar'},
+      );
+      expect(staleScanBoxes({}, next), isEmpty);
+    },
+  );
+
   test('formatScanned', () {
     expect(formatScanned(12), '12');
     expect(formatScanned(3.25), '3.25');

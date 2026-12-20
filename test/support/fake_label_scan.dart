@@ -5,11 +5,12 @@ import 'package:pinggan_app/data/label_photo_picker.dart';
 import 'package:pinggan_app/data/label_scanner.dart';
 import 'package:pinggan_app/domain/label_scan.dart';
 
-/// Answers every scan with [result], or throws [error].
+/// Answers every scan with [result], or throws [error]. Change [result]
+/// between scans to scan a different label.
 class FakeLabelScanner implements LabelScanner {
   FakeLabelScanner({this.result, this.error, this.gate});
 
-  final LabelScan? result;
+  LabelScan? result;
   final LabelScanException? error;
 
   /// When set, each scan waits for it, to see the screen while it reads.

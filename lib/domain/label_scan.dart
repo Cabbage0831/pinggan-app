@@ -190,3 +190,10 @@ Set<String> missingAfterScan(LabelFormFill fill) => {
   'fat',
   if (fill.basis == LabelBasis.perServing) 'servingGrams',
 }.difference(fill.fields.keys.toSet());
+
+/// Boxes to empty before [next] is filled in: ones the last scan filled
+/// ([fromPhoto], which only keeps boxes not changed since) that [next]
+/// didn't read. Otherwise the old scan's value stays behind without its
+/// "From Photo" mark and looks typed.
+Set<String> staleScanBoxes(Map<String, String> fromPhoto, LabelFormFill next) =>
+    fromPhoto.keys.toSet().difference(next.fields.keys.toSet());

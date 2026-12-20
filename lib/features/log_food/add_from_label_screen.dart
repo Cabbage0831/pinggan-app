@@ -173,8 +173,10 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
   /// Scan: ask before replacing typed boxes (Q6), take or pick the photo,
   /// send it, fill in what was read. The photo isn't kept.
   Future<void> _scan({required bool camera}) async {
+    // Pack size and price aren't on labels, so a scan never replaces them.
     final typed = _c.entries.any(
-      (e) => e.key != 'price' && e.value.text.trim().isNotEmpty,
+      (e) =>
+          e.key != 'pack' && e.key != 'price' && e.value.text.trim().isNotEmpty,
     );
     if (typed) {
       final replace = await showDialog<bool>(
@@ -241,6 +243,9 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
 
   void _apply(LabelFormFill fill) {
     _filling = true;
+    for (final key in staleScanBoxes(_fromPhoto, fill)) {
+      _c[key]?.clear();
+    }
     for (final MapEntry(:key, :value) in fill.fields.entries) {
       _c[key]?.text = value;
     }
