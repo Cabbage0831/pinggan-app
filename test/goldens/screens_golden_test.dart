@@ -314,6 +314,8 @@ void main() {
       // the "Cheaper at" hint.
       await tester.drag(find.byType(Scrollable).last, const Offset(0, 650));
       await shot('plan_shopping_groups');
+      // TalkBack reads the hint too (BUG-037).
+      expect(find.bySemanticsLabel(RegExp('Cheaper at ')), findsWidgets);
 
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);

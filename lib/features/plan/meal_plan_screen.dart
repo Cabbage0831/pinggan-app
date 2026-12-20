@@ -1043,10 +1043,17 @@ class _ShoppingRow extends StatelessWidget {
     final name = shortFoodName(line.food.food.name);
     final price = rm(tillRm(line));
     final cheaper = line.cheaper;
+    // Shown and read out the same, only while it's still to buy.
+    final cheaperText = cheaper == null || ticked
+        ? null
+        : 'Cheaper at ${cheaper.shop}'
+              '${cheaper.km == null ? '' : ' (${distanceLabel(cheaper.km!)} away)'}'
+              ': ${rm(cheaper.rm)} '
+              '(${(cheaper.share * 100).round()}% less)';
     final muted = context.colors.textMuted;
     return MergeSemantics(
       child: Semantics(
-        label: '$name, $buy, $price',
+        label: [name, buy, price, ?cheaperText].join(', '),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
@@ -1090,7 +1097,7 @@ class _ShoppingRow extends StatelessWidget {
                           ],
                         ),
                         Text(buy, style: text.bodySmall),
-                        if (cheaper != null && !ticked)
+                        if (cheaperText != null)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 4,
@@ -1102,10 +1109,7 @@ class _ShoppingRow extends StatelessWidget {
                               ),
                               Expanded(
                                 child: Text(
-                                  'Cheaper at ${cheaper.shop}'
-                                  '${cheaper.km == null ? '' : ' (${distanceLabel(cheaper.km!)} away)'}'
-                                  ': ${rm(cheaper.rm)} '
-                                  '(${(cheaper.share * 100).round()}% less)',
+                                  cheaperText,
                                   style: text.bodySmall?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme
