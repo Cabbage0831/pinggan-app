@@ -129,11 +129,27 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     }
   }
 
-  Future<void> _setTicks(Set<String> ids) async {
+  /// Set while Save's name dialog and insert run, so a second tap can't
+  /// save the plan twice.
+  bool _saving = false;
+
+  Future<void> _toggleTick(String id) async {
     if (_saved) {
-      await ref.read(databaseProvider).setPlanTicks(_planId!, ids);
+      await ref.read(databaseProvider).togglePlanTick(_planId!, id);
     } else {
-      setState(() => _draftTicks = ids);
+      setState(
+        () => _draftTicks = _draftTicks.contains(id)
+            ? _draftTicks.difference({id})
+            : {..._draftTicks, id},
+      );
+    }
+  }
+
+  Future<void> _clearTicks() async {
+    if (_saved) {
+      await ref.read(databaseProvider).setPlanTicks(_planId!, const {});
+    } else {
+      setState(() => _draftTicks = const {});
     }
   }
 
@@ -141,25 +157,31 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       WeekPlan([for (final d in plan.days) d.weekday == day.weekday ? day : d]);
 
   Future<void> _save(WeekPlan plan) async {
-    final name = await _askName(
-      context,
-      'Save Plan',
-      'Week of ${DateFormat('d MMM').format(_nextMonday())}',
-    );
-    if (name == null || !mounted) return;
-    final db = ref.read(databaseProvider);
-    final id = await db.savePlan(name, plan, follow: true);
-    if (_draftTicks.isNotEmpty) await db.setPlanTicks(id, _draftTicks);
-    if (!mounted) return;
-    unawaited(ref.read(hapticsProvider).play(Buzz.planSaved));
-    setState(() {
-      _planId = id;
-      _draft = null;
-      _draftTicks = const {};
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Saved. Today now shows this plan.')),
-    );
+    if (_saving) return;
+    _saving = true;
+    try {
+      final name = await _askName(
+        context,
+        'Save Plan',
+        'Week of ${DateFormat('d MMM').format(_nextMonday())}',
+      );
+      if (name == null || !mounted) return;
+      final db = ref.read(databaseProvider);
+      final id = await db.savePlan(name, plan, follow: true);
+      if (_draftTicks.isNotEmpty) await db.setPlanTicks(id, _draftTicks);
+      if (!mounted) return;
+      unawaited(ref.read(hapticsProvider).play(Buzz.planSaved));
+      setState(() {
+        _planId = id;
+        _draft = null;
+        _draftTicks = const {};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Saved. Today now shows this plan.')),
+      );
+    } finally {
+      _saving = false;
+    }
   }
 
   Future<void> _setBudget(double? current) async {
@@ -295,7 +317,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                             plan: plan,
                             book: book,
                             ticked: ticks,
-                            onTick: _setTicks,
+                            onToggle: _toggleTick,
+                            onClear: _clearTicks,
                           ),
                         ],
                       ),
@@ -836,12 +859,14 @@ class _ShoppingTab extends StatelessWidget {
     required this.plan,
     required this.book,
     required this.ticked,
-    required this.onTick,
+    required this.onToggle,
+    required this.onClear,
   });
   final WeekPlan plan;
   final PriceBook? book;
   final Set<String> ticked;
-  final ValueChanged<Set<String>> onTick;
+  final ValueChanged<String> onToggle;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -891,11 +916,7 @@ class _ShoppingTab extends StatelessWidget {
                 _ShoppingRow(
                   line: l,
                   ticked: done.contains(l.food.id),
-                  onTap: () => onTick(
-                    done.contains(l.food.id)
-                        ? done.difference({l.food.id})
-                        : {...done, l.food.id},
-                  ),
+                  onTap: () => onToggle(l.food.id),
                 ),
             ],
             const DashedRule(),
@@ -912,7 +933,7 @@ class _ShoppingTab extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => onTick(const {}),
+                  onPressed: onClear,
                   child: const Text('Clear Ticks'),
                 ),
               ),
