@@ -108,11 +108,12 @@ List<TillGroup> tillRoll(List<ShoppingLine> lines, PriceBook book) {
 
 /// Whether the food is weighed out at the till rather than bought in
 /// packs: your own prices (their unit is how you priced it, not a pack)
-/// and PriceCatcher's per-kg items, like chicken.
+/// and PriceCatcher's per-kg items, like chicken, except the ones sold in
+/// a sealed 1 kg pack, like sugar.
 bool soldLoose(PriceQuote q) =>
     q.level == PriceLevel.personal ||
     q.level == PriceLevel.receipt ||
-    q.unitLabel == 'kg';
+    (q.unitLabel == 'kg' && !q.packed);
 
 /// What the till charges for [line]: whole packs, or the weight used when
 /// it's [soldLoose].

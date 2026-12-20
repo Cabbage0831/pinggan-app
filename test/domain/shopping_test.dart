@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
@@ -34,6 +37,7 @@ ShoppingLine _line(
   double unitGrams = 1000,
   String unitLabel = 'kg',
   String? area,
+  bool packed = false,
 }) => ShoppingLine(
   food: PlanFood(
     food: food,
@@ -45,6 +49,7 @@ ShoppingLine _line(
       date: '2026-12-10',
       area: area,
       ediblePct: food.ediblePortionPct,
+      packed: packed,
     ),
   ),
   grams: grams,
@@ -165,6 +170,46 @@ void main() {
         unitLabel: '1 l',
       );
       expect(tillRm(oil), 6.5);
+    });
+
+    test('a per-kg item sold in a sealed 1 kg pack is bought whole', () {
+      // Packet cooking oil is priced per kg, but nobody weighs out 140 g.
+      final oil = _line(
+        _food('cooking_oil', FoodGroup.fatsExtras),
+        140,
+        level: PriceLevel.district,
+        rm: 2.5,
+        packed: true,
+      );
+      expect(soldLoose(oil.food.quote), isFalse);
+      expect(oil.packsToBuy, 1);
+      expect(tillRm(oil), 2.5);
+    });
+
+    test('DOSM\'s groups say which per-kg foods come in a pack', () {
+      // The bundled per-kg items, by DOSM's item group: fresh food and dry
+      // goods are weighed out; packaged goods and Quaker Oats aren't.
+      final data = jsonDecode(
+        File('assets/data/starter_foods.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final perKg = {
+        for (final m in data['priceMap'] as List<dynamic>)
+          if ((m as Map<String, dynamic>)['gramsPerUnit'] == 1000)
+            m['itemCode'] as int,
+      };
+      final packed = {
+        for (final i in data['pcItems'] as List<dynamic>)
+          if (perKg.contains((i as Map<String, dynamic>)['itemCode']) &&
+              soldInPack(i['itemGroup'] as String))
+            i['itemCode'] as int,
+      };
+      // Sugar, packet cooking oil, glutinous rice, Quaker Oats.
+      expect(packed, {1589, 918, 1492, 1964});
+      expect(soldInPack('BARANGAN SEGAR'), isFalse); // chicken, vegetables
+      expect(soldInPack('BARANGAN KERING'), isFalse); // onions, mung beans
+      expect(soldInPack(null), isFalse);
+      expect(soldInPack(''), isFalse);
+      expect(soldInPack('  '), isFalse);
     });
 
     test('totals: the share, the till, and what is left once ticked', () {

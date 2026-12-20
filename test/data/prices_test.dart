@@ -186,6 +186,23 @@ void main() {
       expect(q.costFor(50), closeTo(50 / 0.88 / 1875 * 14.19, 1e-9));
     });
 
+    test('a per-kg item sold in a sealed pack is marked packed', () async {
+      const sugar = 'usda:169655'; // GULA PUTIH, item 1589, 1 kg bag
+      const chicken = 'usda:171077'; // DADA AYAM, item 1551, weighed out
+      server = FakePriceServer(
+        nationalItems: {
+          '1589': stats(2.85, '2026-11-19'),
+          '1551': stats(11.90, '2026-11-19'),
+        },
+      );
+      await sync();
+      final book = await db.loadPriceBook(today: now);
+      final bag = book.quoteFor(await food(sugar))!;
+      expect(bag.unitLabel, 'kg');
+      expect(bag.packed, isTrue);
+      expect(book.quoteFor(await food(chicken))!.packed, isFalse);
+    });
+
     test(
       'a favourite shop comes first while its price is 7 days old or less',
       () async {

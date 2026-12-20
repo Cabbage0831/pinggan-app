@@ -13,6 +13,21 @@ const nearbyShopCount = 25;
 /// (Law, 18 Dec 2026: 15 km).
 const nearbyShopMaxKm = 15.0;
 
+/// DOSM item groups whose per-kg items are weighed out at the till: fresh
+/// food (BARANGAN SEGAR: meat, fish, vegetables, fruit) and dry goods
+/// (BARANGAN KERING: onions, beans, peanuts). Per-kg items in other groups
+/// come in a sealed 1 kg pack, like BARANGAN BERBUNGKUS (sugar, packet
+/// cooking oil, glutinous rice) and MINUMAN (Quaker Oats).
+const weighedOutGroups = {'BARANGAN SEGAR', 'BARANGAN KERING'};
+
+/// Whether a PriceCatcher item in DOSM's [itemGroup] is sold as a sealed
+/// pack rather than weighed out. A missing or blank group counts as
+/// weighed out, as every per-kg item did before.
+bool soldInPack(String? itemGroup) {
+  final group = itemGroup?.trim() ?? '';
+  return group.isNotEmpty && !weighedOutGroups.contains(group);
+}
+
 /// A PriceCatcher shop near the favourite one, [km] from it.
 typedef NearbyShop = ({int code, String name, double km});
 
@@ -29,6 +44,7 @@ class PriceQuote {
     required this.date,
     this.area,
     this.ediblePct = 100,
+    this.packed = false,
   });
 
   final PriceLevel level;
@@ -51,6 +67,10 @@ class PriceQuote {
   /// sold with bones, shells or peel; the user's own price is per gram
   /// logged, so it stays 100.
   final double ediblePct;
+
+  /// A PriceCatcher item sold as a sealed pack ([soldInPack]), even when
+  /// it's priced per kg.
+  final bool packed;
 
   /// Cost of [rawGrams] eaten (FR-COST-2): grams bought ÷ grams per unit ×
   /// unit price, where grams bought = grams eaten ÷ edible share.
@@ -76,6 +96,7 @@ class PriceBook {
     this.maps = const {},
     this.snapshots = const {},
     this.units = const {},
+    this.groups = const {},
   });
 
   /// An empty book: no prices at all.
@@ -102,6 +123,9 @@ class PriceBook {
 
   /// DOSM's unit per item code, e.g. "1kg", "30 biji".
   final Map<int, String> units;
+
+  /// DOSM's item group per item code, e.g. "BARANGAN SEGAR".
+  final Map<int, String> groups;
 
   bool get hasMedians => snapshots.isNotEmpty;
 
@@ -146,6 +170,7 @@ class PriceBook {
         date: s.asOfDate,
         area: area,
         ediblePct: food.ediblePortionPct,
+        packed: soldInPack(groups[map.itemCode]),
       );
     }
 

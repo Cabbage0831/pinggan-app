@@ -48,6 +48,7 @@ extension PriceQueries on AppDatabase {
             pcPremises,
           )..where((p) => p.premiseCode.equals(premise))).getSingleOrNull();
 
+    final items = await select(pcItems).get();
     return PriceBook(
       today: now,
       state: profile?.state,
@@ -63,7 +64,8 @@ extension PriceQueries on AppDatabase {
       },
       maps: {for (final m in await select(foodPriceMaps).get()) m.foodId: m},
       snapshots: {for (final s in snaps) (s.itemCode, s.level, s.areaKey): s},
-      units: {for (final i in await select(pcItems).get()) i.itemCode: i.unit},
+      units: {for (final i in items) i.itemCode: i.unit},
+      groups: {for (final i in items) i.itemCode: i.itemGroup},
     );
   }
 
