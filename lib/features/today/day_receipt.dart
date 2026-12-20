@@ -4,8 +4,16 @@ import '../../domain/nutrition.dart';
 import '../../domain/pricing.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../common/count_up.dart';
 import '../common/receipt.dart';
 import '../common/widgets.dart';
+
+/// The ring's centre while it counts: kcal left, or "+250" once over.
+/// Rounds first, so a value just under zero reads "0", not "+0".
+String kcalLeftLabel(double kcalLeft) {
+  final left = kcalLeft.round();
+  return left < 0 ? '+${groupDigits(-left)}' : groupDigits(left);
+}
 
 /// Today's hero (redesign item 18, §3): the day as a shop receipt.
 /// Calories and macros on top, then below the till's dashed rule what the
@@ -88,30 +96,39 @@ class DayReceipt extends StatelessWidget {
           showLeft: isToday,
         ),
         const DashedRule(),
-        ReceiptLine(
+        ReceiptLine.counting(
           isToday ? 'Spent Today' : 'Spent',
-          rm(today.rm),
+          amount: today.rm,
+          format: rm,
           bold: true,
         ),
-        ReceiptLine(
-          'Protein per RM',
-          perRm == null ? '–' : '${perRm.toStringAsFixed(1)} g',
-          semanticsLabel: perRm == null
-              ? 'Protein per ringgit, not known yet'
-              : 'Protein per ringgit, ${perRm.toStringAsFixed(1)} grams. '
-                    'Higher is better.',
-        ),
+        if (perRm == null)
+          const ReceiptLine(
+            'Protein per RM',
+            '–',
+            semanticsLabel: 'Protein per ringgit, not known yet',
+          )
+        else
+          ReceiptLine.counting(
+            'Protein per RM',
+            amount: perRm,
+            format: (v) => '${v.toStringAsFixed(1)} g',
+            semanticsLabel:
+                'Protein per ringgit, ${perRm.toStringAsFixed(1)} grams. '
+                'Higher is better.',
+          ),
         if (today.unpriced > 0)
           _AddPrices(count: today.unpriced, onTap: onAddPrices),
         const DashedRule(),
-        ReceiptLine(
+        ReceiptLine.counting(
           switch (weekOf) {
             final monday? => 'Week of ${shortDate(monday)}',
             null => 'This Week',
           },
-          budget != null && budget > 0
-              ? '${rm(week.rm)} of ${rm(budget)}'
-              : rm(week.rm),
+          amount: week.rm,
+          format: budget != null && budget > 0
+              ? (v) => '${rm(v)} of ${rm(budget)}'
+              : rm,
         ),
         if (budget != null && budget > 0) ...[
           // Orange from 80% (the FR-COST-12 warning); past the budget it
@@ -125,7 +142,12 @@ class DayReceipt extends StatelessWidget {
             striped: week.rm > budget,
           ),
           if (week.rm > budget)
-            ReceiptLine('Over Budget', rm(week.rm - budget), bold: true),
+            ReceiptLine.counting(
+              'Over Budget',
+              amount: week.rm - budget,
+              format: rm,
+              bold: true,
+            ),
         ],
       ],
     );
@@ -231,8 +253,11 @@ class _CalorieRing extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      over ? '+${groupDigits(-left)}' : groupDigits(left),
+                    // Counts down as food is logged; the label above is
+                    // what screen readers hear.
+                    CountUp(
+                      value: left.toDouble(),
+                      format: kcalLeftLabel,
                       style: text.headlineSmall,
                     ),
                     Text(

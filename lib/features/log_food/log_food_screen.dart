@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
@@ -19,6 +22,7 @@ import '../shell/home_shell.dart';
 import 'add_from_label_screen.dart';
 import 'amount_sheet.dart';
 import 'food_picker.dart';
+import 'hide_on_scroll.dart';
 
 /// Log food (FR-LOG-1, 2, 5, 7, 11; costs FR-COST-2 to 8, 13). Used as a tab ([pushed] false) and
 /// as a page opened from Today or Meal detail for one slot.
@@ -47,8 +51,25 @@ class LogFoodScreen extends ConsumerStatefulWidget {
 class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   late MealSlot _slot = widget.slot ?? slotForTime(clock.now());
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+
+  /// The search bar, hidden while the list scrolls down (the filters stay).
+  bool _searchShown = true;
+
+  /// On the search bar, for its height (see [shownAfterScroll]'s room).
+  final _searchKey = GlobalKey();
+
+  void _showSearch(bool shown) {
+    if (shown == _searchShown) return;
+    // Hiding it closes the keyboard too, so the list has the room.
+    if (!shown) _searchFocus.unfocus();
+    setState(() => _searchShown = shown);
+  }
 
   AppDatabase get _db => ref.read(databaseProvider);
+
+  /// A light tap for food logged (not for Undo).
+  void _buzz() => unawaited(ref.read(hapticsProvider).play(Buzz.foodLogged));
 
   /// Where food goes: the day passed in, or today.
   String get _day => widget.day ?? isoDay(clock.now());
@@ -72,6 +93,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -121,6 +143,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       grams: amount.grams,
       cooked: amount.cooked,
     );
+    _buzz();
     if (!mounted) return;
     _toast(
       'Added ${_amountLabel(food, amount.grams)} ${food.name} to '
@@ -140,6 +163,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       grams: last.grams,
       cooked: last.cooked,
     );
+    _buzz();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final what = '${_amountLabel(food, last.grams)} ${food.name}';
@@ -198,6 +222,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   Future<void> _pickSavedMeal(SavedMealWithItems meal) async {
     await _db.logSavedMeal(meal, day: _day, slot: _slot);
+    _buzz();
     _toast('Added ${meal.meal.name} to ${slotName(_slot).toLowerCase()}');
   }
 
@@ -213,6 +238,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
     final text = Theme.of(context).textTheme;
     final snap = ref.watch(mealScannerProvider).isAvailable;
 
@@ -311,23 +338,50 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                         ),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: FoodSearchField(controller: _search),
+                  SlideUpHide(
+                    shown: _searchShown,
+                    child: Padding(
+                      key: _searchKey,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: FoodSearchField(
+                        controller: _search,
+                        focusNode: _searchFocus,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
             Expanded(
-              child: FoodPicker(
-                search: _search,
-                initialShow: widget.myFoods ? FoodShow.myFoods : FoodShow.all,
-                searchHint: ateOutHint,
-                onPick: _pickFood,
-                onQuickAdd: _quickAdd,
-                onPickSavedMeal: _pickSavedMeal,
-                onDelete: _deleteMyFood,
-                onAddFromLabel: _addFromLabel,
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: (n) {
+                  _showSearch(shownAfterResize(_searchShown, n.metrics));
+                  return false;
+                },
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    _showSearch(
+                      shownAfterScroll(
+                        _searchShown,
+                        n,
+                        room: _searchKey.currentContext?.size?.height ?? 0,
+                      ),
+                    );
+                    return false;
+                  },
+                  child: FoodPicker(
+                    search: _search,
+                    initialShow: widget.myFoods
+                        ? FoodShow.myFoods
+                        : FoodShow.all,
+                    searchHint: ateOutHint,
+                    onPick: _pickFood,
+                    onQuickAdd: _quickAdd,
+                    onPickSavedMeal: _pickSavedMeal,
+                    onDelete: _deleteMyFood,
+                    onAddFromLabel: _addFromLabel,
+                  ),
+                ),
               ),
             ),
             _MealOutBar(onAteOut: _ateOut, onSnapMeal: snap ? _snapMeal : null),

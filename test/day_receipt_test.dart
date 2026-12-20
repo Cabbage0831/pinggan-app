@@ -9,6 +9,14 @@ import 'package:pinggan_app/features/today/day_receipt.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
 void main() {
+  test('the ring counts kcal left, then "+" once over', () {
+    expect(kcalLeftLabel(1250.4), '1,250');
+    expect(kcalLeftLabel(0.4), '0');
+    expect(kcalLeftLabel(-0.4), '0', reason: 'not "+0" mid count');
+    expect(kcalLeftLabel(-0.6), '+1');
+    expect(kcalLeftLabel(-1250), '+1,250');
+  });
+
   const targets = DayTargets(kcal: 2000, proteinG: 150, carbG: 200, fatG: 60);
   const eaten = Macros(kcal: 1500, proteinG: 90, carbG: 150, fatG: 40);
 

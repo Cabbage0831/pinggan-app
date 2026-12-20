@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
+import 'count_up.dart';
 
 /// The outline of a shop receipt: a square top and a torn, zig-zag bottom
 /// edge. Pinggan's signature, kept to three places (Today's Day Receipt,
@@ -150,11 +151,26 @@ class ReceiptLine extends StatelessWidget {
     super.key,
     this.bold = false,
     this.semanticsLabel,
-  });
+  }) : amount = null,
+       format = null;
+
+  /// A line whose [amount] counts to each new value (see [CountUp]): for
+  /// the receipt's few headline totals.
+  ReceiptLine.counting(
+    this.label, {
+    super.key,
+    required double this.amount,
+    required String Function(double) this.format,
+    this.bold = false,
+    this.semanticsLabel,
+  }) : value = format(amount);
+
   final String label;
   final String value;
   final bool bold;
   final String? semanticsLabel;
+  final double? amount;
+  final String Function(double)? format;
 
   @override
   Widget build(BuildContext context) {
@@ -178,10 +194,170 @@ class ReceiptLine extends StatelessWidget {
                   ? style
                   : style?.copyWith(color: context.colors.textMuted),
             ),
-            Text(value, style: style?.copyWith(fontWeight: FontWeight.w700)),
+            switch ((amount, format)) {
+              (final a?, final f?) => CountUp(
+                value: a,
+                format: f,
+                style: style?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              _ => Text(
+                value,
+                style: style?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            },
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The app's one celebration (item 18, §2.4): while [play] is set,
+/// [child] (a receipt) slides down out of the till's slot at its top edge,
+/// then a rubber [stamp] lands on it and [onStamp] runs. Put the buzz there,
+/// so you feel the stamp, not the tap, and clear [play] there, so it plays
+/// once even if the receipt is rebuilt (or scrolled away and back) while
+/// it prints. The stamp stays while [printed]. Nothing moves when motion is
+/// reduced: the stamp is simply there.
+class ReceiptPrint extends StatefulWidget {
+  const ReceiptPrint({
+    super.key,
+    required this.printed,
+    required this.play,
+    required this.stamp,
+    required this.child,
+    this.onStamp,
+  });
+
+  final bool printed;
+  final bool play;
+  final String stamp;
+  final Widget child;
+  final VoidCallback? onStamp;
+
+  @override
+  State<ReceiptPrint> createState() => _ReceiptPrintState();
+}
+
+class _ReceiptPrintState extends State<ReceiptPrint>
+    with SingleTickerProviderStateMixin {
+  /// The share of the whole print that's the slide; the stamp is the rest.
+  static const _slideShare = 0.75;
+
+  late final _print = AnimationController(
+    vsync: this,
+    duration: AppMotion.receiptPrint + AppMotion.fast,
+    value: widget.printed && !widget.play ? 1 : 0,
+  )..addListener(_stampWhenDue);
+  late final _slide = CurvedAnimation(
+    parent: _print,
+    curve: const Interval(0, _slideShare, curve: AppMotion.standard),
+  );
+  late final _stampIn = CurvedAnimation(
+    parent: _print,
+    curve: const Interval(_slideShare, 1, curve: AppMotion.standard),
+  );
+  late final _stampScale = Tween<double>(begin: 1.15, end: 1).animate(_stampIn);
+  bool _stamped = false;
+  bool _mounted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Here, not initState: whether motion is reduced comes from context.
+    if (_mounted) return;
+    _mounted = true;
+    if (widget.play) _play();
+  }
+
+  @override
+  void didUpdateWidget(ReceiptPrint old) {
+    super.didUpdateWidget(old);
+    if (widget.play && !old.play) _play();
+  }
+
+  void _play() {
+    _stamped = false;
+    if (AppMotion.reduced(context)) {
+      _print.value = 1;
+    } else {
+      _print.forward(from: 0);
+    }
+  }
+
+  void _stampWhenDue() {
+    if (_stamped || _print.value < _slideShare || !widget.printed) return;
+    _stamped = true;
+    widget.onStamp?.call();
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    _stampIn.dispose();
+    _print.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.printed) return widget.child;
+    final text = Theme.of(context).textTheme;
+    final ink = Theme.of(context).colorScheme.primary;
+    return Stack(
+      children: [
+        // Clipped to its own box, so it rises out of a slot without
+        // pushing the rest of the screen around.
+        ClipRect(
+          child: AnimatedBuilder(
+            animation: _slide,
+            builder: (context, child) => FractionalTranslation(
+              translation: Offset(0, _slide.value - 1),
+              child: child,
+            ),
+            child: widget.child,
+          ),
+        ),
+        Positioned(
+          top: 14,
+          right: 14,
+          // Decoration: the snackbar says "Saved" to screen readers. Kept at
+          // its normal size with large text, like an icon, so it never grows
+          // over the receipt's title.
+          child: ExcludeSemantics(
+            child: FadeTransition(
+              opacity: _stampIn,
+              child: ScaleTransition(
+                scale: _stampScale,
+                child: Transform.rotate(
+                  angle: -0.14,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: ink, width: 2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        widget.stamp,
+                        textScaler: TextScaler.noScaling,
+                        style: text.labelLarge?.copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

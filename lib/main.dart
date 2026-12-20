@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/motion.dart';
 import 'app/providers.dart';
 import 'app/theme_mode.dart';
 import 'data/database.dart';
@@ -14,11 +15,13 @@ Future<void> main() async {
   _registerFontLicences();
   final db = AppDatabase();
   final theme = await _themeChoice(db);
+  final reduceMotion = await _reduceMotion(db);
   runApp(
     ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
         initialThemeChoiceProvider.overrideWithValue(theme),
+        initialReduceMotionProvider.overrideWithValue(reduceMotion),
       ],
       child: const PingganApp(),
     ),
@@ -34,6 +37,17 @@ Future<ThemeChoice> _themeChoice(AppDatabase db) async {
     return await db.readThemeChoice();
   } on Object {
     return ThemeChoice.system;
+  }
+}
+
+/// The Reduce Motion setting, read before the first frame like the theme,
+/// so the first screen doesn't count up for someone who turned it on. Off
+/// (following the phone) if the database can't be read.
+Future<bool> _reduceMotion(AppDatabase db) async {
+  try {
+    return await db.readReduceMotion();
+  } on Object {
+    return false;
   }
 }
 

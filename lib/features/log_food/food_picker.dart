@@ -19,12 +19,14 @@ enum FoodShow { all, myFoods, recent, bestValue, savedMeals }
 /// The search box for a [FoodPicker]. It is separate so a screen can place
 /// it where it likes, e.g. in Log Food's tinted header band.
 class FoodSearchField extends StatelessWidget {
-  const FoodSearchField({super.key, required this.controller});
+  const FoodSearchField({super.key, required this.controller, this.focusNode});
   final TextEditingController controller;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
+    focusNode: focusNode,
     textInputAction: TextInputAction.search,
     decoration: const InputDecoration(
       hintText: 'Search foods',

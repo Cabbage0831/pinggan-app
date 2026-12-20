@@ -6,6 +6,7 @@ import '../features/onboarding/about_you_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../theme/app_theme.dart';
 import 'providers.dart';
+import 'motion.dart';
 import 'theme_mode.dart';
 
 class PingganApp extends ConsumerWidget {
@@ -16,6 +17,7 @@ class PingganApp extends ConsumerWidget {
     // The whole app takes the selected tab's colour, so screens opened from
     // a tab match it.
     final accent = HomeShell.accents[ref.watch(homeTabProvider)];
+    final reduceMotion = ref.watch(currentReduceMotionProvider);
     return MaterialApp(
       title: 'Pinggan',
       debugShowCheckedModeBanner: false,
@@ -25,10 +27,28 @@ class PingganApp extends ConsumerWidget {
       // Switch colours with the tab, not 200 ms after it (the default
       // theme fade read as lag).
       themeAnimationDuration: Duration.zero,
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: systemBarsFor(Theme.of(context)),
-        child: child!,
-      ),
+      builder: (context, child) {
+        // One reduced-motion flag for the whole app: the phone's setting
+        // or the app's own Reduce Motion (Settings → App).
+        final media = motionMediaQuery(
+          MediaQuery.of(context),
+          reduce: reduceMotion,
+        );
+        final theme = withMotionTransitions(
+          Theme.of(context),
+          reduced: media.disableAnimations,
+        );
+        return MediaQuery(
+          data: media,
+          child: Theme(
+            data: theme,
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: systemBarsFor(theme),
+              child: child!,
+            ),
+          ),
+        );
+      },
       home: const _StartGate(),
     );
   }

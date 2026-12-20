@@ -22,6 +22,17 @@ const hapticsKey = 'haptics';
 /// AppMeta key for the theme: "light" or "dark", absent to follow the phone.
 const themeKey = 'theme_mode';
 
+/// AppMeta key for the app's own Reduce Motion: "on" when turned on,
+/// absent to follow the phone.
+const reduceMotionKey = 'reduce_motion';
+
+/// The stored value of [reduceMotionKey] as on/off; anything but "on"
+/// follows the phone.
+bool parseReduceMotion(String? v) => v == 'on';
+
+/// [on] as stored under [reduceMotionKey]; null (no row) when off.
+String? reduceMotionValue({required bool on}) => on ? 'on' : null;
+
 /// The Theme setting (Settings → App).
 enum ThemeChoice { system, light, dark }
 
@@ -85,6 +96,17 @@ extension SettingsQueries on AppDatabase {
 
   Future<void> saveThemeChoice(ThemeChoice c) =>
       writeMeta(themeKey, themeChoiceValue(c));
+
+  /// The app's own Reduce Motion, off (following the phone) until turned
+  /// on.
+  Stream<bool> watchReduceMotion() =>
+      watchMeta(reduceMotionKey).map(parseReduceMotion);
+
+  Future<bool> readReduceMotion() =>
+      readMeta(reduceMotionKey).then(parseReduceMotion);
+
+  Future<void> saveReduceMotion({required bool on}) =>
+      writeMeta(reduceMotionKey, reduceMotionValue(on: on));
 
   Future<void> _updateProfile(ProfilesCompanion values) =>
       (update(profiles)..where((p) => p.id.equals(1))).write(

@@ -27,6 +27,7 @@ const _settingKeys = {
   'plan_leave_out',
   'haptics',
   'theme_mode',
+  'reduce_motion',
 };
 
 /// AppMeta keys that say the bundled lists are loaded. Cleared after a

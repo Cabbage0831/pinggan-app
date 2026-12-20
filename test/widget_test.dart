@@ -40,7 +40,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      // Fake time moves with real time, so slides (e.g. to a tab) finish.
+      await tester.pump(const Duration(milliseconds: 50));
     }
   }
 
@@ -114,6 +115,8 @@ void main() {
 
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Cut · −0.5 kg/week'), findsOneWidget);
+    // The ring's kcal left counts up from 0 the first time Today opens.
+    await tester.pump(AppMotion.count);
     expect(find.text('2,730'), findsOneWidget);
     expect(find.text('0 / 160 g'), findsOneWidget);
 

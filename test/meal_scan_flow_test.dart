@@ -76,7 +76,8 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      // Fake time moves with real time, so slides (e.g. to a tab) finish.
+      await tester.pump(const Duration(milliseconds: 50));
     }
     expect(finder, findsWidgets);
   }
@@ -108,7 +109,15 @@ void main() {
     tester,
   ) async {
     const wholeMeal = 'Logged it already? One price for the whole meal';
-    await open(tester, FakeMealScanner(isAvailable: false));
+    // Foods loaded before the screen opens: loading them mid-test writes
+    // AppMeta while the screen watches it (the Haptics setting), and a
+    // write inside runAsync while a watched query waits on fake time
+    // deadlocks the test.
+    await open(
+      tester,
+      FakeMealScanner(isAvailable: false),
+      seed: ensureBundledFoods,
+    );
     // Nothing in lunch yet: no price paid to share.
     await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
@@ -117,7 +126,6 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.runAsync(() async {
-      await ensureBundledFoods(db);
       await db.logFood(
         food: (await db.foodById('usda:171287'))!,
         day: today,
@@ -127,6 +135,26 @@ void main() {
     });
     await tester.tap(find.text('Ate Out'));
     await waitFor(tester, find.text(wholeMeal));
+    await close(tester);
+  });
+
+  testWidgets('Snap a New One opens once Ate Out has slid away', (
+    tester,
+  ) async {
+    // Two sheets sliding at once dropped frames, so the photo sheet waits
+    // for the Ate Out sheet's own slide-out, not a guessed delay.
+    await open(tester, FakeMealScanner(result: nasiLemakScan()));
+    await tester.tap(find.text('Ate Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Snap a New One'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Mid slide-out: the Ate Out sheet is still there, the next one isn't.
+    expect(find.text('Snap a New One'), findsOneWidget);
+    expect(find.textContaining('sent to Google Gemini'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Snap a New One'), findsNothing);
+    expect(find.textContaining('sent to Google Gemini'), findsOneWidget);
     await close(tester);
   });
 

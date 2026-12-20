@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:animations/animations.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/plan_queries.dart';
@@ -220,65 +224,105 @@ class TodayScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        if (showPlan)
-          _PlanCard(day: day, weekday: now.weekday, entries: entries)
-        else
-          Container(
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              border: Border.all(color: context.colors.border),
-              borderRadius: BorderRadius.circular(AppRadii.card),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The card's title, inside it like every other card.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: CardTitle(
-                    Icons.restaurant,
-                    'Meals',
-                    // Snap Meal: the meal is picked from the time of day and
-                    // can be changed before saving.
-                    trailing: ref.watch(mealScannerProvider).isAvailable
-                        ? TextButton.icon(
-                            onPressed: () async {
-                              final added = await snapMeal(
-                                context,
-                                ref,
-                                day: day,
-                                slot: slotForTime(clock.now()),
-                              );
-                              if (added == null || !context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Added $added')),
-                              );
-                            },
-                            icon: const Icon(Icons.photo_camera_outlined),
-                            label: const Text('Snap Meal'),
-                          )
-                        : null,
+        _SwitchedCard(
+          showPlan: showPlan,
+          child: showPlan
+              ? _PlanCard(day: day, weekday: now.weekday, entries: entries)
+              : Container(
+                  decoration: BoxDecoration(
+                    color: context.colors.surface,
+                    border: Border.all(color: context.colors.border),
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // The card's title, inside it like every other card.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                        child: CardTitle(
+                          Icons.restaurant,
+                          'Meals',
+                          // Snap Meal: the meal is picked from the time of day and
+                          // can be changed before saving.
+                          trailing: ref.watch(mealScannerProvider).isAvailable
+                              ? TextButton.icon(
+                                  onPressed: () async {
+                                    final added = await snapMeal(
+                                      context,
+                                      ref,
+                                      day: day,
+                                      slot: slotForTime(clock.now()),
+                                    );
+                                    if (added == null || !context.mounted) {
+                                      return;
+                                    }
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Added $added')),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.photo_camera_outlined),
+                                  label: const Text('Snap Meal'),
+                                )
+                              : null,
+                        ),
+                      ),
+                      for (final (i, slot) in slots.indexed) ...[
+                        if (i > 0) const Divider(),
+                        _MealRow(
+                          slot: slot,
+                          entries: entries
+                              .where((e) => e.slot == slot)
+                              .toList(),
+                          payment: todayPayments
+                              .where((p) => p.slot == slot)
+                              .firstOrNull,
+                          onOpen: () =>
+                              open(MealDetailScreen(day: day, slot: slot)),
+                          onAdd: () => open(
+                            LogFoodScreen(slot: slot, day: day, pushed: true),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                for (final (i, slot) in slots.indexed) ...[
-                  if (i > 0) const Divider(),
-                  _MealRow(
-                    slot: slot,
-                    entries: entries.where((e) => e.slot == slot).toList(),
-                    payment: todayPayments
-                        .where((p) => p.slot == slot)
-                        .firstOrNull,
-                    onOpen: () => open(MealDetailScreen(day: day, slot: slot)),
-                    onAdd: () =>
-                        open(LogFoodScreen(slot: slot, day: day, pushed: true)),
-                  ),
-                ],
-              ],
-            ),
-          ),
+        ),
       ],
     );
   }
+}
+
+/// The card under the Logged / Plan switch: the new one fades through the
+/// old (Material's pattern for swapping content in place) while the space
+/// eases to its height, instead of both snapping. Instant when motion is
+/// reduced.
+class _SwitchedCard extends StatelessWidget {
+  const _SwitchedCard({required this.showPlan, required this.child});
+  final bool showPlan;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: AppMotion.of(context, AppMotion.base),
+    curve: AppMotion.standard,
+    alignment: Alignment.topCenter,
+    child: PageTransitionSwitcher(
+      duration: AppMotion.of(context, AppMotion.base),
+      // Each card as tall as itself, top-aligned, so the shorter one
+      // doesn't stretch while they cross.
+      layoutBuilder: (children) =>
+          Stack(alignment: Alignment.topCenter, children: children),
+      transitionBuilder: (child, animation, secondaryAnimation) =>
+          FadeThroughTransition(
+            animation: animation,
+            secondaryAnimation: secondaryAnimation,
+            fillColor: Colors.transparent,
+            child: child,
+          ),
+      child: KeyedSubtree(key: ValueKey(showPlan), child: child),
+    ),
+  );
 }
 
 class _MealRow extends StatelessWidget {
@@ -378,6 +422,8 @@ class _PlanCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
     final text = Theme.of(context).textTheme;
     final followed = ref.watch(followedPlanProvider).value;
     if (followed == null) {
@@ -429,6 +475,9 @@ class _PlanCard extends ConsumerWidget {
                   items,
                   await db.loadPriceBook(),
                 );
+                if (n > 0) {
+                  unawaited(ref.read(hapticsProvider).play(Buzz.foodLogged));
+                }
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
+import '../../app/motion.dart';
 import '../../app/providers.dart';
 import '../../app/reminders.dart';
 import '../../app/theme_mode.dart';
@@ -264,6 +265,15 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
             value: ref.watch(hapticsOnProvider).value ?? true,
             onChanged: db.saveHapticsOn,
+          ),
+          SwitchRow(
+            title: 'Reduce Motion',
+            subtitle:
+                'Numbers and screens change without moving. Off follows '
+                'your phone.',
+            padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+            value: ref.watch(currentReduceMotionProvider),
+            onChanged: (on) => db.saveReduceMotion(on: on),
           ),
         ]),
         _Section('Your Data', [

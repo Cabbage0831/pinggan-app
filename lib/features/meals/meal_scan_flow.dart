@@ -428,6 +428,7 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
       }
       return;
     }
+    unawaited(providers.read(hapticsProvider).play(Buzz.foodLogged));
     providers.invalidate(priceBookProvider);
     if (mounted) {
       Navigator.of(context).pop('$name to ${slotName(_slot).toLowerCase()}');

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
@@ -26,12 +29,17 @@ Future<String?> showAteOutSheet(
   required String day,
   required MealSlot slot,
 }) async {
+  // The sheet's own route, to wait for its slide-out (see Snap below).
+  ModalRoute<Object?>? sheet;
   final result = await showModalBottomSheet<_Result>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: context.colors.surface,
-    builder: (_) => _AteOutSheet(day: day, slot: slot),
+    builder: (sheetContext) {
+      sheet = ModalRoute.of(sheetContext);
+      return _AteOutSheet(day: day, slot: slot);
+    },
   );
   if (result case _WholeMeal() when context.mounted) {
     await showMealPriceSheet(context, day: day, slot: slot);
@@ -39,8 +47,10 @@ Future<String?> showAteOutSheet(
   // A new dish from a photo (Snap Meal, item 11).
   if (result case _Snap() when context.mounted) {
     // Let this sheet finish sliding away before the next one slides up:
-    // two sheets animating at once dropped frames.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    // two sheets animating at once dropped frames. `completed` resolves
+    // when the slide-out ends, however long it takes (none when motion is
+    // reduced); the result above arrives as soon as it starts.
+    await sheet?.completed;
     if (!context.mounted) return null;
     return snapMeal(context, ref, day: day, slot: slot);
   }
@@ -195,6 +205,7 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
         grams: grams,
         priceRm: price,
       );
+      unawaited(ref.read(hapticsProvider).play(Buzz.foodLogged));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -204,6 +215,8 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Loads the Haptics setting before the first buzz.
+    ref.watch(hapticsProvider);
     final text = Theme.of(context).textTheme;
     final dishes = _dishes;
     return Padding(
