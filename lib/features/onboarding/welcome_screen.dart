@@ -18,9 +18,9 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   /// The sample receipt prints once, when the screen first shows. Cleared
-  /// on the stamp without setState: nothing on screen changes, and under
-  /// reduced motion the stamp lands while the receipt is still being
-  /// built, where setState isn't allowed (BUG-048).
+  /// when it lands, without setState: nothing on screen changes, and under
+  /// reduced motion it lands while the receipt is still being built, where
+  /// setState isn't allowed (BUG-048).
   bool _print = true;
 
   /// A made-up day: what each food cost and its protein.
@@ -84,8 +84,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ReceiptPrint(
               printed: true,
               play: _print,
-              stamp: 'SAMPLE',
-              onStamp: () => _print = false,
+              onPrinted: () => _print = false,
               child: ReceiptCard(
                 gap: 10,
                 children: [

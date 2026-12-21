@@ -213,12 +213,12 @@ void main() {
       await settle(5);
       await tester.tap(find.text('Meals'));
       await settle(5);
-      // Item 18, PR 10: saving prints the Week Receipt with a SAVED stamp.
+      // Item 18, PR 10: saving prints the Week Receipt.
       await tester.tap(find.text('Save and Follow'));
       await settle(5);
       await tester.tap(find.text('Save'));
       await shot('plan_saved');
-      // Double-size text: the stamp stays in its corner, off the figures.
+      // Double-size text: the printed receipt still fits.
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       await shot('plan_saved_large_text');
       expect(tester.takeException(), isNull);

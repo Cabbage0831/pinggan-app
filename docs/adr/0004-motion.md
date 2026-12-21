@@ -52,10 +52,12 @@ app had no motion polish and three problems:
    counts as the goal or pace changes, since it's the number that step
    exists to show.
 5. **One celebration:** `ReceiptPrint` plays when a plan is saved. The
-   buzz fires with the stamp, and the screen clears a pending flag on the
-   stamp, so a rebuild in the middle of the print still plays it exactly
+   buzz fires when the receipt lands, and the screen clears a pending flag
+   there, so a rebuild in the middle of the print still plays it exactly
    once. Added in PR 11: the Welcome screen's sample receipt prints once,
-   stamped SAMPLE, with no buzz (nothing was done yet to celebrate).
+   with no buzz (nothing was done yet to celebrate). Changed 21 Dec 2026:
+   the rubber stamp (SAVED, SAMPLE) that landed after the print was
+   removed at Law's request; the print slide stays.
 6. **No guessed waits.** Ate Out awaits its sheet route's `completed`
    future. A test bans `.delayed(` and raw millisecond durations in
    `lib/features`, so timings stay in the tokens.

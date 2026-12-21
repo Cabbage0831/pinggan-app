@@ -214,26 +214,23 @@ class ReceiptLine extends StatelessWidget {
 
 /// The app's one celebration (item 18, §2.4): while [play] is set,
 /// [child] (a receipt) slides down out of the till's slot at its top edge,
-/// then a rubber [stamp] lands on it and [onStamp] runs. Put the buzz there,
-/// so you feel the stamp, not the tap, and clear [play] there, so it plays
-/// once even if the receipt is rebuilt (or scrolled away and back) while
-/// it prints. The stamp stays while [printed]. Nothing moves when motion is
-/// reduced: the stamp is simply there.
+/// then [onPrinted] runs. Put the buzz there, so you feel the receipt land,
+/// not the tap, and clear [play] there, so it plays once even if the
+/// receipt is rebuilt (or scrolled away and back) while it prints. Nothing
+/// moves when motion is reduced: the receipt is simply there.
 class ReceiptPrint extends StatefulWidget {
   const ReceiptPrint({
     super.key,
     required this.printed,
     required this.play,
-    required this.stamp,
     required this.child,
-    this.onStamp,
+    this.onPrinted,
   });
 
   final bool printed;
   final bool play;
-  final String stamp;
   final Widget child;
-  final VoidCallback? onStamp;
+  final VoidCallback? onPrinted;
 
   @override
   State<ReceiptPrint> createState() => _ReceiptPrintState();
@@ -241,24 +238,16 @@ class ReceiptPrint extends StatefulWidget {
 
 class _ReceiptPrintState extends State<ReceiptPrint>
     with SingleTickerProviderStateMixin {
-  /// The share of the whole print that's the slide; the stamp is the rest.
-  static const _slideShare = 0.75;
-
   late final _print = AnimationController(
     vsync: this,
-    duration: AppMotion.receiptPrint + AppMotion.fast,
+    duration: AppMotion.receiptPrint,
     value: widget.printed && !widget.play ? 1 : 0,
-  )..addListener(_stampWhenDue);
+  )..addListener(_reportWhenDone);
   late final _slide = CurvedAnimation(
     parent: _print,
-    curve: const Interval(0, _slideShare, curve: AppMotion.standard),
+    curve: AppMotion.standard,
   );
-  late final _stampIn = CurvedAnimation(
-    parent: _print,
-    curve: const Interval(_slideShare, 1, curve: AppMotion.standard),
-  );
-  late final _stampScale = Tween<double>(begin: 1.15, end: 1).animate(_stampIn);
-  bool _stamped = false;
+  bool _reported = false;
   bool _mounted = false;
 
   @override
@@ -277,7 +266,7 @@ class _ReceiptPrintState extends State<ReceiptPrint>
   }
 
   void _play() {
-    _stamped = false;
+    _reported = false;
     if (AppMotion.reduced(context)) {
       _print.value = 1;
     } else {
@@ -285,16 +274,15 @@ class _ReceiptPrintState extends State<ReceiptPrint>
     }
   }
 
-  void _stampWhenDue() {
-    if (_stamped || _print.value < _slideShare || !widget.printed) return;
-    _stamped = true;
-    widget.onStamp?.call();
+  void _reportWhenDone() {
+    if (_reported || _print.value < 1 || !widget.printed) return;
+    _reported = true;
+    widget.onPrinted?.call();
   }
 
   @override
   void dispose() {
     _slide.dispose();
-    _stampIn.dispose();
     _print.dispose();
     super.dispose();
   }
@@ -302,62 +290,17 @@ class _ReceiptPrintState extends State<ReceiptPrint>
   @override
   Widget build(BuildContext context) {
     if (!widget.printed) return widget.child;
-    final text = Theme.of(context).textTheme;
-    final ink = Theme.of(context).colorScheme.primary;
-    return Stack(
-      children: [
-        // Clipped to its own box, so it rises out of a slot without
-        // pushing the rest of the screen around.
-        ClipRect(
-          child: AnimatedBuilder(
-            animation: _slide,
-            builder: (context, child) => FractionalTranslation(
-              translation: Offset(0, _slide.value - 1),
-              child: child,
-            ),
-            child: widget.child,
-          ),
+    // Clipped to its own box, so it rises out of a slot without pushing
+    // the rest of the screen around.
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _slide,
+        builder: (context, child) => FractionalTranslation(
+          translation: Offset(0, _slide.value - 1),
+          child: child,
         ),
-        Positioned(
-          top: 14,
-          right: 14,
-          // Decoration: the snackbar says "Saved" to screen readers. Kept at
-          // its normal size with large text, like an icon, so it never grows
-          // over the receipt's title.
-          child: ExcludeSemantics(
-            child: FadeTransition(
-              opacity: _stampIn,
-              child: ScaleTransition(
-                scale: _stampScale,
-                child: Transform.rotate(
-                  angle: -0.14,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: ink, width: 2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        widget.stamp,
-                        textScaler: TextScaler.noScaling,
-                        style: text.labelLarge?.copyWith(
-                          color: ink,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+        child: widget.child,
+      ),
     );
   }
 }

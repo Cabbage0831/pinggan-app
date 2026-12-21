@@ -236,7 +236,6 @@ void main() {
 
     await tester.tap(find.text('Save and Follow'));
     await settle();
-    expect(find.text('SAVED'), findsNothing);
     final buzzes = recordHaptics(tester);
     await tester.tap(find.text('Save'));
     await tester.runAsync(
@@ -245,10 +244,10 @@ void main() {
     await settle();
     final followed = await tester.runAsync(() => db.watchFollowedPlan().first);
     expect(followed, isNotNull);
-    // The Week Receipt prints with a stamp, and the buzz comes once, with
-    // the stamp (the print starts on the frame after the save).
+    // The Week Receipt prints, and the buzz comes once, when it lands (the
+    // print starts on the frame after the save).
     await settle();
-    expect(find.text('SAVED'), findsOneWidget);
+    expect(find.text('SAVED'), findsNothing);
     expect(buzzes, ['HapticFeedbackType.mediumImpact']);
     // The draft's tick was saved with it.
     expect(
