@@ -1,7 +1,5 @@
 import 'package:clock/clock.dart';
 
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +11,7 @@ import '../../app/reminders.dart';
 import '../../app/theme_mode.dart';
 import '../../app/version.dart';
 import '../../data/backup.dart';
+import '../../data/backup_restorer.dart';
 import '../../data/database.dart';
 import '../../data/plan_queries.dart';
 import '../../data/meal_scan_queries.dart';
@@ -432,7 +431,7 @@ class SettingsScreen extends ConsumerWidget {
     BuildContext context,
     String json,
   ) async {
-    final when = _exportedAt(json);
+    final when = BackupRestorer.exportedAt(json);
     final ok = await confirmDanger(
       context,
       title: 'Restore This Backup?',
@@ -445,31 +444,14 @@ class SettingsScreen extends ConsumerWidget {
     // Used after the restore, when this page may have closed.
     final providers = ProviderScope.containerOf(context, listen: false);
     try {
-      await providers.read(databaseProvider).restoreBackup(json);
+      await providers.read(backupRestorerProvider).restoreJson(json);
     } on BackupException catch (e) {
       if (context.mounted) _say(context, e.message);
       return false;
-    } on Exception {
-      if (context.mounted) {
-        _say(context, 'This backup couldn\'t be read. Nothing was changed.');
-      }
-      return false;
     }
-    // Loads the bundled foods and exercises again over the restored data.
-    providers
-      ..invalidate(startupProvider)
-      ..invalidate(priceBookProvider);
+    reloadAfterRestore(providers);
     if (context.mounted) _say(context, 'Backup restored.');
     return true;
-  }
-
-  static String? _exportedAt(String json) {
-    try {
-      final at = (jsonDecode(json) as Map)['exportedAt'] as String;
-      return DateFormat('d MMM y').format(DateTime.parse(at));
-    } on Object {
-      return null;
-    }
   }
 
   Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
