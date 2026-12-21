@@ -17,6 +17,10 @@ class BackupRestorer {
   final DriveStore drive;
   final MealPhotoStore photos;
 
+  /// Shown when a Drive restore brought the data back but not every photo.
+  static const photosMissing =
+      'Backup restored. Some meal photos couldn\'t be downloaded.';
+
   static const unreadable =
       'This backup couldn\'t be read. Nothing was changed.';
 

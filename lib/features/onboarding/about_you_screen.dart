@@ -7,15 +7,18 @@ import '../../data/enums.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import 'form_errors.dart';
 import 'goal_screen.dart';
+import 'labelled.dart';
 import 'step_header.dart';
+import 'where_you_shop_screen.dart';
 
-/// Onboarding step 1 (FR-ACC-3, FR-ACC-7). From Settings, with
-/// [editing], it opens filled in and goes on to the goal to recompute it.
 /// The youngest age Pinggan accepts. Its label and meal scans use the
 /// Gemini API, whose terms require users to be 18 or over.
 const minAge = 18;
 
+/// Onboarding step 1 (FR-ACC-3, FR-ACC-7). From Settings, with
+/// [editing], it opens filled in and goes on to the goal to recompute it.
 class AboutYouScreen extends ConsumerStatefulWidget {
   const AboutYouScreen({super.key, this.editing = false});
   final bool editing;
@@ -33,8 +36,6 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
   Sex _sex = Sex.male;
   ActivityLevel _activity = ActivityLevel.mostlySitting;
   int? _trainingDays;
-  String? _state;
-  String? _district;
 
   @override
   void initState() {
@@ -46,8 +47,6 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
       _height.text = _trim(p.heightCm);
       _activity = p.activityLevel;
       _trainingDays = p.trainingDaysPerWeek;
-      _state = p.state;
-      _district = p.district;
       final w = ref.read(latestWeightProvider).value;
       if (w != null) _weight.text = _trim(w.weightKg);
     }
@@ -65,7 +64,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
   }
 
   void _next() {
-    if (!_form.currentState!.validate()) return;
+    if (!validateAndReveal(_form.currentState!)) return;
     final body = BodyInput(
       sex: _sex,
       age: int.parse(_age.text),
@@ -74,14 +73,18 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
       activity: _activity,
       trainingDays: _trainingDays!,
     );
+    // From Settings the area stays as it is (Settings edits it on its own).
+    final profile = ref.read(profileProvider).value;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => GoalScreen(
-          body: body,
-          state: _state!,
-          district: _district!,
-          editing: widget.editing,
-        ),
+        builder: (_) => widget.editing && profile != null
+            ? GoalScreen(
+                body: body,
+                state: profile.state,
+                district: profile.district,
+                editing: true,
+              )
+            : WhereYouShopScreen(body: body),
       ),
     );
   }
@@ -89,35 +92,36 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final areas = ref.watch(areasProvider).value ?? const [];
-    final districts =
-        areas.where((a) => a.name == _state).firstOrNull?.districts ??
-        const <String>[];
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    const subtitle =
+        'Used to work out your calorie burn. Everything stays on this '
+        'phone; no account needed.';
 
     return Scaffold(
+      appBar: AppBar(title: widget.editing ? const Text('About You') : null),
       body: SafeArea(
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
               if (widget.editing)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Back'),
+                Text(
+                  subtitle,
+                  style: text.bodyMedium?.copyWith(
+                    color: context.colors.textMuted,
                   ),
+                )
+              else
+                const StepHeader(
+                  step: 1,
+                  title: 'About You',
+                  subtitle: subtitle,
                 ),
-              const StepHeader(
-                step: 1,
-                title: 'About You',
-                subtitle: 'Used to work out your calorie burn. Everything stays on this phone; no account needed.',
-              ),
               const SizedBox(height: 16),
               SectionCard(
                 children: [
-                  _Labelled(
+                  Labelled(
                     'Sex',
                     SegmentedButton<Sex>(
                       segments: const [
@@ -130,12 +134,17 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                           setState(() => _sex = s.single),
                     ),
                   ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // Side by side; stacked at large text sizes, where three
+                  // across leaves no room for the numbers or their errors.
+                  Flex(
+                    direction: stacked ? Axis.vertical : Axis.horizontal,
+                    crossAxisAlignment: stacked
+                        ? CrossAxisAlignment.stretch
+                        : CrossAxisAlignment.start,
                     spacing: 10,
                     children: [
-                      Expanded(
-                        child: _NumberField(
+                      for (final f in [
+                        _NumberField(
                           'Age',
                           _age,
                           min: minAge.toDouble(),
@@ -143,54 +152,44 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                           wholeNumber: true,
                           tooLow: 'Pinggan is for ages $minAge and up',
                         ),
-                      ),
-                      Expanded(
-                        child: _NumberField(
+                        _NumberField(
                           'Height',
                           _height,
                           unit: 'cm',
                           min: 100,
                           max: 250,
                         ),
-                      ),
-                      Expanded(
-                        child: _NumberField(
+                        _NumberField(
                           'Weight',
                           _weight,
                           unit: 'kg',
                           min: 30,
                           max: 300,
                         ),
-                      ),
+                      ])
+                        stacked ? f : Expanded(child: f),
                     ],
                   ),
-                  _Labelled(
+                  Labelled(
                     'Activity Outside the Gym',
-                    DropdownButtonFormField<ActivityLevel>(
-                      initialValue: _activity,
-                      isExpanded: true,
-                      items: const [
-                        DropdownMenuItem(
-                          value: ActivityLevel.mostlySitting,
-                          child: Text('Mostly sitting (desk job)'),
-                        ),
-                        DropdownMenuItem(
-                          value: ActivityLevel.onFeetSome,
-                          child: Text('On my feet some of the day'),
-                        ),
-                        DropdownMenuItem(
-                          value: ActivityLevel.onFeetMost,
-                          child: Text('On my feet most of the day'),
-                        ),
+                    Column(
+                      spacing: 8,
+                      children: [
+                        for (final (level, name, example) in _activities)
+                          _ActivityTile(
+                            name: name,
+                            example: example,
+                            selected: _activity == level,
+                            onTap: () => setState(() => _activity = level),
+                          ),
                       ],
-                      onChanged: (v) => setState(() => _activity = v!),
                     ),
                   ),
                   FormField<int>(
                     validator: (_) => _trainingDays == null
                         ? 'Pick how many days you train'
                         : null,
-                    builder: (field) => _Labelled(
+                    builder: (field) => Labelled(
                       'Training Days per Week',
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,55 +227,6 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              SectionCard(
-                gap: 12,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Where You Buy Food', style: text.titleSmall),
-                      Text(
-                        'Meal costs use prices from your area.',
-                        style: text.bodySmall,
-                      ),
-                    ],
-                  ),
-                  _Labelled(
-                    'State',
-                    DropdownButtonFormField<String>(
-                      initialValue: _state,
-                      isExpanded: true,
-                      hint: const Text('Choose'),
-                      items: [
-                        for (final a in areas)
-                          DropdownMenuItem(value: a.name, child: Text(a.name)),
-                      ],
-                      validator: (v) => v == null ? 'Choose your state' : null,
-                      onChanged: (v) => setState(() {
-                        _state = v;
-                        _district = null;
-                      }),
-                    ),
-                  ),
-                  _Labelled(
-                    'District',
-                    DropdownButtonFormField<String>(
-                      key: ValueKey(_state),
-                      initialValue: _district,
-                      isExpanded: true,
-                      hint: const Text('Choose'),
-                      items: [
-                        for (final d in districts)
-                          DropdownMenuItem(value: d, child: Text(d)),
-                      ],
-                      validator: (v) =>
-                          v == null ? 'Choose your district' : null,
-                      onChanged: (v) => setState(() => _district = v),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
               Text(
                 'Pinggan gives general estimates, not medical advice.',
                 style: text.bodySmall,
@@ -290,20 +240,78 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
   }
 }
 
-class _Labelled extends StatelessWidget {
-  const _Labelled(this.label, this.child);
-  final String label;
-  final Widget child;
+/// Activity outside the gym, each with everyday examples.
+const _activities = [
+  (ActivityLevel.mostlySitting, 'Mostly Sitting', 'Desk job, driving'),
+  (ActivityLevel.onFeetSome, 'On My Feet Some', 'Teaching, retail with breaks'),
+  (ActivityLevel.onFeetMost, 'On My Feet Most', 'Waiting tables, warehouse'),
+];
+
+/// One activity choice: name, examples, and a tick when chosen (so the
+/// choice isn't shown by colour alone).
+class _ActivityTile extends StatelessWidget {
+  const _ActivityTile({
+    required this.name,
+    required this.example,
+    required this.selected,
+    required this.onTap,
+  });
+  final String name;
+  final String example;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 6,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.labelMedium),
-      child,
-    ],
-  );
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? context.colors.brandSoft : context.colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? context.colors.brand : context.colors.inputBorder,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+              child: Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: text.titleSmall),
+                        Text(example, style: text.bodySmall),
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.check_circle,
+                        color: context.colors.brand,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _NumberField extends StatelessWidget {
@@ -328,12 +336,12 @@ class _NumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Labelled(
+    return Labelled(
       label,
       TextFormField(
         controller: controller,
         keyboardType: TextInputType.numberWithOptions(decimal: !wholeNumber),
-        decoration: InputDecoration(suffixText: unit),
+        decoration: InputDecoration(suffixText: unit, errorMaxLines: 3),
         validator: (v) {
           final n = wholeNumber
               ? int.tryParse(v ?? '')

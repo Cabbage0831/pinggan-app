@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/onboarding/about_you_screen.dart';
+import '../features/onboarding/welcome_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../theme/app_theme.dart';
 import 'providers.dart';
@@ -69,7 +69,8 @@ SystemUiOverlayStyle systemBarsFor(ThemeData theme) {
       );
 }
 
-/// Waits for start-up, then shows onboarding until a profile exists.
+/// Waits for start-up, then shows Welcome (onboarding) until a profile
+/// exists.
 class _StartGate extends ConsumerWidget {
   const _StartGate();
 
@@ -80,7 +81,7 @@ class _StartGate extends ConsumerWidget {
     if (startup is! AsyncData) return const _Loading();
 
     return switch (ref.watch(profileProvider)) {
-      AsyncData(value: null) => const AboutYouScreen(),
+      AsyncData(value: null) => const WelcomeScreen(),
       AsyncData() => const HomeShell(),
       AsyncError(:final error) => _Problem(error),
       _ => const _Loading(),

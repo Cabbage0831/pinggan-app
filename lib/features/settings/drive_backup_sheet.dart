@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/backup_restorer.dart';
 import '../../data/drive_backup.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
@@ -191,13 +192,10 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
     final photosBack = await restorer.restorePhotos();
     if (!mounted) return;
     if (!photosBack) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(photosMissing)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(BackupRestorer.photosMissing)),
+      );
     }
     Navigator.of(context).pop();
   }
 }
-
-/// Shown when a Drive restore brought the data back but not every photo.
-const photosMissing =
-    'Backup restored. Some meal photos couldn\'t be downloaded.';

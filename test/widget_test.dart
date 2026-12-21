@@ -50,13 +50,13 @@ void main() {
     await tester.runAsync(db.close);
   }
 
-  testWidgets('a new user starts on onboarding, with starter foods loaded', (
+  testWidgets('a new user starts on Welcome, with starter foods loaded', (
     tester,
   ) async {
-    await pumpApp(tester, find.text('About You'));
+    await pumpApp(tester, find.text('Get Started'));
 
-    expect(find.text('About You'), findsOneWidget);
-    expect(find.text('Step 1 of 2'), findsOneWidget);
+    expect(find.text('Eat well for less.'), findsOneWidget);
+    expect(find.text('I Have a Backup'), findsOneWidget);
     final foods = await tester.runAsync(() => db.select(db.foods).get());
     expect(foods, isNotEmpty);
 
@@ -64,7 +64,10 @@ void main() {
   });
 
   testWidgets('onboarding turns away ages under 18', (tester) async {
-    await pumpApp(tester, find.text('About You'));
+    await pumpApp(tester, find.text('Get Started'));
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 3'), findsOneWidget);
 
     final age = find.descendant(
       of: find

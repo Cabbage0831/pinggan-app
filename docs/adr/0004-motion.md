@@ -48,11 +48,14 @@ app had no motion polish and three problems:
    for the in-place fade-through on Today's Logged / Plan card.
 4. **Count-ups only on the two receipts** (`CountUp`, `ReceiptLine.counting`).
    They never apply to numbers the user types. Screen readers hear only the
-   final value.
+   final value. Added in PR 11 (onboarding): the Daily Target on Your Goal
+   counts as the goal or pace changes, since it's the number that step
+   exists to show.
 5. **One celebration:** `ReceiptPrint` plays when a plan is saved. The
    buzz fires with the stamp, and the screen clears a pending flag on the
    stamp, so a rebuild in the middle of the print still plays it exactly
-   once.
+   once. Added in PR 11: the Welcome screen's sample receipt prints once,
+   stamped SAMPLE, with no buzz (nothing was done yet to celebrate).
 6. **No guessed waits.** Ate Out awaits its sheet route's `completed`
    future. A test bans `.delayed(` and raw millisecond durations in
    `lib/features`, so timings stay in the tokens.

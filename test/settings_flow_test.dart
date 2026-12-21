@@ -196,11 +196,11 @@ void main() {
     expect(shared.single.name, 'pinggan-backup-$today.json');
     expect((jsonDecode(shared.single.text) as Map)['format'], 'pinggan-backup');
 
-    // Delete everything: back to onboarding.
+    // Delete everything: back to the Welcome screen.
     await tester.tap(find.text('Delete All Data'));
     await settle();
     await tester.tap(find.text('Delete Everything'));
-    await waitFor(find.text('About You'));
+    await waitFor(find.text('Get Started'));
     expect(scheduler.cancelledAll, isTrue);
     expect(await tester.runAsync(() => db.select(db.goals).get()), isEmpty);
 

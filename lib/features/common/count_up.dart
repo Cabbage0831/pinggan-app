@@ -4,10 +4,11 @@ import '../../theme/app_theme.dart';
 
 /// A number that counts to its new value: up from zero when first shown,
 /// then from the old value to each new one, over [AppMotion.count]. Use it
-/// for a few headline totals only (the receipts), never for numbers the
-/// user types. The theme's tabular figures keep its width steady while it
-/// counts. Screen readers hear only the final value; under reduced motion
-/// it shows the final value at once.
+/// for a few headline totals only (the receipts and Your Goal's Daily
+/// Target, ADR 0004), never for numbers the user types. The theme's
+/// tabular figures keep its width steady while it counts. Screen readers
+/// hear only the final value; under reduced motion it shows the final
+/// value at once.
 class CountUp extends StatelessWidget {
   const CountUp({
     super.key,
