@@ -243,8 +243,12 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
 /// Activity outside the gym, each with everyday examples.
 const _activities = [
   (ActivityLevel.mostlySitting, 'Mostly Sitting', 'Desk job, driving'),
-  (ActivityLevel.onFeetSome, 'On My Feet Some', 'Teaching, retail with breaks'),
-  (ActivityLevel.onFeetMost, 'On My Feet Most', 'Waiting tables, warehouse'),
+  (
+    ActivityLevel.onFeetSome,
+    'Sitting and Standing',
+    'Teaching, retail with breaks',
+  ),
+  (ActivityLevel.onFeetMost, 'Mostly on My Feet', 'Waiting tables, warehouse'),
 ];
 
 /// One activity choice: name, examples, and a tick when chosen (so the

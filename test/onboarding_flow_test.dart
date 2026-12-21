@@ -99,7 +99,11 @@ void main() {
     await tester.enterText(field('Age'), '26');
     await tester.enterText(field('Height'), '175');
     await tester.enterText(field('Weight'), '78');
-    await tester.tap(find.text('On My Feet Some'));
+    await tester.tap(find.text('Sitting and Standing'));
+    // The chips are near the bottom, behind the Next bar on the test
+    // screen: scroll to the end of the page first.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+    await settle(tester, 3);
     await tester.tap(find.widgetWithText(ChoiceChip, '4'));
     await settle(tester, 3);
   }
