@@ -1,30 +1,168 @@
-# pinggan_app
+# Pinggan
 
-A new Flutter project.
+**A calorie, budget and strength-training tracker for Malaysian gym-goers on a budget.**
+It knows what your food costs, so it can tell you how much protein each ringgit buys
+and plan the cheapest week of meals that still hits your targets.
 
-## Getting Started
+Free, no ads, no account. Android only. Data stays on the phone, with an optional
+Google Drive backup.
 
-This project is a starting point for a Flutter application.
+[Download the latest APK](https://github.com/Cabbage0831/pinggan-releases/releases/latest)
 
-A few resources to get you started if this is your first Flutter project:
+<table>
+  <tr>
+    <td><img src="test/goldens/screens/welcome.png" width="200" alt="Welcome screen with a sample day receipt"></td>
+    <td><img src="test/goldens/screens/today.png" width="200" alt="Today: calories, macros and money spent"></td>
+    <td><img src="test/goldens/screens/log_food_best_value.png" width="200" alt="Log Food with Best Value foods"></td>
+    <td><img src="test/goldens/screens/add_from_label_filled.png" width="200" alt="Nutrition label filled in from a photo"></td>
+  </tr>
+  <tr>
+    <td><img src="test/goldens/screens/plan_meals.png" width="200" alt="Cheapest meal plan for the week"></td>
+    <td><img src="test/goldens/screens/plan_shopping_dark.png" width="200" alt="Shopping list in dark mode"></td>
+    <td><img src="test/goldens/screens/session.png" width="200" alt="Workout session with rest timer"></td>
+    <td><img src="test/goldens/screens/progress.png" width="200" alt="Weight trend and protein per ringgit"></td>
+  </tr>
+</table>
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+The screenshots come from the golden tests in `test/goldens/`, so they're
+regenerated from the real widgets and can't drift from the app.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## The problem
 
-## Dev builds on the phone
+Calorie trackers treat food as numbers. A student trying to gain muscle on
+RM 150 a week cares about something else too: what that chicken costs, and
+whether tempeh would be cheaper for the same protein. The big trackers
+(MyFitnessPal, Cronometer, MacroFactor) don't know any prices, don't know
+Malaysian shops, and lock the useful features behind a subscription.
+
+## What makes it different
+
+- **It prices every meal.** Prices come from OpenDOSM PriceCatcher, the
+  government's daily price survey of shops across Malaysia. You pick your shop,
+  and Pinggan uses the nearest shop within 15 km that sells an item, then the
+  district, state and national averages. Your own receipt prices override all of them.
+- **It ranks food by protein per ringgit.** Log Food marks Best Value foods
+  (the top quarter by grams of protein per RM, among foods that are at least
+  20% protein), and Today shows what you spent and the protein it bought.
+- **It plans the cheapest week that hits your targets.** An on-device
+  linear-programming solver (simplex) picks foods and amounts for a 7-day plan
+  that meets calories and protein for the least money. It gives more calories on
+  training days and turns the plan into a shopping list grouped by shop.
+- **It's a strength-training log as well.** You get splits, sessions, a rest timer
+  and progressive-overload suggestions with deloads, next to your food.
+- **It has AI scanning that costs nothing.** You can photograph a nutrition label,
+  or a plate of food, and Gemini fills in the numbers for you to review. It runs on
+  free-tier quota through a proxy (see below).
+- **It's built for local food.** There are 297 foods, including local ones like
+  kembung, tempeh and teh tarik, and search understands Malay names and typos
+  ("ayam" finds chicken).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android app (Flutter)"]
+    UI["Screens<br/>lib/features"] --> State["Riverpod providers"]
+    State --> Domain["Pure Dart logic<br/>lib/domain<br/>(simplex, targets, pricing, search)"]
+    State --> Data["Drift / SQLite<br/>lib/data"]
+  end
+
+  subgraph GitHub["GitHub (free)"]
+    Job["pinggan-prices<br/>nightly Python job<br/>(GitHub Actions, 5 AM MYT)"] --> Pages["GitHub Pages<br/>per-state price JSON"]
+  end
+
+  DOSM["OpenDOSM<br/>PriceCatcher parquet"] --> Job
+  Pages -- "price sync every 20 h" --> Data
+
+  Data -- "label / meal photo" --> Worker["Cloudflare Worker<br/>(holds the Gemini key)"]
+  Worker --> Gemini["Gemini API<br/>free tier"]
+
+  Data -- "optional backup" --> Drive["Google Drive<br/>app data folder"]
+```
+
+**Key decisions**
+
+| Decision | Why | Trade-off |
+| --- | --- | --- |
+| **Offline-first, on-device SQLite (Drift)** instead of a backend | No server to pay for or secure; works in a pasar with no signal; no account needed | Sync across devices is a manual Drive backup, not live |
+| **Price job as a separate repo publishing static JSON** | The full PriceCatcher dataset is cleaned once a night on free CI; phones only download small per-state files | Prices are up to a day old |
+| **Gemini behind a Cloudflare Worker** | The API key never ships in the APK. Per-user Google sign-in was tested first, but it needed a paid Gemini plan | One shared free quota, so the app caps scans per phone per day and falls back from Flash to Flash-Lite |
+| **Simplex solver written in Dart** | The planner runs offline in milliseconds, with no paid optimisation API | It's a plain LP with rounding afterwards, not a full integer solver |
+| **Business logic in `lib/domain`, out of widgets** | Pure functions are fast to unit-test, and screens only render state | More files than a widget-only app |
+
+Longer write-ups live in [`docs/adr/`](docs/adr/): design tokens and golden
+tests, dev APK builds, dark mode and motion.
+
+## Tech stack
+
+- **App:** Flutter 3.50, Dart, Riverpod 3 (state), Drift (SQLite), fl_chart,
+  Material 3 with a custom `ThemeExtension` (light and dark)
+- **Data:** OpenDOSM PriceCatcher (CC BY 4.0), USDA FoodData Central, Singapore
+  HPB SG FoodID; the nightly job is in Python and pandas
+  ([pinggan-prices](https://github.com/Cabbage0831/pinggan-prices))
+- **AI:** Gemini (Flash and Flash-Lite) through a Cloudflare Worker
+- **Cloud (all free tiers):** GitHub Actions, GitHub Pages, Cloudflare Workers,
+  Google Drive API
+- **Quality:** 630+ unit, widget and golden tests, `flutter analyze` with
+  zero issues, `dart format` enforced, accessibility checks (48 dp targets,
+  200% text-size goldens, reduced motion)
+
+## Run it
+
+You need Flutter 3.50.1 and an Android phone or emulator.
+
+```sh
+flutter pub get
+flutter run --flavor dev
+```
+
+That gives you the whole app except scanning. To turn on label and meal scans,
+deploy your own Worker, copy `scan.env.example.json` to `scan.env.json`
+(git-ignored), fill in its URL and token, and run:
+
+```sh
+flutter run --flavor dev --dart-define-from-file=scan.env.json
+```
+
+There are two flavors: `dev` ("Pinggan Dev", `my.pinggan.app.dev`) and `prod`
+("Pinggan"). They install side by side.
+
+**Checks, all expected to pass before a merge:**
+
+```sh
+dart format --set-exit-if-changed .
+flutter analyze
+flutter test
+```
+
+Golden tests run on Linux only, because font rendering differs between platforms.
+
+### Dev builds on the phone
 
 Run the **Dev APK** workflow by hand (Actions tab > Dev APK > Run workflow,
-pick a branch) to build the dev app ("Pinggan Dev") on GitHub Actions and
-update the **dev-latest** pre-release. Nothing builds on push or merge. On the phone, open
-<https://github.com/Cabbage0831/pinggan-app/releases/tag/dev-latest> in a
-browser signed in to GitHub and tap `pinggan-dev.apk`. It installs over the
-existing dev app and keeps its data.
+pick a branch). It builds the dev app on GitHub Actions and updates the
+**dev-latest** pre-release. Nothing builds on push or merge. On the phone, open
+<https://github.com/Cabbage0831/pinggan-app/releases/tag/dev-latest> and tap
+`pinggan-dev.apk`. It installs over the existing dev app and keeps its data.
 
 It needs two repository secrets, `DEBUG_KEYSTORE_BASE64` and `SCAN_ENV_JSON`.
-Why and how: [ADR 0002](docs/adr/0002-dev-apk-ci.md) and the comments at the
+For why and how, see [ADR 0002](docs/adr/0002-dev-apk-ci.md) and the comments at the
 top of `.github/workflows/dev-apk.yml`.
+
+## How it was built
+
+Designed and built by Law Jia Chin as a portfolio project. I set the
+requirements, the architecture and every product decision, and wrote a plan
+for each feature before any code. I built it with an AI coding agent (Claude)
+as a pair programmer, and Gemini runs as an independent code and plan
+reviewer. Each change went through a plan, review, fix and regression-review
+loop, so the commit history shows Claude as a co-author on many commits.
+
+## Data credits
+
+- Prices: [OpenDOSM PriceCatcher](https://open.dosm.gov.my/data-catalogue/pricecatcher),
+  Department of Statistics Malaysia, CC BY 4.0
+- Nutrition: USDA FoodData Central (public domain) and
+  [SG FoodID](https://pphtpc.hpb.gov.sg/web/sgfoodid), Health Promotion Board
+  Singapore, used under its [terms of use](https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf)
+- Shop locations: © OpenStreetMap contributors (ODbL)
