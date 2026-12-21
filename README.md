@@ -11,16 +11,16 @@ Google Drive backup.
 
 <table>
   <tr>
+    <td><img src="test/goldens/screens/welcome.png" width="200" alt="Welcome screen with a sample day receipt"></td>
     <td><img src="test/goldens/screens/today.png" width="200" alt="Today: calories, macros and money spent"></td>
     <td><img src="test/goldens/screens/log_food_best_value.png" width="200" alt="Log Food with Best Value foods"></td>
-    <td><img src="test/goldens/screens/plan_meals.png" width="200" alt="Cheapest meal plan for the week"></td>
-    <td><img src="test/goldens/screens/meal_review.png" width="200" alt="Reviewing a meal photo scan"></td>
+    <td><img src="test/goldens/screens/add_from_label_filled.png" width="200" alt="Nutrition label filled in from a photo"></td>
   </tr>
   <tr>
-    <td><img src="test/goldens/screens/plan_shopping.png" width="200" alt="Shopping list priced from local shops"></td>
+    <td><img src="test/goldens/screens/plan_meals.png" width="200" alt="Cheapest meal plan for the week"></td>
+    <td><img src="test/goldens/screens/plan_shopping_dark.png" width="200" alt="Shopping list in dark mode"></td>
     <td><img src="test/goldens/screens/session.png" width="200" alt="Workout session with rest timer"></td>
-    <td><img src="test/goldens/screens/progress.png" width="200" alt="Weight trend and spending over time"></td>
-    <td><img src="test/goldens/screens/today_dark.png" width="200" alt="Today in dark mode"></td>
+    <td><img src="test/goldens/screens/progress.png" width="200" alt="Weight trend and protein per ringgit"></td>
   </tr>
 </table>
 
