@@ -9,21 +9,28 @@ import '../../data/queries.dart';
 import '../../data/settings_queries.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../common/count_up.dart';
 import '../common/widgets.dart';
 import 'step_header.dart';
 
-/// Onboarding step 2 (FR-ACC-4, 5, 6, 11, 12).
+/// Onboarding step 3 (FR-ACC-4, 5, 6, 11, 12). Settings opens it with
+/// [editing] to change the goal.
 class GoalScreen extends ConsumerStatefulWidget {
   const GoalScreen({
     super.key,
     required this.body,
     required this.state,
     required this.district,
+    this.budgetRm,
     this.editing = false,
   });
   final BodyInput body;
   final String state;
   final String district;
+
+  /// The weekly food budget from step 2; null for none. Not used when
+  /// [editing] (Settings changes the budget on its own).
+  final double? budgetRm;
 
   /// Opened from Settings: starts from the current goal and saves a new
   /// one instead of finishing onboarding.
@@ -128,6 +135,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
         trainingDaysPerWeek: widget.body.trainingDays,
         state: widget.state,
         district: widget.district,
+        weeklyBudgetRm: Value(widget.budgetRm),
       ),
       goal: GoalsCompanion.insert(
         type: _type,
@@ -155,19 +163,15 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
     final losing = _type == GoalType.cut || _type == GoalType.recomp;
 
     return Scaffold(
+      appBar: AppBar(title: widget.editing ? const Text('Your Goal') : null),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Back'),
-              ),
-            ),
-            const StepHeader(step: 2, title: 'Your Goal'),
-            const SizedBox(height: 16),
+            if (!widget.editing) ...[
+              const StepHeader(step: 3, title: 'Your Goal'),
+              const SizedBox(height: 16),
+            ],
             SectionCard(
               children: [
                 // Two cards a row. Each row grows to fit its blurbs (a
@@ -463,8 +467,10 @@ class _TargetsCard extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
-                  Text(
-                    '${groupDigits(targets.kcal)} kcal',
+                  // Counts to the new target as the goal or pace changes.
+                  CountUp(
+                    value: targets.kcal.toDouble(),
+                    format: (v) => '${groupDigits(v.round())} kcal',
                     style: text.displaySmall?.copyWith(
                       color: context.colors.onHighlight,
                     ),

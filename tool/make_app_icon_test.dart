@@ -9,11 +9,11 @@
 // - ic_launcher.png (48 dp) for older phones,
 // - mipmap-anydpi-v26/ic_launcher.xml tying the layers together.
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pinggan_app/theme/brand_mark.dart';
 
 /// Background gradient per app: the brand teal; coral for Pinggan Dev.
 const _variants = {
@@ -32,65 +32,16 @@ const _densities = {
   'xxxhdpi': 4.0,
 };
 
-// ---- The art, on the 108-unit adaptive canvas (safe zone: the centre
-// 66-unit circle; the plate's radius is 27). ----
+// ---- The art: lib/theme/brand_mark.dart, in these colours. ----
 
-void _background(Canvas c, List<Color> colors) => c.drawRect(
-  const Rect.fromLTWH(0, 0, 108, 108),
-  Paint()
-    ..shader = ui.Gradient.linear(Offset.zero, const Offset(108, 108), colors),
-);
-
-void _dumbbell(Canvas c, Paint p) {
-  c.save();
-  c.translate(54, 54);
-  c.rotate(-math.pi / 4);
-  c.drawRRect(RRect.fromLTRBR(-17, -2.2, 17, 2.2, const Radius.circular(2)), p);
-  for (final s in [-1.0, 1.0]) {
-    c.drawRRect(
-      RRect.fromLTRBR(
-        s * 11 - 3,
-        -9,
-        s * 11 + 3,
-        9,
-        const Radius.circular(2.4),
-      ),
-      p,
-    );
-    c.drawRRect(
-      RRect.fromLTRBR(
-        s * 16 - 2,
-        -5.5,
-        s * 16 + 2,
-        5.5,
-        const Radius.circular(1.6),
-      ),
-      p,
-    );
-  }
-  c.restore();
-}
+void _background(Canvas c, List<Color> colors) =>
+    BrandMark.background(c, colors);
 
 /// White plate, tinted well, dumbbell in the background colour.
-void _foreground(Canvas c, Color well, Color ink) {
-  c.drawCircle(const Offset(54, 54), 27, Paint()..color = Colors.white);
-  c.drawCircle(const Offset(54, 54), 19, Paint()..color = well);
-  _dumbbell(c, Paint()..color = ink);
-}
+void _foreground(Canvas c, Color well, Color ink) =>
+    BrandMark.foreground(c, plate: Colors.white, well: well, ink: ink);
 
-/// One colour, read as a shape: the plate's rim as a ring, and the
-/// dumbbell solid inside it.
-void _monochrome(Canvas c) {
-  final white = Paint()..color = Colors.white;
-  c.drawPath(
-    Path()
-      ..fillType = PathFillType.evenOdd
-      ..addOval(Rect.fromCircle(center: const Offset(54, 54), radius: 27))
-      ..addOval(Rect.fromCircle(center: const Offset(54, 54), radius: 21)),
-    white,
-  );
-  _dumbbell(c, white);
-}
+void _monochrome(Canvas c) => BrandMark.monochrome(c, Colors.white);
 
 // ---- Output ----
 

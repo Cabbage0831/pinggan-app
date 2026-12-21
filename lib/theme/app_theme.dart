@@ -305,6 +305,16 @@ ThemeData buildAppTheme({
         borderRadius: BorderRadius.circular(AppRadii.input),
         borderSide: BorderSide(color: a.color, width: 2),
       ),
+      // Without these, a field with an error lost its box and fell back
+      // to Material's underline.
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.input),
+        borderSide: BorderSide(color: c.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadii.input),
+        borderSide: BorderSide(color: c.danger, width: 2),
+      ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: c.surface,

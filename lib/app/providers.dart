@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../data/backup_restorer.dart';
 import '../data/database.dart';
 import '../data/label_photo_picker.dart';
 import '../data/label_scanner.dart';
@@ -267,6 +268,22 @@ Future<PriceSyncResult> checkForNewPrices(WidgetRef ref) async {
 
 /// The user's Google Drive, for backups. Tests override it with a fake.
 final driveStoreProvider = Provider<DriveStore>((ref) => GoogleDriveStore());
+
+/// Puts a backup back (Settings and the Welcome screen).
+final backupRestorerProvider = Provider<BackupRestorer>(
+  (ref) => BackupRestorer(
+    ref.watch(databaseProvider),
+    drive: ref.watch(driveStoreProvider),
+    photos: ref.watch(mealPhotoStoreProvider),
+  ),
+);
+
+/// After a restore: loads the bundled foods and exercises again over the
+/// restored data, and prices for its area. Takes the container, not a
+/// widget's ref, because the screen that restored may be gone by now.
+void reloadAfterRestore(ProviderContainer providers) => providers
+  ..invalidate(startupProvider)
+  ..invalidate(priceBookProvider);
 
 /// Drive backup on/off, account, last backup and last error.
 final driveStatusProvider = StreamProvider<DriveStatus>(

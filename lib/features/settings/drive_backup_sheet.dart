@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/backup.dart';
+import '../../data/backup_restorer.dart';
 import '../../data/drive_backup.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
@@ -50,9 +52,11 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
     }
   }
 
-  static String _say(Exception e) => e is DriveBackupException
-      ? e.message
-      : 'Couldn\'t reach Google Drive. Check the connection and try again.';
+  static String _say(Exception e) => switch (e) {
+    DriveBackupException(:final message) => message,
+    BackupException(:final message) => message,
+    _ => 'Couldn\'t reach Google Drive. Check the connection and try again.',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -181,26 +185,20 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
   }
 
   Future<void> _restore(DriveFile file) async {
+    final restorer = ref.read(backupRestorerProvider);
     String? json;
-    await _run(() async {
-      json = await ref
-          .read(databaseProvider)
-          .downloadDriveBackup(ref.read(driveStoreProvider), file);
-    });
+    await _run(() async => json = await restorer.download(file));
     final backup = json;
     if (backup == null || !mounted) return;
     final restored = await SettingsScreen.confirmAndRestore(context, backup);
     if (!restored) return;
-    // Meals with photos get them back from Drive (best effort: the meals
-    // are restored either way).
-    try {
-      await ref
-          .read(databaseProvider)
-          .restorePhotosFromDrive(
-            ref.read(driveStoreProvider),
-            ref.read(mealPhotoStoreProvider),
-          );
-    } on Object catch (_) {}
-    if (mounted) Navigator.of(context).pop();
+    final photosBack = await restorer.restorePhotos();
+    if (!mounted) return;
+    if (!photosBack) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(BackupRestorer.photosMissing)),
+      );
+    }
+    Navigator.of(context).pop();
   }
 }
