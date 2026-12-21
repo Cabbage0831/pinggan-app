@@ -49,3 +49,6 @@ app.*.map.json
 
 # Label scan Worker URL and token (roadmap item 10). Never commit.
 scan.env.json
+
+# Personal AI assistant instructions (kept outside the repo)
+CLAUDE.md
