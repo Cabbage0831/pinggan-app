@@ -137,7 +137,7 @@ void main() {
     tester,
   ) async {
     await start(tester, find.text('Get Started'));
-    expect(find.text('SAMPLE'), findsOneWidget);
+    expect(find.text('Sample Day'), findsOneWidget);
     await tester.tap(find.text('Get Started'));
     await settle(tester);
 
@@ -358,7 +358,7 @@ void main() {
     await start(tester, find.text('Get Started'));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('SAMPLE'), findsOneWidget);
+    expect(find.text('Sample Day'), findsOneWidget);
     await close(tester);
   });
 

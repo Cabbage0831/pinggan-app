@@ -121,10 +121,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
 
   bool get _saved => _planId != null;
 
-  /// Saved on this screen: the Week Receipt wears a SAVED stamp.
+  /// Saved on this screen: the Week Receipt prints.
   bool _printed = false;
 
-  /// The Week Receipt's print is still to play (until its stamp lands).
+  /// The Week Receipt's print is still to play (until it lands).
   bool _printPending = false;
 
   Future<void> _update(WeekPlan plan) async {
@@ -177,7 +177,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       if (_draftTicks.isNotEmpty) await db.setPlanTicks(id, _draftTicks);
       if (!mounted) return;
       setState(() {
-        // Prints the Week Receipt; the buzz comes with its stamp.
+        // Prints the Week Receipt; the buzz comes when it lands.
         _printed = true;
         _printPending = true;
         _planId = id;
@@ -287,8 +287,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                               ReceiptPrint(
                                 printed: _printed,
                                 play: _printPending,
-                                stamp: 'SAVED',
-                                onStamp: () {
+                                onPrinted: () {
                                   _printPending = false;
                                   unawaited(
                                     ref
