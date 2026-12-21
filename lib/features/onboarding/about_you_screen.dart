@@ -102,136 +102,144 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
       body: SafeArea(
         child: Form(
           key: _form,
-          child: ListView(
+          // Not a ListView: that unmounts fields scrolled far off screen,
+          // and the form only validates mounted ones (BUG-055).
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              if (widget.editing)
-                Text(
-                  subtitle,
-                  style: text.bodyMedium?.copyWith(
-                    color: context.colors.textMuted,
-                  ),
-                )
-              else
-                const StepHeader(
-                  step: 1,
-                  title: 'About You',
-                  subtitle: subtitle,
-                ),
-              const SizedBox(height: 16),
-              SectionCard(
-                children: [
-                  Labelled(
-                    'Sex',
-                    SegmentedButton<Sex>(
-                      segments: const [
-                        ButtonSegment(value: Sex.male, label: Text('Male')),
-                        ButtonSegment(value: Sex.female, label: Text('Female')),
-                      ],
-                      selected: {_sex},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (s) =>
-                          setState(() => _sex = s.single),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.editing)
+                  Text(
+                    subtitle,
+                    style: text.bodyMedium?.copyWith(
+                      color: context.colors.textMuted,
                     ),
+                  )
+                else
+                  const StepHeader(
+                    step: 1,
+                    title: 'About You',
+                    subtitle: subtitle,
                   ),
-                  // Side by side; stacked at large text sizes, where three
-                  // across leaves no room for the numbers or their errors.
-                  Flex(
-                    direction: stacked ? Axis.vertical : Axis.horizontal,
-                    crossAxisAlignment: stacked
-                        ? CrossAxisAlignment.stretch
-                        : CrossAxisAlignment.start,
-                    spacing: 10,
-                    children: [
-                      for (final f in [
-                        _NumberField(
-                          'Age',
-                          _age,
-                          min: minAge.toDouble(),
-                          max: 100,
-                          wholeNumber: true,
-                          tooLow: 'Pinggan is for ages $minAge and up',
-                        ),
-                        _NumberField(
-                          'Height',
-                          _height,
-                          unit: 'cm',
-                          min: 100,
-                          max: 250,
-                        ),
-                        _NumberField(
-                          'Weight',
-                          _weight,
-                          unit: 'kg',
-                          min: 30,
-                          max: 300,
-                        ),
-                      ])
-                        stacked ? f : Expanded(child: f),
-                    ],
-                  ),
-                  Labelled(
-                    'Activity Outside the Gym',
-                    Column(
-                      spacing: 8,
+                const SizedBox(height: 16),
+                SectionCard(
+                  children: [
+                    Labelled(
+                      'Sex',
+                      SegmentedButton<Sex>(
+                        segments: const [
+                          ButtonSegment(value: Sex.male, label: Text('Male')),
+                          ButtonSegment(
+                            value: Sex.female,
+                            label: Text('Female'),
+                          ),
+                        ],
+                        selected: {_sex},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (s) =>
+                            setState(() => _sex = s.single),
+                      ),
+                    ),
+                    // Side by side; stacked at large text sizes, where three
+                    // across leaves no room for the numbers or their errors.
+                    Flex(
+                      direction: stacked ? Axis.vertical : Axis.horizontal,
+                      crossAxisAlignment: stacked
+                          ? CrossAxisAlignment.stretch
+                          : CrossAxisAlignment.start,
+                      spacing: 10,
                       children: [
-                        for (final (level, name, example) in _activities)
-                          _ActivityTile(
-                            name: name,
-                            example: example,
-                            selected: _activity == level,
-                            onTap: () => setState(() => _activity = level),
+                        for (final f in [
+                          _NumberField(
+                            'Age',
+                            _age,
+                            min: minAge.toDouble(),
+                            max: 100,
+                            wholeNumber: true,
+                            tooLow: 'Pinggan is for ages $minAge and up',
                           ),
+                          _NumberField(
+                            'Height',
+                            _height,
+                            unit: 'cm',
+                            min: 100,
+                            max: 250,
+                          ),
+                          _NumberField(
+                            'Weight',
+                            _weight,
+                            unit: 'kg',
+                            min: 30,
+                            max: 300,
+                          ),
+                        ])
+                          stacked ? f : Expanded(child: f),
                       ],
                     ),
-                  ),
-                  FormField<int>(
-                    validator: (_) => _trainingDays == null
-                        ? 'Pick how many days you train'
-                        : null,
-                    builder: (field) => Labelled(
-                      'Training Days per Week',
+                    Labelled(
+                      'Activity Outside the Gym',
                       Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
                         children: [
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (var d = 0; d <= 7; d++)
-                                ChoiceChip(
-                                  label: Text('$d'),
-                                  selected: _trainingDays == d,
-                                  showCheckmark: false,
-                                  onSelected: (_) {
-                                    setState(() => _trainingDays = d);
-                                    field.didChange(d);
-                                  },
-                                ),
-                            ],
-                          ),
-                          if (field.errorText != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                field.errorText!,
-                                style: text.bodySmall?.copyWith(
-                                  color: context.colors.danger,
-                                ),
-                              ),
+                          for (final (level, name, example) in _activities)
+                            _ActivityTile(
+                              name: name,
+                              example: example,
+                              selected: _activity == level,
+                              onTap: () => setState(() => _activity = level),
                             ),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Pinggan gives general estimates, not medical advice.',
-                style: text.bodySmall,
-              ),
-            ],
+                    FormField<int>(
+                      validator: (_) => _trainingDays == null
+                          ? 'Pick how many days you train'
+                          : null,
+                      builder: (field) => Labelled(
+                        'Training Days per Week',
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (var d = 0; d <= 7; d++)
+                                  ChoiceChip(
+                                    label: Text('$d'),
+                                    selected: _trainingDays == d,
+                                    showCheckmark: false,
+                                    onSelected: (_) {
+                                      setState(() => _trainingDays = d);
+                                      field.didChange(d);
+                                    },
+                                  ),
+                              ],
+                            ),
+                            if (field.errorText != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                  field.errorText!,
+                                  style: text.bodySmall?.copyWith(
+                                    color: context.colors.danger,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Pinggan gives general estimates, not medical advice.',
+                  style: text.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/backup.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/drive_backup.dart';
+import 'package:pinggan_app/data/seed/areas.dart';
 import 'package:pinggan_app/features/onboarding/restore_sheet.dart';
 import 'package:pinggan_app/features/settings/file_actions.dart';
 
@@ -25,6 +28,12 @@ void main() {
   late FakeDrive drive;
   String? pickedBackup;
 
+  /// The file picker; by default it returns [pickedBackup].
+  late Future<String?> Function() pickBackup;
+
+  /// Areas for step 2; by default the bundled list.
+  Future<List<StateAreas>> Function()? areas;
+
   setUp(() {
     db = AppDatabase(
       DatabaseConnection(
@@ -34,6 +43,8 @@ void main() {
     );
     drive = FakeDrive();
     pickedBackup = null;
+    pickBackup = () async => pickedBackup;
+    areas = null;
   });
 
   Future<void> waitFor(WidgetTester tester, Finder finder) async {
@@ -56,9 +67,14 @@ void main() {
     }
   }
 
-  Future<void> start(WidgetTester tester, Finder until) async {
-    tester.view.physicalSize = const Size(1080, 2340);
-    tester.view.devicePixelRatio = 2.75;
+  Future<void> start(
+    WidgetTester tester,
+    Finder until, {
+    Size size = const Size(1080, 2340),
+    double pixelRatio = 2.75,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = pixelRatio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
@@ -67,7 +83,9 @@ void main() {
           httpClientProvider.overrideWithValue(offlineClient()),
           driveStoreProvider.overrideWithValue(drive),
           mealPhotoStoreProvider.overrideWithValue(MemoryMealPhotoStore()),
-          pickBackupProvider.overrideWithValue(() async => pickedBackup),
+          pickBackupProvider.overrideWithValue(() => pickBackup()),
+          if (areas case final load?)
+            areasProvider.overrideWith((ref) => load()),
         ],
         child: const PingganApp(),
       ),
@@ -329,4 +347,186 @@ void main() {
     expect(find.textContaining('Step'), findsNothing);
     await close(tester);
   });
+
+  // ---- Gemini review, 21 Dec (BUG-048 to BUG-055) ----
+
+  testWidgets('Welcome under Remove Animations: no setState in build '
+      '(BUG-048)', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await start(tester, find.text('Get Started'));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('SAMPLE'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('signed in with the wrong account: switch to another '
+      '(BUG-049)', (tester) async {
+    drive.account = 'wrong@example.com';
+    await start(tester, find.text('Get Started'));
+    await tester.tap(find.text('I Have a Backup'));
+    await settle(tester);
+    await tester.tap(find.text('Restore from Google Drive'));
+    await settle(tester);
+    expect(find.text('No backups in Drive yet.'), findsOneWidget);
+    expect(find.text('wrong@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('Use Another Account'));
+    await settle(tester);
+    expect(find.text('wrong@example.com'), findsNothing);
+    expect(find.text('No backups in Drive yet.'), findsNothing);
+
+    // The other account has a backup.
+    final oldPhone = AppDatabase(NativeDatabase.memory());
+    await tester.runAsync(() async {
+      await seedProfile(oldPhone);
+      await oldPhone.backUpToDrive(drive);
+      await oldPhone.close();
+    });
+    drive.account = 'right@example.com';
+    await tester.tap(find.text('Restore from Google Drive'));
+    await settle(tester);
+    expect(find.text('right@example.com'), findsOneWidget);
+    expect(find.byIcon(Icons.history), findsOneWidget);
+    await close(tester);
+  });
+
+  Future<void> toWhereYouShop(WidgetTester tester) async {
+    await tester.tap(find.text('Get Started'));
+    await settle(tester);
+    await fillAboutYou(tester);
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+  }
+
+  testWidgets('Next waits for the list of areas (BUG-050)', (tester) async {
+    final never = Completer<List<StateAreas>>();
+    areas = () => never.future;
+    await start(tester, find.text('Get Started'));
+    await toWhereYouShop(tester);
+
+    final next = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Next'),
+    );
+    expect(next.onPressed, isNull);
+    await tester.tap(find.text('Next'));
+    await settle(tester, 3);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('areas that fail to load: a reason, and Next stays off '
+      '(BUG-050)', (tester) async {
+    areas = () => Future.error(Exception('asset missing'));
+    await start(tester, find.text('Get Started'));
+    await toWhereYouShop(tester);
+
+    expect(find.textContaining('couldn\'t be loaded'), findsOneWidget);
+    final next = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Next'),
+    );
+    expect(next.onPressed, isNull);
+    await close(tester);
+  });
+
+  testWidgets('Drive restore: Home and the reload come before the photos '
+      '(BUG-051)', (tester) async {
+    final slow = _SlowPhotosDrive();
+    drive = slow;
+    final oldPhone = AppDatabase(NativeDatabase.memory());
+    await tester.runAsync(() async {
+      await seedProfile(oldPhone);
+      await oldPhone.backUpToDrive(drive);
+      await oldPhone.close();
+    });
+    await start(tester, find.text('Get Started'));
+    await tester.tap(find.text('I Have a Backup'));
+    await settle(tester);
+    await tester.tap(find.text('Restore from Google Drive'));
+    await settle(tester);
+    slow.holdPhotos = true;
+    await tester.tap(find.byIcon(Icons.history));
+    await waitFor(tester, find.text('Backup restored.'));
+    await settle(tester);
+
+    // Photos are still coming, but the sheet is closed and Home is up.
+    expect(slow.photosAsked, isTrue);
+    expect(find.byType(RestoreSheet), findsNothing);
+    expect(find.text('Workout'), findsWidgets);
+    slow.release.complete();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('a file picker error after the sheet closed is ignored '
+      '(BUG-053)', (tester) async {
+    final failing = Completer<String?>();
+    pickBackup = () => failing.future;
+    await start(tester, find.text('Get Started'));
+    await tester.tap(find.text('I Have a Backup'));
+    await settle(tester);
+    await tester.tap(find.text('Restore from a File'));
+    await settle(tester, 2);
+    await tester.tapAt(const Offset(20, 40)); // close the sheet
+    await settle(tester);
+    expect(find.byType(RestoreSheet), findsNothing);
+
+    failing.completeError(Exception('picker died'));
+    await settle(tester, 3);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('a short phone at large text still checks every field '
+      '(BUG-055)', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await start(
+      tester,
+      find.text('Get Started'),
+      size: const Size(360, 600),
+      pixelRatio: 1,
+    );
+    await tester.tap(find.text('Get Started'));
+    await settle(tester);
+
+    // From the very bottom, far below the empty age field.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -9000));
+    await settle(tester);
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Step 1 of 3'), findsOneWidget); // didn't move on
+    expect(find.text('Enter a number'), findsNWidgets(3));
+    await close(tester);
+  });
+}
+
+/// Drive whose photo lookups wait for [release] once [holdPhotos] is set.
+class _SlowPhotosDrive extends FakeDrive {
+  bool holdPhotos = false;
+  bool photosAsked = false;
+  final release = Completer<void>();
+
+  @override
+  Future<List<DriveFile>> list() async {
+    if (holdPhotos && downloaded) {
+      photosAsked = true;
+      await release.future;
+    }
+    return super.list();
+  }
+
+  bool downloaded = false;
+
+  @override
+  Future<List<int>> download(String id) async {
+    downloaded = true;
+    return super.download(id);
+  }
 }

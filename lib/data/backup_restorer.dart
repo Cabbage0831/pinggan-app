@@ -45,9 +45,19 @@ class BackupRestorer {
     return _db.listDriveBackups(drive);
   }
 
-  /// The backup [file]'s JSON, for [restoreJson].
-  Future<String> download(DriveFile file) =>
-      _db.downloadDriveBackup(drive, file);
+  /// Signs out of Drive, so the next [driveBackups] asks which account
+  /// (for someone who picked the wrong one).
+  Future<void> signOutOfDrive() => _db.disconnectDrive(drive);
+
+  /// The backup [file]'s JSON, for [restoreJson]. A file that isn't
+  /// gzipped UTF-8 is a [BackupException], not a connection problem.
+  Future<String> download(DriveFile file) async {
+    try {
+      return await _db.downloadDriveBackup(drive, file);
+    } on FormatException {
+      throw const BackupException(unreadable);
+    }
+  }
 
   /// After a restore: brings back from Drive the meal photos the restored
   /// meals use. False if some couldn't be downloaded (the meals are
@@ -59,13 +69,6 @@ class BackupRestorer {
     } on Exception {
       return false;
     }
-  }
-
-  /// [download], [restoreJson] and [restorePhotos] in one go: false if
-  /// the data came back but some photos didn't.
-  Future<bool> restoreFromDrive(DriveFile file) async {
-    await restoreJson(await download(file));
-    return restorePhotos();
   }
 
   /// When [json] was exported ("12 Dec 2026"), or null if it doesn't say.

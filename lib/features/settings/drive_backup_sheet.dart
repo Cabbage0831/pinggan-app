@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/backup.dart';
 import '../../data/backup_restorer.dart';
 import '../../data/drive_backup.dart';
 import '../../theme/app_theme.dart';
@@ -51,9 +52,11 @@ class _DriveBackupSheetState extends ConsumerState<DriveBackupSheet> {
     }
   }
 
-  static String _say(Exception e) => e is DriveBackupException
-      ? e.message
-      : 'Couldn\'t reach Google Drive. Check the connection and try again.';
+  static String _say(Exception e) => switch (e) {
+    DriveBackupException(:final message) => message,
+    BackupException(:final message) => message,
+    _ => 'Couldn\'t reach Google Drive. Check the connection and try again.',
+  };
 
   @override
   Widget build(BuildContext context) {

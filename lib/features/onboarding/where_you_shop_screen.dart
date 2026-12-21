@@ -64,109 +64,121 @@ class _WhereYouShopScreenState extends ConsumerState<WhereYouShopScreen> {
       body: SafeArea(
         child: Form(
           key: _form,
-          child: ListView(
+          // Not a ListView: that unmounts fields scrolled far off screen,
+          // and the form only validates mounted ones (BUG-055).
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              const StepHeader(
-                step: 2,
-                title: 'Where You Shop',
-                subtitle: 'Meal costs use prices from shops in your area.',
-              ),
-              const SizedBox(height: 16),
-              SectionCard(
-                gap: 12,
-                children: switch (areas) {
-                  AsyncData(value: final list) => [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const StepHeader(
+                  step: 2,
+                  title: 'Where You Shop',
+                  subtitle: 'Meal costs use prices from shops in your area.',
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
+                  gap: 12,
+                  // Riverpod retries a failed load, which shows as loading
+                  // with the error kept, so check for the error before
+                  // falling back to the spinner.
+                  children: switch (areas) {
+                    AsyncValue(:final value?) => [
+                      Labelled(
+                        'State',
+                        DropdownButtonFormField<String>(
+                          initialValue: _state,
+                          isExpanded: true,
+                          hint: const Text('Choose'),
+                          items: [
+                            for (final a in value)
+                              DropdownMenuItem(
+                                value: a.name,
+                                child: Text(a.name),
+                              ),
+                          ],
+                          validator: (v) =>
+                              v == null ? 'Choose your state' : null,
+                          onChanged: (v) => setState(() {
+                            _state = v;
+                            _district = null;
+                          }),
+                        ),
+                      ),
+                      Labelled(
+                        'District',
+                        DropdownButtonFormField<String>(
+                          // A new state starts its district list afresh.
+                          key: ValueKey(_state),
+                          initialValue: _district,
+                          isExpanded: true,
+                          hint: const Text('Choose'),
+                          items: [
+                            for (final d in districts)
+                              DropdownMenuItem(value: d, child: Text(d)),
+                          ],
+                          validator: (v) =>
+                              v == null ? 'Choose your district' : null,
+                          onChanged: (v) => setState(() => _district = v),
+                        ),
+                      ),
+                    ],
+                    AsyncValue(hasError: true) => [
+                      Text(
+                        'The list of areas couldn\'t be loaded. Close and '
+                        'open Pinggan to try again.',
+                        style: text.bodyMedium?.copyWith(
+                          color: context.colors.danger,
+                        ),
+                      ),
+                    ],
+                    _ => [const Center(child: CircularProgressIndicator())],
+                  },
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
+                  gap: 12,
+                  children: [
                     Labelled(
-                      'State',
-                      DropdownButtonFormField<String>(
-                        initialValue: _state,
-                        isExpanded: true,
-                        hint: const Text('Choose'),
-                        items: [
-                          for (final a in list)
-                            DropdownMenuItem(
-                              value: a.name,
-                              child: Text(a.name),
-                            ),
+                      'Weekly Food Budget',
+                      TextFormField(
+                        controller: _budget,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                         ],
-                        validator: (v) =>
-                            v == null ? 'Choose your state' : null,
-                        onChanged: (v) => setState(() {
-                          _state = v;
-                          _district = null;
-                        }),
+                        decoration: const InputDecoration(
+                          prefixText: 'RM ',
+                          helperText: 'Optional. Leave blank to skip.',
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return null;
+                          final rm = double.tryParse(v.trim());
+                          return rm != null && rm > 0
+                              ? null
+                              : 'Enter an amount, or leave it blank';
+                        },
                       ),
                     ),
-                    Labelled(
-                      'District',
-                      DropdownButtonFormField<String>(
-                        // A new state starts its district list afresh.
-                        key: ValueKey(_state),
-                        initialValue: _district,
-                        isExpanded: true,
-                        hint: const Text('Choose'),
-                        items: [
-                          for (final d in districts)
-                            DropdownMenuItem(value: d, child: Text(d)),
-                        ],
-                        validator: (v) =>
-                            v == null ? 'Choose your district' : null,
-                        onChanged: (v) => setState(() => _district = v),
-                      ),
-                    ),
-                  ],
-                  AsyncError() => [
                     Text(
-                      'The list of areas couldn\'t be loaded. Close and '
-                      'open Pinggan to try again.',
-                      style: text.bodyMedium?.copyWith(
-                        color: context.colors.danger,
-                      ),
+                      'Today and Progress show your spend against it, Monday '
+                      'to Sunday. You can change it in Settings.',
+                      style: text.bodySmall,
                     ),
                   ],
-                  _ => [const Center(child: CircularProgressIndicator())],
-                },
-              ),
-              const SizedBox(height: 16),
-              SectionCard(
-                gap: 12,
-                children: [
-                  Labelled(
-                    'Weekly Food Budget',
-                    TextFormField(
-                      controller: _budget,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                      ],
-                      decoration: const InputDecoration(
-                        prefixText: 'RM ',
-                        helperText: 'Optional. Leave blank to skip.',
-                      ),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return null;
-                        final rm = double.tryParse(v.trim());
-                        return rm != null && rm > 0
-                            ? null
-                            : 'Enter an amount, or leave it blank';
-                      },
-                    ),
-                  ),
-                  Text(
-                    'Today and Progress show your spend against it, Monday '
-                    'to Sunday. You can change it in Settings.',
-                    style: text.bodySmall,
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: BottomAction(label: 'Next', onPressed: _next),
+      // Only once the areas are there to choose from (BUG-050).
+      bottomNavigationBar: BottomAction(
+        label: 'Next',
+        onPressed: areas.hasValue ? _next : null,
+      ),
     );
   }
 }

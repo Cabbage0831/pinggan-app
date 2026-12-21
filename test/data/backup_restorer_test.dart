@@ -87,7 +87,8 @@ void main() {
     final r = restorer(drive);
     final files = await r.driveBackups();
     expect(files, hasLength(1));
-    expect(await r.restoreFromDrive(files!.single), isTrue);
+    await r.restoreJson(await r.download(files!.single));
+    expect(await r.restorePhotos(), isTrue);
 
     expect(await newPhone.select(newPhone.profiles).get(), hasLength(1));
     expect(drive.files, hasLength(uploaded));
@@ -98,9 +99,44 @@ void main() {
     await oldPhone.backUpToDrive(drive, now: DateTime(2026, 12, 12, 9));
     final file = (await drive.list()).single;
 
-    expect(await restorer(drive).restoreFromDrive(file), isFalse);
+    final r = restorer(drive);
+    await r.restoreJson(await r.download(file));
+    expect(await r.restorePhotos(), isFalse);
     expect(await newPhone.select(newPhone.profiles).get(), hasLength(1));
   });
+
+  test('a corrupt Drive file is "couldn\'t be read", not a connection '
+      'problem (BUG-052)', () async {
+    final drive = FakeDrive();
+    await drive.upload('pinggan-backup-2026-12-12.json.gz', [1, 2, 3]);
+    final file = (await drive.list()).single;
+
+    await expectLater(
+      restorer(drive).download(file),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.message,
+          'message',
+          BackupRestorer.unreadable,
+        ),
+      ),
+    );
+  });
+
+  test(
+    'signing out lets the next list pick another account (BUG-049)',
+    () async {
+      final drive = FakeDrive(account: 'wrong@example.com');
+      final r = restorer(drive);
+      expect(await r.driveBackups(), isEmpty);
+
+      await r.signOutOfDrive();
+      expect((await newPhone.readDriveStatus()).account, isNull);
+      drive.account = 'right@example.com';
+      await r.driveBackups();
+      expect((await newPhone.readDriveStatus()).account, 'right@example.com');
+    },
+  );
 
   test('exportedAt reads the backup\'s date, or null', () async {
     final json = await oldPhone.exportBackup(now: DateTime(2026, 12, 12));

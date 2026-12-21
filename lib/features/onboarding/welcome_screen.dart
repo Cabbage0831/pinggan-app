@@ -17,7 +17,10 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  /// The sample receipt prints once, when the screen first shows.
+  /// The sample receipt prints once, when the screen first shows. Cleared
+  /// on the stamp without setState: nothing on screen changes, and under
+  /// reduced motion the stamp lands while the receipt is still being
+  /// built, where setState isn't allowed (BUG-048).
   bool _print = true;
 
   /// A made-up day: what each food cost and its protein.
@@ -32,6 +35,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = context.colors;
+    final scheme = Theme.of(context).colorScheme;
     final spent = _sampleDay.fold(0.0, (s, f) => s + f.$2);
     final protein = _sampleDay.fold(0, (s, f) => s + f.$3);
 
@@ -47,11 +51,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   child: SizedBox.square(
                     dimension: 40,
                     child: CustomPaint(
+                      // The deep accent-card teal in both themes (ADR
+                      // 0003), like the launcher icon.
                       painter: BrandMarkPainter(
-                        background: [colors.brand, colors.brandDeep],
+                        background: accentCardGradient(scheme).colors,
                         plate: colors.onAccentCard,
-                        well: colors.brandSoft,
-                        ink: colors.brand,
+                        well: Color.lerp(
+                          colors.onAccentCard,
+                          scheme.primaryFixed,
+                          0.12,
+                        )!,
+                        ink: scheme.primaryFixed,
                       ),
                     ),
                   ),
@@ -75,7 +85,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               printed: true,
               play: _print,
               stamp: 'SAMPLE',
-              onStamp: () => setState(() => _print = false),
+              onStamp: () => _print = false,
               child: ReceiptCard(
                 gap: 10,
                 children: [
