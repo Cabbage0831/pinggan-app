@@ -151,6 +151,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
         date: today,
         weightKg: widget.body.weightKg,
       ),
+      gettingStarted: true,
     );
     // The start gate now shows the app; drop the onboarding pages under it.
     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);

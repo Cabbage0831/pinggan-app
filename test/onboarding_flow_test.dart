@@ -179,6 +179,8 @@ void main() {
     );
     expect(profile!.district, 'Petaling');
     expect(profile.weeklyBudgetRm, 150);
+    // New users get their first steps on Today.
+    await waitFor(tester, find.text('Getting Started'));
     expect(profile.activityLevel, ActivityLevel.onFeetSome);
     await close(tester);
   });

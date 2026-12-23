@@ -28,6 +28,7 @@ const _settingKeys = {
   'haptics',
   'theme_mode',
   'reduce_motion',
+  'getting_started',
 };
 
 /// AppMeta keys that say the bundled lists are loaded. Cleared after a
