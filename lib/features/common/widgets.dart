@@ -328,7 +328,7 @@ class _KitchenScalePainter extends CustomPainter {
 /// A tab page: its header on a band tinted in the tab's colour that runs
 /// up under the status bar and fades into the background, then [children]
 /// with the usual 16 dp margins.
-class TabPage extends StatelessWidget {
+class TabPage extends StatefulWidget {
   const TabPage({
     super.key,
     required this.header,
@@ -344,20 +344,35 @@ class TabPage extends StatelessWidget {
   final bool shown;
 
   @override
+  State<TabPage> createState() => _TabPageState();
+}
+
+class _TabPageState extends State<TabPage> {
+  /// Goes up when the tab is shown, not when it's left: the tab being left
+  /// is still sliding out, and its bars and rings must not start over.
+  int _visit = 0;
+
+  @override
+  void didUpdateWidget(TabPage old) {
+    super.didUpdateWidget(old);
+    if (widget.shown && !old.shown) _visit++;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         TabHeaderBand(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 14),
-          child: header,
+          child: widget.header,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
-            key: ValueKey(shown),
+            key: ValueKey(_visit),
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+            children: widget.children,
           ),
         ),
       ],
