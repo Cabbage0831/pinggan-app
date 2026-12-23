@@ -22,6 +22,7 @@ import '../../domain/reminders.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
 import '../onboarding/about_you_screen.dart';
@@ -54,8 +55,10 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final profile = ref.watch(profileProvider).value;
-    final goal = ref.watch(activeGoalProvider).value;
+    final profileState = ref.watch(profileProvider);
+    final profile = profileState.value;
+    final goalState = ref.watch(activeGoalProvider);
+    final goal = goalState.value;
     final weight = ref.watch(latestWeightProvider).value;
     final myFoods = ref.watch(_myFoodsCountProvider).value ?? 0;
     final myPrices = ref.watch(personalPricesProvider).value?.length ?? 0;
@@ -71,7 +74,10 @@ class SettingsScreen extends ConsumerWidget {
         ? null
         : ref.watch(_shopProvider(shopCode)).value;
     if (profile == null || goal == null) {
-      return const Center(child: CircularProgressIndicator());
+      return LoadingOrFailed(
+        'Your settings',
+        states: [profileState, goalState],
+      );
     }
     final db = ref.read(databaseProvider);
 

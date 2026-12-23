@@ -14,6 +14,7 @@ import '../../data/session_queries.dart';
 import '../../domain/splits.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 
 final _sessionProvider = StreamProvider.family<WorkoutSession?, String>(
@@ -133,9 +134,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final session = ref.watch(_sessionProvider(widget.sessionId)).value;
-    final history = ref.watch(_historyProvider(widget.sessionId)).value;
-    final sets = ref.watch(_setsProvider(widget.sessionId)).value;
+    final sessionState = ref.watch(_sessionProvider(widget.sessionId));
+    final session = sessionState.value;
+    final historyState = ref.watch(_historyProvider(widget.sessionId));
+    final history = historyState.value;
+    final setsState = ref.watch(_setsProvider(widget.sessionId));
+    final sets = setsState.value;
     final libraryState = ref.watch(exercisesProvider);
     final library = libraryState.value ?? const {};
     final rest = ref.watch(restTimerProvider);
@@ -151,7 +155,19 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         sets == null ||
         libraryState.isLoading && !libraryState.hasValue ||
         splitState.isLoading && !splitState.hasValue) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(),
+        body: LoadingOrFailed(
+          'Your workout',
+          states: [
+            sessionState,
+            historyState,
+            setsState,
+            libraryState,
+            splitState,
+          ],
+        ),
+      );
     }
     _deload = split != null && isDeload(split, DateTime.parse(session.date));
 

@@ -437,3 +437,14 @@ final weekPlanProvider = FutureProvider.family<WeekPlan, String>((
         const DayTargets(kcal: 0, proteinG: 0, carbG: 0, fatG: 0),
   );
 });
+
+/// The states behind a saved plan, for telling a failed load from a slow
+/// one. [weekPlanProvider] alone isn't enough: while something it awaits is
+/// being retried, that provider's `.future` stays pending, so the plan only
+/// shows as loading.
+List<AsyncValue<Object?>> watchWeekPlanLoad(WidgetRef ref, String planId) => [
+  ref.watch(weekPlanProvider(planId)),
+  ref.watch(planItemsProvider(planId)),
+  ref.watch(planFoodsProvider),
+  ref.watch(priceBookProvider),
+];

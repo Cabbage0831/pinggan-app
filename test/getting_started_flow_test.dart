@@ -47,6 +47,7 @@ void main() {
     Future<void> Function() body, {
     bool on = true,
     bool canSnap = true,
+    bool loadFails = false,
     Future<void> Function()? seed,
   }) => withClock(Clock.fixed(DateTime(2026, 12, 12, 10)), () async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -65,6 +66,10 @@ void main() {
           mealScannerProvider.overrideWithValue(
             FakeMealScanner(isAvailable: canSnap),
           ),
+          if (loadFails)
+            gettingStartedDoneProvider.overrideWith(
+              (ref) => Stream.error(StateError('no steps')),
+            ),
         ],
         child: const PingganApp(),
       ),
@@ -156,6 +161,13 @@ void main() {
   ) async {
     await run(tester, on: false, () async {
       expect(card, findsNothing);
+    });
+  });
+
+  testWidgets('Today opens without it if it can\'t be loaded', (tester) async {
+    await run(tester, loadFails: true, () async {
+      expect(card, findsNothing);
+      expect(find.text('Today\'s Receipt'), findsOneWidget);
     });
   });
 }

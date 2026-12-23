@@ -11,6 +11,7 @@ import '../../data/queries.dart';
 import '../../data/session_queries.dart';
 import '../../data/workout_queries.dart';
 import '../../domain/training.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 import '../shell/home_shell.dart';
 import 'session_screen.dart';
@@ -27,12 +28,9 @@ class WorkoutScreen extends ConsumerWidget {
     final split = ref.watch(activeSplitProvider);
     final library = ref.watch(exercisesProvider).value ?? const {};
     return switch (split) {
-      AsyncData(value: final s?) => _Plan(split: s, library: library),
+      AsyncValue(value: final s?) => _Plan(split: s, library: library),
       AsyncData() => const _PickSplit(),
-      AsyncError(:final error) => SafeArea(
-        child: Center(child: Text('$error')),
-      ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => LoadingOrFailed('Your split', states: [split]),
     };
   }
 }
