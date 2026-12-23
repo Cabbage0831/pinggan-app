@@ -149,12 +149,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ref.watch(hapticsProvider);
 
     // The first set's inputs are filled from the exercise and the deload
-    // week once, so wait for those too.
+    // week once, so wait for those too. A failed load has no value either,
+    // so the message stays once Riverpod stops retrying.
     if (session == null ||
         history == null ||
         sets == null ||
-        libraryState.isLoading && !libraryState.hasValue ||
-        splitState.isLoading && !splitState.hasValue) {
+        !libraryState.hasValue ||
+        !splitState.hasValue) {
       return Scaffold(
         appBar: AppBar(),
         body: LoadingOrFailed(
