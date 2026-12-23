@@ -1,16 +1,14 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show SocketException;
 import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
-
 import '../domain/label_scan.dart';
+import 'gemini_transport.dart';
 
 /// Reads a nutrition label from a photo (FR-LOG-12, roadmap item 10). The
-/// real one goes through the pinggan-scan Worker to Gemini; tests use a fake.
+/// real one asks Gemini; tests use a fake.
 abstract interface class LabelScanner {
-  /// False when this build has no Worker set up: the Scan button is hidden.
+  /// False when there's no Worker in this build and no key of the user's
+  /// own: the Scan button is hidden.
   bool get isAvailable;
 
   /// Throws [LabelScanException].
@@ -25,6 +23,7 @@ enum LabelScanFailure {
   notALabel,
   unreadable,
   limitReached,
+  keyRejected,
 }
 
 class LabelScanException implements Exception {
@@ -48,86 +47,52 @@ class LabelScanException implements Exception {
     LabelScanFailure.unreadable =>
       'Couldn\'t read the label. Try a sharper photo with less glare.',
     LabelScanFailure.limitReached =>
-      'You\'ve used today\'s scans. Type the label in, or try again '
-          'tomorrow.',
+      'You\'ve used today\'s scans. Type the label in, or add your own '
+          'free key in Settings, Gemini Key.',
+    LabelScanFailure.keyRejected =>
+      'Google didn\'t accept your key. Check it in Settings, Gemini Key.',
   };
 
   @override
   String toString() => 'LabelScanException($kind, $detail)';
 }
 
-/// Used when the build has no Worker URL or token.
-class UnavailableLabelScanner implements LabelScanner {
-  const UnavailableLabelScanner();
+/// Asks Gemini, by whichever way [transport] takes (gemini_transport.dart).
+class GeminiLabelScanner implements LabelScanner {
+  GeminiLabelScanner(this.transport, {this.isAvailable = true});
+
+  final GeminiTransport transport;
 
   @override
-  bool get isAvailable => false;
-
-  @override
-  Future<LabelScan> scan(Uint8List jpeg) async =>
-      throw const LabelScanException(LabelScanFailure.notSetUp);
-}
-
-/// Sends the photo to the pinggan-scan Worker, which adds the Gemini key and
-/// picks the model (pinggan-scan-worker/, GEMINI_SCAN_PLAN.md 5b).
-class WorkerLabelScanner implements LabelScanner {
-  WorkerLabelScanner({
-    required this.client,
-    required this.url,
-    required this.token,
-    // Up to two models in turn at the Worker.
-    this.timeout = const Duration(seconds: 45),
-  });
-
-  final http.Client client;
-  final Uri url;
-  final String token;
-  final Duration timeout;
-
-  @override
-  bool get isAvailable => true;
+  final bool isAvailable;
 
   @override
   Future<LabelScan> scan(Uint8List jpeg) async {
-    final http.Response res;
+    final GeminiReply reply;
     try {
-      res = await client
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Pinggan-Token': token,
-            },
-            body: jsonEncode(geminiScanRequest(jpeg)),
-          )
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const LabelScanException(LabelScanFailure.timeout);
-    } on SocketException catch (e) {
-      throw LabelScanException(LabelScanFailure.offline, '$e');
-    } on http.ClientException catch (e) {
-      throw LabelScanException(LabelScanFailure.offline, '$e');
+      reply = await transport.send(
+        ScanRoute.label,
+        jsonEncode(geminiScanRequest(jpeg)),
+      );
+    } on GeminiException catch (e) {
+      throw LabelScanException(switch (e.kind) {
+        GeminiFailure.offline => LabelScanFailure.offline,
+        GeminiFailure.timeout => LabelScanFailure.timeout,
+        GeminiFailure.busy => LabelScanFailure.busy,
+        GeminiFailure.notSetUp => LabelScanFailure.notSetUp,
+        GeminiFailure.limitReached => LabelScanFailure.limitReached,
+        GeminiFailure.keyRejected => LabelScanFailure.keyRejected,
+        GeminiFailure.badRequest => LabelScanFailure.unreadable,
+      }, e.detail);
     }
-    switch (res.statusCode) {
-      case 200:
-        final scan = parseGeminiResponse(res.body);
-        if (!scan.isNutritionLabel) {
-          throw const LabelScanException(LabelScanFailure.notALabel);
-        }
-        if (!scan.hasValues) {
-          throw const LabelScanException(LabelScanFailure.unreadable);
-        }
-        return scan;
-      case 429 || 500 || 502 || 503 || 504:
-        throw LabelScanException(LabelScanFailure.busy, res.body);
-      case 401 || 403 || 404:
-        throw LabelScanException(LabelScanFailure.notSetUp, res.body);
-      default:
-        throw LabelScanException(
-          LabelScanFailure.unreadable,
-          'HTTP ${res.statusCode}: ${res.body}',
-        );
+    final scan = parseGeminiResponse(reply.body);
+    if (!scan.isNutritionLabel) {
+      throw const LabelScanException(LabelScanFailure.notALabel);
     }
+    if (!scan.hasValues) {
+      throw const LabelScanException(LabelScanFailure.unreadable);
+    }
+    return scan;
   }
 }
 

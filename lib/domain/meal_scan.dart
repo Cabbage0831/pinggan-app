@@ -135,9 +135,12 @@ class MealScan {
   final ScanConfidence confidence;
   final String? notes;
 
-  /// The Gemini model that answered (the Worker's X-Pinggan-Model header),
+  /// The Gemini model that answered, when it's known,
   /// e.g. "gemini-3.5-flash-lite".
   final String? model;
+
+  /// Answered by Flash-Lite, the lighter model.
+  bool get byLiteModel => model?.contains('lite') ?? false;
 
   /// The whole plate: the items added up (the app doesn't trust Gemini's own
   /// total, so editing an item changes it).

@@ -75,8 +75,9 @@ flowchart LR
   DOSM["OpenDOSM<br/>PriceCatcher parquet"] --> Job
   Pages -- "price sync every 20 h" --> Data
 
-  Data -- "label / meal photo" --> Worker["Cloudflare Worker<br/>(holds the Gemini key)"]
-  Worker --> Gemini["Gemini API<br/>free tier"]
+  Data -- "label / meal photo" --> Worker["Cloudflare Worker<br/>(holds the shared key)"]
+  Worker -- "Flash-Lite first" --> Gemini["Gemini API<br/>free tier"]
+  Data -- "with the user's own key,<br/>Flash first" --> Gemini
 
   Data -- "optional backup" --> Drive["Google Drive<br/>app data folder"]
 ```
@@ -88,11 +89,12 @@ flowchart LR
 | **Offline-first, on-device SQLite (Drift)** instead of a backend | No server to pay for or secure; works in a pasar with no signal; no account needed | Sync across devices is a manual Drive backup, not live |
 | **Price job as a separate repo publishing static JSON** | The full PriceCatcher dataset is cleaned once a night on free CI; phones only download small per-state files | Prices are up to a day old |
 | **Gemini behind a Cloudflare Worker** | The API key never ships in the APK. Per-user Google sign-in was tested first, but it needed a paid Gemini plan | One shared free quota, so scans use Flash-Lite first (about 500 a day, against Flash's 20) and the app caps them at 20 a phone per day |
+| **Optional bring-your-own Gemini key** | Each user's own free quota (Flash first), kept in the Android Keystore; heavy users stop competing for the shared one | Two ways to reach Gemini, kept behind one `GeminiTransport` so the prompts exist once ([ADR 0005](docs/adr/0005-lite-first-scans-own-key.md)) |
 | **Simplex solver written in Dart** | The planner runs offline in milliseconds, with no paid optimisation API | It's a plain LP with rounding afterwards, not a full integer solver |
 | **Business logic in `lib/domain`, out of widgets** | Pure functions are fast to unit-test, and screens only render state | More files than a widget-only app |
 
 Longer write-ups live in [`docs/adr/`](docs/adr/): design tokens and golden
-tests, dev APK builds, dark mode and motion.
+tests, dev APK builds, dark mode, motion, and how scans reach Gemini.
 
 ## Tech stack
 
@@ -101,7 +103,8 @@ tests, dev APK builds, dark mode and motion.
 - **Data:** OpenDOSM PriceCatcher (CC BY 4.0), USDA FoodData Central, Singapore
   HPB SG FoodID; the nightly job is in Python and pandas
   ([pinggan-prices](https://github.com/Cabbage0831/pinggan-prices))
-- **AI:** Gemini (Flash-Lite, with Flash as the fallback) through a Cloudflare Worker
+- **AI:** Gemini (Flash-Lite and Flash) through a Cloudflare Worker, or directly
+  with the user's own key
 - **Cloud (all free tiers):** GitHub Actions, GitHub Pages, Cloudflare Workers,
   Google Drive API
 - **Quality:** 630+ unit, widget and golden tests, `flutter analyze` with

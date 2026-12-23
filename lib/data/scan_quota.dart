@@ -1,17 +1,11 @@
-import 'dart:typed_data';
-
-import '../domain/label_scan.dart';
-import '../domain/meal_scan.dart';
 import 'database.dart';
-import 'label_scanner.dart';
-import 'meal_scanner.dart';
 import 'settings_queries.dart';
 
 /// AppMeta key for today's scan count: "yyyy-mm-dd|count".
 const scanQuotaKey = 'scan_quota';
 
-/// Scans one phone may make a day, label and meal scans together. Everyone
-/// shares one free Gemini key, whose Flash-Lite quota is about 500 a day, so
+/// Scans one phone may make a day, label and meal scans together, without
+/// the user's own Gemini key. Everyone else shares one free key, whose Flash-Lite quota is about 500 a day, so
 /// this lets 25 phones use all of theirs. Counted on the phone only, so
 /// clearing the app's data resets it; the key's free quota caps everyone
 /// anyway.
@@ -64,69 +58,4 @@ class ScanQuota {
     if (day != _today) return;
     await _write(await usedToday() - 1);
   });
-}
-
-/// Failures where Gemini never answered, so the scan isn't counted.
-bool _notCounted(Object kind) =>
-    kind == MealScanFailure.offline ||
-    kind == MealScanFailure.timeout ||
-    kind == MealScanFailure.busy ||
-    kind == MealScanFailure.notSetUp ||
-    kind == LabelScanFailure.offline ||
-    kind == LabelScanFailure.timeout ||
-    kind == LabelScanFailure.busy ||
-    kind == LabelScanFailure.notSetUp;
-
-/// Meal scans within the daily limit.
-class QuotaMealScanner implements MealScanner {
-  QuotaMealScanner(this.inner, this.quota);
-
-  final MealScanner inner;
-  final ScanQuota quota;
-
-  @override
-  bool get isAvailable => inner.isAvailable;
-
-  @override
-  Future<MealScan> scan(
-    Uint8List jpeg, {
-    String? note,
-    List<String> myDishes = const [],
-  }) async {
-    final booking = await quota.book();
-    if (booking == null) {
-      throw const MealScanException(MealScanFailure.limitReached);
-    }
-    try {
-      return await inner.scan(jpeg, note: note, myDishes: myDishes);
-    } on MealScanException catch (e) {
-      if (_notCounted(e.kind)) await quota.refund(booking);
-      rethrow;
-    }
-  }
-}
-
-/// Label scans within the same daily limit.
-class QuotaLabelScanner implements LabelScanner {
-  QuotaLabelScanner(this.inner, this.quota);
-
-  final LabelScanner inner;
-  final ScanQuota quota;
-
-  @override
-  bool get isAvailable => inner.isAvailable;
-
-  @override
-  Future<LabelScan> scan(Uint8List jpeg) async {
-    final booking = await quota.book();
-    if (booking == null) {
-      throw const LabelScanException(LabelScanFailure.limitReached);
-    }
-    try {
-      return await inner.scan(jpeg);
-    } on LabelScanException catch (e) {
-      if (_notCounted(e.kind)) await quota.refund(booking);
-      rethrow;
-    }
-  }
 }

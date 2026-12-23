@@ -15,6 +15,7 @@ import '../data/plan_queries.dart';
 import '../data/drive_backup.dart';
 import '../data/google_drive_store.dart';
 import '../data/food_queries.dart';
+import '../data/gemini_transport.dart';
 import '../data/getting_started_queries.dart';
 import '../data/price_queries.dart';
 import '../data/progress_queries.dart';
@@ -35,6 +36,7 @@ import '../domain/progress.dart';
 import '../domain/splits.dart';
 import '../domain/targets.dart';
 import 'config.dart';
+import 'gemini_key.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -169,50 +171,59 @@ final scanQuotaProvider = Provider<ScanQuota>(
 );
 
 /// Scans left today, read fresh each time a scan screen opens (so it's
-/// right again after midnight). It only reads the count; booking stays in
-/// the scanners.
-final scansLeftProvider = FutureProvider.autoDispose<int>(
-  (ref) async => scansLeft(await ref.watch(scanQuotaProvider).usedToday()),
+/// right again after midnight). Null with the user's own key, which has no
+/// daily limit in the app. It only reads the count; [CappedTransport] books.
+final scansLeftProvider = FutureProvider.autoDispose<int?>((ref) async {
+  final quota = ref.watch(scanQuotaProvider);
+  if (await ref.watch(geminiKeyProvider.future) != null) return null;
+  return scansLeft(await quota.usedToday());
+});
+
+const _hasScanWorker = scanWorkerUrl != '' && scanAppToken != '';
+
+/// How scans reach Gemini: the user's own key, or the shared Worker within
+/// the daily limit.
+final geminiTransportProvider = Provider<GeminiTransport>((ref) {
+  final client = ref.watch(httpClientProvider);
+  return RoutedTransport(
+    // Read for each scan, so one never starts before the key has loaded.
+    readKey: () => ref.read(geminiKeyProvider.future),
+    own: (key) => OwnKeyTransport(client: client, apiKey: key),
+    shared: _hasScanWorker
+        ? CappedTransport(
+            WorkerTransport(
+              client: client,
+              url: scanWorkerUrl,
+              token: scanAppToken,
+            ),
+            ref.watch(scanQuotaProvider),
+          )
+        : null,
+  );
+});
+
+/// Whether scans can be made at all: this build has the Worker, or the user
+/// added a key.
+final _canScanProvider = Provider<bool>(
+  (ref) => _hasScanWorker || ref.watch(geminiKeyProvider).value != null,
 );
 
-/// Reads nutrition labels from photos through the pinggan-scan Worker, or
-/// says it isn't set up when the build has no Worker. Tests override it.
-final labelScannerProvider = Provider<LabelScanner>((ref) {
-  if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
-    return const UnavailableLabelScanner();
-  }
-  return QuotaLabelScanner(
-    WorkerLabelScanner(
-      client: ref.watch(httpClientProvider),
-      url: _scanRoute('scan'),
-      token: scanAppToken,
-    ),
-    ref.watch(scanQuotaProvider),
-  );
-});
+/// Reads nutrition labels from photos. Tests override it.
+final labelScannerProvider = Provider<LabelScanner>(
+  (ref) => GeminiLabelScanner(
+    ref.watch(geminiTransportProvider),
+    isAvailable: ref.watch(_canScanProvider),
+  ),
+);
 
-Uri _scanRoute(String path) {
-  final base = scanWorkerUrl.endsWith('/')
-      ? scanWorkerUrl.substring(0, scanWorkerUrl.length - 1)
-      : scanWorkerUrl;
-  return Uri.parse('$base/$path');
-}
-
-/// Snap Meal (roadmap item 11): estimates a meal from a photo through the
-/// same Worker's /meal route, or says it isn't set up. Tests override it.
-final mealScannerProvider = Provider<MealScanner>((ref) {
-  if (scanWorkerUrl.isEmpty || scanAppToken.isEmpty) {
-    return const UnavailableMealScanner();
-  }
-  return QuotaMealScanner(
-    WorkerMealScanner(
-      client: ref.watch(httpClientProvider),
-      url: _scanRoute('meal'),
-      token: scanAppToken,
-    ),
-    ref.watch(scanQuotaProvider),
-  );
-});
+/// Snap Meal (roadmap item 11): estimates a meal from a photo. Tests
+/// override it.
+final mealScannerProvider = Provider<MealScanner>(
+  (ref) => GeminiMealScanner(
+    ref.watch(geminiTransportProvider),
+    isAvailable: ref.watch(_canScanProvider),
+  ),
+);
 
 /// Camera or gallery for Snap Meal: smaller photos than labels, since
 /// they're kept. Tests override it.

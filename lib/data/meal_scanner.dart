@@ -1,18 +1,15 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show SocketException;
 import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
-
 import '../domain/meal_scan.dart';
+import 'gemini_transport.dart';
 import 'label_scanner.dart' show imageMimeType;
 
 /// Estimates a meal's nutrition from a photo (Snap Meal, roadmap item 11).
-/// The real one goes through the pinggan-scan Worker's /meal route, which
-/// tries Gemini Flash-Lite, then Flash; tests use a fake.
+/// The real one asks Gemini; tests use a fake.
 abstract interface class MealScanner {
-  /// False when this build has no Worker set up: Snap Meal is hidden.
+  /// False when there's no Worker in this build and no key of the user's
+  /// own: Snap Meal is hidden.
   bool get isAvailable;
 
   /// [note] is what the user typed, e.g. "half rice, extra egg".
@@ -33,6 +30,7 @@ enum MealScanFailure {
   notFood,
   unreadable,
   limitReached,
+  keyRejected,
 }
 
 class MealScanException implements Exception {
@@ -55,48 +53,24 @@ class MealScanException implements Exception {
       'That doesn\'t look like a meal. Try a photo of the whole plate.',
     MealScanFailure.unreadable => 'Couldn\'t read the photo. Try again.',
     MealScanFailure.limitReached =>
-      'You\'ve used today\'s scans. Try again tomorrow, or use Ate Out\'s '
-          'quick estimate for now.',
+      'You\'ve used today\'s scans. Use Ate Out\'s quick estimate, or add '
+          'your own free key in Settings, Gemini Key.',
+    MealScanFailure.keyRejected =>
+      'Google didn\'t accept your key. Check it in Settings, Gemini Key.',
   };
 
   @override
   String toString() => 'MealScanException($kind, $detail)';
 }
 
-/// Used when the build has no Worker URL or token.
-class UnavailableMealScanner implements MealScanner {
-  const UnavailableMealScanner();
+/// Asks Gemini, by whichever way [transport] takes (gemini_transport.dart).
+class GeminiMealScanner implements MealScanner {
+  GeminiMealScanner(this.transport, {this.isAvailable = true});
+
+  final GeminiTransport transport;
 
   @override
-  bool get isAvailable => false;
-
-  @override
-  Future<MealScan> scan(
-    Uint8List jpeg, {
-    String? note,
-    List<String> myDishes = const [],
-  }) async => throw const MealScanException(MealScanFailure.notSetUp);
-}
-
-/// Sends the photo to the Worker's /meal route. The Worker adds the Gemini
-/// key, picks the model (MEAL_MODELS) and says which one answered in the
-/// X-Pinggan-Model header.
-class WorkerMealScanner implements MealScanner {
-  WorkerMealScanner({
-    required this.client,
-    required this.url,
-    required this.token,
-    // A photo can take a while: up to two models in turn at the Worker.
-    this.timeout = const Duration(seconds: 60),
-  });
-
-  final http.Client client;
-  final Uri url;
-  final String token;
-  final Duration timeout;
-
-  @override
-  bool get isAvailable => true;
+  final bool isAvailable;
 
   @override
   Future<MealScan> scan(
@@ -104,55 +78,31 @@ class WorkerMealScanner implements MealScanner {
     String? note,
     List<String> myDishes = const [],
   }) async {
-    final body = jsonEncode(
-      geminiMealRequest(jpeg, note: note, myDishes: myDishes),
-    );
-    // No retry here: the Worker already falls back to the second model.
-    final res = await _post(body);
-    switch (res.statusCode) {
-      case 200:
-        final scan = parseGeminiMealResponse(
-          res.body,
-          model: res.headers['x-pinggan-model'],
-        );
-        if (!scan.isFood) {
-          throw const MealScanException(MealScanFailure.notFood);
-        }
-        if (scan.items.isEmpty || scan.total.kcal <= 0) {
-          throw const MealScanException(MealScanFailure.unreadable);
-        }
-        return scan;
-      case 429 || 500 || 502 || 503 || 504:
-        throw MealScanException(MealScanFailure.busy, res.body);
-      case 401 || 403 || 404:
-        throw MealScanException(MealScanFailure.notSetUp, res.body);
-      default:
-        throw MealScanException(
-          MealScanFailure.unreadable,
-          'HTTP ${res.statusCode}: ${res.body}',
-        );
-    }
-  }
-
-  Future<http.Response> _post(String body) async {
+    final GeminiReply reply;
     try {
-      return await client
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Pinggan-Token': token,
-            },
-            body: body,
-          )
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const MealScanException(MealScanFailure.timeout);
-    } on SocketException catch (e) {
-      throw MealScanException(MealScanFailure.offline, '$e');
-    } on http.ClientException catch (e) {
-      throw MealScanException(MealScanFailure.offline, '$e');
+      reply = await transport.send(
+        ScanRoute.meal,
+        jsonEncode(geminiMealRequest(jpeg, note: note, myDishes: myDishes)),
+      );
+    } on GeminiException catch (e) {
+      throw MealScanException(switch (e.kind) {
+        GeminiFailure.offline => MealScanFailure.offline,
+        GeminiFailure.timeout => MealScanFailure.timeout,
+        GeminiFailure.busy => MealScanFailure.busy,
+        GeminiFailure.notSetUp => MealScanFailure.notSetUp,
+        GeminiFailure.limitReached => MealScanFailure.limitReached,
+        GeminiFailure.keyRejected => MealScanFailure.keyRejected,
+        GeminiFailure.badRequest => MealScanFailure.unreadable,
+      }, e.detail);
     }
+    final scan = parseGeminiMealResponse(reply.body, model: reply.model);
+    if (!scan.isFood) {
+      throw const MealScanException(MealScanFailure.notFood);
+    }
+    if (scan.items.isEmpty || scan.total.kcal <= 0) {
+      throw const MealScanException(MealScanFailure.unreadable);
+    }
+    return scan;
   }
 }
 

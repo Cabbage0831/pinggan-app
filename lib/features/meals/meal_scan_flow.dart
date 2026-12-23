@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/gemini_key.dart';
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
@@ -16,6 +17,7 @@ import '../../domain/meal_scan.dart';
 import '../../domain/nutrition.dart';
 import '../../theme/app_theme.dart';
 import '../common/widgets.dart';
+import '../settings/gemini_key_screen.dart';
 import 'add_plate_food_screen.dart';
 
 /// Snap Meal (roadmap item 11): photo → Gemini's estimate → the user checks
@@ -164,6 +166,7 @@ class _StartSheetState extends ConsumerState<_StartSheet> {
                       ? text.bodySmall?.copyWith(fontWeight: FontWeight.w600)
                       : text.bodySmall,
                 ),
+              if (usedUp) const OwnKeyOffer(),
             ],
           ),
         ),
@@ -629,12 +632,12 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
 
 /// The accuracy note. How sure Gemini was shows as words with an icon,
 /// never colour alone (SCAN_REDESIGN_PLAN.md M3, Q4).
-class _Note extends StatelessWidget {
+class _Note extends ConsumerWidget {
   const _Note({required this.scan});
   final MealScan scan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final colors = context.colors;
     final low = scan.confidence == ScanConfidence.low;
@@ -674,6 +677,20 @@ class _Note extends StatelessWidget {
                   ),
                 ],
               ),
+              // Only with the user's own key, which asks Flash first:
+              // shared scans nearly always use the lighter model.
+              if (scan.byLiteModel &&
+                  ref.watch(geminiKeyProvider).value != null)
+                Tooltip(
+                  message: _liteNote,
+                  child: TagPill(
+                    label: 'Lighter Model',
+                    icon: Icons.bolt_outlined,
+                    semanticsLabel: _liteNote,
+                    background: colors.surface,
+                    foreground: colors.text,
+                  ),
+                ),
             ],
           ),
           Text(
@@ -689,6 +706,10 @@ class _Note extends StatelessWidget {
     );
   }
 }
+
+const _liteNote =
+    'Made with the lighter model (Flash is busy or used up for today), so '
+    'it may be rougher.';
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({

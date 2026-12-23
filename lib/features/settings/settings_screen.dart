@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/gemini_key.dart';
 import '../../app/haptics.dart';
 import '../../app/motion.dart';
 import '../../app/providers.dart';
@@ -31,6 +32,7 @@ import '../shell/home_shell.dart';
 import 'about_screen.dart';
 import 'drive_backup_sheet.dart';
 import 'file_actions.dart';
+import 'gemini_key_screen.dart';
 import 'my_prices_screen.dart';
 import 'settings_dialogs.dart';
 import 'shop_sheet.dart';
@@ -69,6 +71,7 @@ class SettingsScreen extends ConsumerWidget {
     final drive = ref.watch(driveStatusProvider).value;
     final photoDays = ref.watch(photoAutoDeleteProvider).value;
     final theme = ref.watch(currentThemeChoiceProvider);
+    final geminiKey = ref.watch(geminiKeyProvider);
     final shopCode = profile?.favouritePremiseCode;
     final shop = shopCode == null
         ? null
@@ -133,6 +136,15 @@ class SettingsScreen extends ConsumerWidget {
             'My Foods',
             value: '$myFoods food${myFoods == 1 ? '' : 's'}',
             onTap: () => open(const LogFoodScreen(pushed: true, myFoods: true)),
+          ),
+          _Row(
+            'Gemini Key',
+            value: switch (geminiKey) {
+              AsyncData(value: null) => 'Get Free Key',
+              AsyncData() => 'Added',
+              _ => null,
+            },
+            onTap: () => open(const GeminiKeyScreen()),
           ),
         ]),
         _Section(
@@ -465,8 +477,8 @@ class SettingsScreen extends ConsumerWidget {
       context,
       title: 'Delete All Data?',
       body:
-          'Your foods, logs, weights, splits, workouts and settings are '
-          'deleted from this phone, and the app starts again from the '
+          'Your foods, logs, weights, splits, workouts, settings and Gemini '
+          'key are deleted from this phone, and the app starts again from the '
           'beginning. Export a backup first if you might want them. This '
           'can\'t be undone.',
       action: 'Delete Everything',
@@ -483,6 +495,7 @@ class SettingsScreen extends ConsumerWidget {
     // No meal is left, so every meal photo goes too.
     await db.tidyMealPhotos(ref.read(mealPhotoStoreProvider));
     container.invalidate(startupProvider);
+    await container.read(geminiKeyProvider.notifier).remove();
   }
 
   static void _say(BuildContext context, String message) =>

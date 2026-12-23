@@ -15,6 +15,7 @@ import '../../domain/nutrition.dart';
 import '../../theme/app_theme.dart';
 import '../common/skeleton.dart';
 import '../common/widgets.dart';
+import '../settings/gemini_key_screen.dart';
 
 /// Add a packaged food from its nutrition label (FR-LOG-10). Pops with the
 /// saved Food. Scan (FR-LOG-12, roadmap item 10) fills the form in from a
@@ -723,7 +724,7 @@ class _ScanCard extends StatelessWidget {
     required this.onCancel,
   });
 
-  final AsyncValue<int> left;
+  final AsyncValue<int?> left;
   final bool scanning;
   final LabelFormFill? fill;
 
@@ -801,6 +802,7 @@ class _ScanCard extends StatelessWidget {
               style: text.bodySmall,
             ),
           if (leftLine != null) Text(leftLine, style: text.bodySmall),
+          if (usedUp) const OwnKeyOffer(),
           const SizedBox(height: 4),
           Wrap(
             spacing: 8,
@@ -853,6 +855,7 @@ class _ScanCard extends StatelessWidget {
                 ? text.bodySmall?.copyWith(fontWeight: FontWeight.w600)
                 : text.bodySmall,
           ),
+        if (usedUp) const OwnKeyOffer(),
       ],
     );
   }
