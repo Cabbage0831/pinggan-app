@@ -19,6 +19,7 @@ import '../../data/meal_scan_queries.dart';
 import '../../data/prices/price_sync.dart';
 import '../../data/queries.dart';
 import '../../data/settings_queries.dart';
+import '../../domain/pricing.dart';
 import '../../domain/reminders.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
@@ -67,6 +68,9 @@ class SettingsScreen extends ConsumerWidget {
     final range = ref.watch(setsRangeProvider).value ?? defaultSetsRange;
     final reminders = ref.watch(remindersProvider).value ?? const [];
     final pricesUpdated = ref.watch(pricesUpdatedProvider).value;
+    final oldPriceDays = pricesUpdated == null
+        ? null
+        : oldPriceDataDays(newest: pricesUpdated, today: isoDay(clock.now()));
     final ownShop = ref.watch(_ownShopProvider).value;
     final drive = ref.watch(driveStatusProvider).value;
     final photoDays = ref.watch(photoAutoDeleteProvider).value;
@@ -224,9 +228,14 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
           ],
-          footer: pricesUpdated == null
-              ? 'Prices download when you\'re online.'
-              : 'Price data updated ${shortDate(pricesUpdated)}.',
+          footer: switch ((pricesUpdated, oldPriceDays)) {
+            (null, _) => 'Prices download when you\'re online.',
+            (final date?, null) => 'Price data updated ${shortDate(date)}.',
+            (final date?, final days?) =>
+              'Price data updated ${shortDate(date)}, $days days ago. '
+                  'Food costs may be out of date.',
+          },
+          footerWarns: oldPriceDays != null,
         ),
         _Section('Workout', [
           _Row(
@@ -504,10 +513,18 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section(this.title, this.rows, {this.footer});
+  const _Section(
+    this.title,
+    this.rows, {
+    this.footer,
+    this.footerWarns = false,
+  });
   final String title;
   final List<Widget> rows;
   final String? footer;
+
+  /// Shows [footer] in the warning colour.
+  final bool footerWarns;
 
   @override
   Widget build(BuildContext context) {
@@ -538,7 +555,13 @@ class _Section extends StatelessWidget {
               ],
             ),
           ),
-          if (footer != null) Text(footer!, style: text.labelSmall),
+          if (footer != null)
+            Text(
+              footer!,
+              style: footerWarns
+                  ? text.labelSmall?.copyWith(color: context.colors.warning)
+                  : text.labelSmall,
+            ),
         ],
       ),
     );

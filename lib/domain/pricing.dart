@@ -1,8 +1,21 @@
 import '../data/database.dart';
 import '../data/queries.dart';
+import 'progress.dart';
 
 /// A favourite shop's price is used only while it is this fresh (FR-COST-3).
 const premiseMaxAgeDays = 7;
+
+/// How old the newest downloaded price may be before the app warns that costs
+/// may be off. DOSM is usually a day behind, and the nightly job fails past
+/// the same 7 days, so older data means the job, DOSM or the download stopped.
+const priceDataMaxAgeDays = 7;
+
+/// Days since [newest], the newest price date on the phone, when that is more
+/// than [priceDataMaxAgeDays] before [today]; null while prices are recent.
+int? oldPriceDataDays({required String newest, required String today}) {
+  final age = daysBetween(newest, today);
+  return age > priceDataMaxAgeDays ? age : null;
+}
 
 /// How many shops near the favourite one are tried, nearest first, for an
 /// item the favourite shop doesn't sell (item 13).
