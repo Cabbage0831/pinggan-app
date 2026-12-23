@@ -78,30 +78,60 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.dispose();
   }
 
+  /// Which tab each page shows: its own, except during a slide to a far
+  /// tab, when the tab being left stands in for the target's neighbour.
+  List<int> _order = _ownOrder;
+  static final _ownOrder = List<int>.generate(
+    HomeShell._screens.length,
+    (i) => i,
+    growable: false,
+  );
+
   /// Slides to [tab] when the tab changes some other way than a swipe.
-  /// A tab further than one away jumps to its neighbour first, so the
-  /// slide is always one page long (no flashing past the tabs between).
+  /// For a tab further than one away, the tab being left first moves next
+  /// to it, so the slide is one page long and shows only those two tabs.
   Future<void> _slideTo(int tab) async {
     if (!_pages.hasClients) return;
     final page = _pages.page?.round() ?? tab;
-    if (page == tab) return;
+    final from = _order[page];
+    // Already there by a swipe. Mid-slide it still has to slide back.
+    if (from == tab && !_sliding) return;
     final run = ++_slideRun;
-    _sliding = true;
     try {
       if (AppMotion.reduced(context)) {
+        _sliding = true;
         _pages.jumpToPage(tab);
         return;
       }
-      if ((tab - page).abs() > 1) {
-        _pages.jumpToPage(tab > page ? tab - 1 : tab + 1);
+      var target = tab;
+      if (from == tab) {
+        // Back to the tab being left, wherever it stands now.
+        target = page;
+      } else {
+        final far = (tab - from).abs() > 1;
+        final start = !far ? from : (tab > from ? tab - 1 : tab + 1);
+        setState(() {
+          _sliding = true;
+          _order = [..._ownOrder];
+          _order[from] = start;
+          _order[start] = from;
+        });
+        if (start != page) _pages.jumpToPage(start);
       }
       await _pages.animateToPage(
-        tab,
+        target,
         duration: AppMotion.base,
         curve: AppMotion.standard,
       );
     } finally {
-      if (run == _slideRun) _sliding = false;
+      if (mounted && run == _slideRun) {
+        // Every tab back on its own page, in the same frame as the jump.
+        if (_pages.page != tab) _pages.jumpToPage(tab);
+        setState(() {
+          _order = _ownOrder;
+          _sliding = false;
+        });
+      }
     }
   }
 
@@ -119,27 +149,34 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.listen(budgetAlertProvider, (_, _) {});
     final brightness = Theme.of(context).brightness;
     return Scaffold(
-      body: PageView(
-        controller: _pages,
-        // The tab becomes the page you swipe to as soon as it's more than
-        // half in view, like the nav bar's highlight.
-        onPageChanged: (page) {
-          if (!_sliding) ref.read(homeTabProvider.notifier).show(page);
-        },
-        children: [
-          for (final (i, screen) in HomeShell._screens.indexed)
-            // Each tab in its own colour, so the one sliding in isn't drawn
-            // in the old tab's colour until the swipe passes half way.
-            _KeepAlive(
-              child: Theme(
-                data: buildAppTheme(
-                  accent: HomeShell.accents[i],
-                  brightness: brightness,
+      // No swiping mid-slide: a drag would stop it between two tabs, with
+      // one maybe standing in on another's page.
+      body: AbsorbPointer(
+        absorbing: _sliding,
+        child: PageView(
+          controller: _pages,
+          // The tab becomes the page you swipe to as soon as it's more than
+          // half in view, like the nav bar's highlight.
+          onPageChanged: (page) {
+            if (!_sliding) ref.read(homeTabProvider.notifier).show(page);
+          },
+          children: [
+            for (final i in _order)
+              // Each tab in its own colour, so the one sliding in isn't drawn
+              // in the old tab's colour until the swipe passes half way.
+              _KeepAlive(
+                // Keeps the tab's state when it moves to another page.
+                key: ValueKey(i),
+                child: Theme(
+                  data: buildAppTheme(
+                    accent: HomeShell.accents[i],
+                    brightness: brightness,
+                  ),
+                  child: HomeShell._screens[i],
                 ),
-                child: screen,
               ),
-            ),
-        ],
+          ],
+        ),
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -161,7 +198,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 /// Keeps a tab alive while it's swiped away, so it keeps its scroll
 /// position and loaded data, as the tabs did before they could be swiped.
 class _KeepAlive extends StatefulWidget {
-  const _KeepAlive({required this.child});
+  const _KeepAlive({required this.child, super.key});
   final Widget child;
 
   @override

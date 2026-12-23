@@ -10,7 +10,10 @@ import 'package:pinggan_app/features/common/widgets.dart';
 import 'package:pinggan_app/data/seed/bundled_foods.dart';
 import 'package:pinggan_app/features/log_food/food_picker.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
+import 'package:pinggan_app/features/progress/progress_screen.dart';
 import 'package:pinggan_app/features/settings/settings_screen.dart';
+import 'package:pinggan_app/features/today/today_screen.dart';
+import 'package:pinggan_app/features/workout/workout_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/queries.dart';
@@ -192,19 +195,144 @@ void main() {
     await closeDb(tester);
   });
 
-  testWidgets('a far tab slides in from its neighbour, one page only', (
+  /// The tabs with any part inside the page area right now.
+  Set<Type> tabsInView(WidgetTester tester) {
+    final area = tester.getRect(find.byType(PageView));
+    return {
+      for (final type in [
+        TodayScreen,
+        WorkoutScreen,
+        LogFoodScreen,
+        ProgressScreen,
+        SettingsScreen,
+      ])
+        for (final e in find.byType(type).evaluate())
+          if (tester.getRect(find.byWidget(e.widget)).intersect(area).width >
+              0.01)
+            type,
+    };
+  }
+
+  /// Every tab drawn from now until the slide ends, frame by frame.
+  Future<Set<Type>> tabsDrawn(WidgetTester tester) async {
+    final seen = <Type>{};
+    for (var ms = 0; ms <= 400; ms += 16) {
+      await tester.pump(const Duration(milliseconds: 16));
+      seen.addAll(tabsInView(tester));
+    }
+    await tester.pumpAndSettle();
+    return seen;
+  }
+
+  testWidgets('a far tab slides in without showing the tabs between', (
+    tester,
+  ) async {
+    await openHome(tester);
+    for (final (label, tab, shown) in [
+      ('Settings', 4, {TodayScreen, SettingsScreen}),
+      ('Home', 0, {SettingsScreen, TodayScreen}),
+      ('Progress', 3, {TodayScreen, ProgressScreen}),
+      ('Workout', 1, {ProgressScreen, WorkoutScreen}),
+    ]) {
+      await tester.tap(find.text(label).last);
+      expect(await tabsDrawn(tester), shown, reason: 'to $label');
+      expect(page(tester), tab);
+      expect(selectedTab(tester), tab);
+      expect(tabsInView(tester), {shown.last}, reason: 'at $label');
+    }
+    // The tabs are back in their own order for swiping.
+    await tester.fling(find.byType(PageView), const Offset(-200, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(tabsInView(tester), {LogFoodScreen});
+    await closeDb(tester);
+  });
+
+  testWidgets('the ring and bars stay filled on the tab being left', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await tester.pumpAndSettle();
+    List<double> fills() => [
+      for (final e
+          in find
+              .descendant(
+                of: find.byType(TodayScreen),
+                matching: find.byType(TweenAnimationBuilder<double>),
+              )
+              .evaluate())
+        ((e as StatefulElement).state
+                as AnimatedWidgetBaseState<TweenAnimationBuilder<double>>)
+            .animation
+            .value,
+    ];
+    final filled = fills();
+    expect(filled, contains(greaterThan(0)));
+    await tester.tap(find.text('Settings').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tabsInView(tester), contains(TodayScreen));
+    expect(fills(), filled);
+    // They fill up again on the way back in.
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(fills(), isNot(filled));
+    await tester.pumpAndSettle();
+    await closeDb(tester);
+  });
+
+  testWidgets('a slide that is cut short still ends on its tab', (
     tester,
   ) async {
     await openHome(tester);
     await tester.tap(find.text('Settings').last);
     await tester.pump();
-    await tester.pump(AppMotion.base ~/ 2);
-    // Mid-slide: between Progress and Settings, never past Workout.
-    expect(page(tester), allOf(greaterThan(3), lessThan(4)));
-    expect(selectedTab(tester), 4);
+    await tester.pump(AppMotion.base ~/ 4);
+    // A drag can't catch it, and a jump (e.g. to focus a field) can't
+    // leave it on a tab that isn't the selected one.
+    await tester.dragFrom(
+      tester.getCenter(find.byType(PageView)),
+      const Offset(300, 0),
+    );
+    tester.widget<PageView>(find.byType(PageView)).controller!.jumpToPage(3);
     await tester.pumpAndSettle();
     expect(page(tester), 4);
-    expect(selectedTab(tester), 4, reason: 'not left on a page passed');
+    expect(selectedTab(tester), 4);
+    expect(tabsInView(tester), {SettingsScreen});
+    await closeDb(tester);
+  });
+
+  testWidgets('tapping back mid-slide returns to the tab being left', (
+    tester,
+  ) async {
+    await openHome(tester);
+    // Next door, and further away.
+    for (final label in ['Workout', 'Settings']) {
+      await tester.tap(find.text(label).last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.tap(find.text('Home').last);
+      await tester.pumpAndSettle();
+      expect(page(tester), 0, reason: 'from $label');
+      expect(selectedTab(tester), 0);
+      expect(tabsInView(tester), {TodayScreen});
+    }
+    await closeDb(tester);
+  });
+
+  testWidgets('tapping the tab stood in for mid-slide opens it', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await tester.tap(find.text('Settings').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tap(find.text('Progress').last);
+    await tester.pumpAndSettle();
+    expect(page(tester), 3);
+    expect(selectedTab(tester), 3);
+    expect(tabsInView(tester), {ProgressScreen});
     await closeDb(tester);
   });
 

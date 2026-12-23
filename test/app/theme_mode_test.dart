@@ -127,7 +127,7 @@ void main() {
     await pumpApp(tester);
     await waitFor(tester, find.byType(NavigationBar));
     await tester.tap(find.text('Settings').last);
-    await tester.pump();
+    await tester.pumpAndSettle();
     final theme = find.text('Theme');
     await tester.scrollUntilVisible(
       theme,
