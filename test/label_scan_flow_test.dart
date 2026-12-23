@@ -296,8 +296,8 @@ void main() {
   });
 
   /// Today's scans so far, as the quota stores them.
-  Future<void> Function(AppDatabase) used(int lite) =>
-      (db) => db.writeMeta(scanQuotaKey, '${isoDay(DateTime.now())}|0|$lite');
+  Future<void> Function(AppDatabase) used(int scans) =>
+      (db) => db.writeMeta(scanQuotaKey, '${isoDay(DateTime.now())}|$scans');
 
   testWidgets('placeholders while it reads; Cancel drops the result', (
     tester,
@@ -454,7 +454,7 @@ void main() {
     await open(
       tester,
       scanner: FakeLabelScanner(result: _oatBar),
-      seed: used(liteScansPerDay - 3),
+      seed: used(scansPerDay - 3),
     );
     expect(find.text('3 scans left today.'), findsOneWidget);
     await close(tester);
@@ -464,7 +464,7 @@ void main() {
     tester,
   ) async {
     final scanner = FakeLabelScanner(result: _oatBar);
-    await open(tester, scanner: scanner, seed: used(liteScansPerDay));
+    await open(tester, scanner: scanner, seed: used(scansPerDay));
     expect(
       find.text('Today\'s scans are used up. They reset at midnight.'),
       findsOneWidget,

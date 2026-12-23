@@ -75,7 +75,8 @@ class WorkerLabelScanner implements LabelScanner {
     required this.client,
     required this.url,
     required this.token,
-    this.timeout = const Duration(seconds: 25),
+    // Up to two models in turn at the Worker.
+    this.timeout = const Duration(seconds: 45),
   });
 
   final http.Client client;
@@ -197,6 +198,9 @@ Map<String, Object> geminiScanRequest(Uint8List jpeg) => {
   ],
   'generationConfig': {
     'temperature': 0,
+    // Copying numbers needs little thinking, and Flash defaults to medium,
+    // which is slow on a photo.
+    'thinkingConfig': {'thinkingLevel': 'low'},
     'responseMimeType': 'application/json',
     'responseSchema': {
       'type': 'OBJECT',
