@@ -2,7 +2,7 @@ import 'package:flutter/services.dart' show appFlavor;
 
 /// The app's version as shown in Settings. Keep it equal to `version:` in
 /// pubspec.yaml (a test checks).
-const appVersion = '1.2.0';
+const appVersion = '1.3.0';
 
 /// "Version 1.0.0", or "Version 1.0.0 (Dev)" in the dev build
 /// (`flutter run --flavor dev`), so the two apps can't be mixed up.
