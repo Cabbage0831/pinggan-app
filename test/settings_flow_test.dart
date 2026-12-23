@@ -10,6 +10,7 @@ import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/app/reminders.dart';
 import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/gemini_key_store.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_exercises.dart';
 import 'package:pinggan_app/domain/reminders.dart';
@@ -55,6 +56,7 @@ void main() {
         closeStreamsSynchronously: true,
       ),
     );
+    await const GeminiKeyStore().write('AQ.mine');
     final today = isoDay(DateTime.now());
     await tester.runAsync(() async {
       await importBundledExercises(
@@ -202,6 +204,7 @@ void main() {
     await tester.tap(find.text('Delete Everything'));
     await waitFor(find.text('Get Started'));
     expect(scheduler.cancelledAll, isTrue);
+    expect(await const GeminiKeyStore().read(), isNull);
     expect(await tester.runAsync(() => db.select(db.goals).get()), isEmpty);
 
     await tester.pumpWidget(const SizedBox());

@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pinggan_app/data/gemini_transport.dart';
 import 'package:pinggan_app/data/label_scanner.dart';
 
+import '../support/fake_gemini.dart';
 import '../support/json_path.dart';
 
 /// A Gemini generateContent answer whose text is [json].
@@ -37,10 +39,12 @@ const _label = {
 void main() {
   final photo = Uint8List.fromList([0xFF, 0xD8, 0xFF, 1, 2, 3]);
 
-  WorkerLabelScanner scanner(MockClientHandler handler) => WorkerLabelScanner(
-    client: MockClient(handler),
-    url: Uri.parse('https://scan.example/scan'),
-    token: 'secret',
+  GeminiLabelScanner scanner(MockClientHandler handler) => GeminiLabelScanner(
+    WorkerTransport(
+      client: MockClient(handler),
+      url: 'https://scan.example',
+      token: 'secret',
+    ),
   );
 
   Future<LabelScanFailure> failure(MockClientHandler handler) async {
@@ -122,48 +126,21 @@ void main() {
       await failure((_) async => http.Response('not json', 200)),
       LabelScanFailure.unreadable,
     );
-    for (final code in [429, 500, 503]) {
-      expect(
-        await failure((_) async => http.Response('{}', code)),
-        LabelScanFailure.busy,
+    for (final (from, to) in [
+      (GeminiFailure.offline, LabelScanFailure.offline),
+      (GeminiFailure.timeout, LabelScanFailure.timeout),
+      (GeminiFailure.busy, LabelScanFailure.busy),
+      (GeminiFailure.notSetUp, LabelScanFailure.notSetUp),
+      (GeminiFailure.limitReached, LabelScanFailure.limitReached),
+      (GeminiFailure.keyRejected, LabelScanFailure.keyRejected),
+      (GeminiFailure.badRequest, LabelScanFailure.unreadable),
+    ]) {
+      await expectLater(
+        GeminiLabelScanner(FakeTransport(error: GeminiException(from)))
+            .scan(photo),
+        throwsA(isA<LabelScanException>().having((e) => e.kind, 'kind', to)),
       );
     }
-    for (final code in [401, 403, 404]) {
-      expect(
-        await failure((_) async => http.Response('{}', code)),
-        LabelScanFailure.notSetUp,
-      );
-    }
-    expect(
-      await failure((_) async => http.Response('{}', 400)),
-      LabelScanFailure.unreadable,
-    );
-    expect(
-      await failure((_) async => throw http.ClientException('no network')),
-      LabelScanFailure.offline,
-    );
-  });
-
-  test('times out', () async {
-    final slow = WorkerLabelScanner(
-      client: MockClient((_) async {
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-        return http.Response('{}', 200);
-      }),
-      url: Uri.parse('https://scan.example/scan'),
-      token: 'secret',
-      timeout: const Duration(milliseconds: 20),
-    );
-    await expectLater(
-      slow.scan(photo),
-      throwsA(
-        isA<LabelScanException>().having(
-          (e) => e.kind,
-          'kind',
-          LabelScanFailure.timeout,
-        ),
-      ),
-    );
   });
 
   test('picks the mime type from the bytes', () {
@@ -172,11 +149,5 @@ void main() {
       imageMimeType(Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0, 0])),
       'image/png',
     );
-  });
-
-  test('the stub says it is not set up', () async {
-    const stub = UnavailableLabelScanner();
-    expect(stub.isAvailable, isFalse);
-    await expectLater(stub.scan(photo), throwsA(isA<LabelScanException>()));
   });
 }

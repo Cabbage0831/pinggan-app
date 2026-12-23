@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pinggan_app/data/gemini_transport.dart';
 import 'package:pinggan_app/data/meal_scanner.dart';
 
+import '../support/fake_gemini.dart';
 import '../support/json_path.dart';
 import 'label_scanner_test.dart' show geminiAnswer;
 
@@ -36,10 +38,12 @@ const _meal = {
 void main() {
   final photo = Uint8List.fromList([0xFF, 0xD8, 0xFF, 1, 2, 3]);
 
-  WorkerMealScanner scanner(MockClientHandler handler) => WorkerMealScanner(
-    client: MockClient(handler),
-    url: Uri.parse('https://scan.example/meal'),
-    token: 'secret',
+  GeminiMealScanner scanner(MockClientHandler handler) => GeminiMealScanner(
+    WorkerTransport(
+      client: MockClient(handler),
+      url: 'https://scan.example',
+      token: 'secret',
+    ),
   );
 
   test(
@@ -107,24 +111,21 @@ void main() {
       await failure(http.Response('not json', 200)),
       MealScanFailure.unreadable,
     );
-    expect(await failure(http.Response('', 429)), MealScanFailure.busy);
-    expect(await failure(http.Response('', 503)), MealScanFailure.busy);
-    expect(await failure(http.Response('', 403)), MealScanFailure.notSetUp);
-    expect(await failure(http.Response('', 404)), MealScanFailure.notSetUp);
-  });
-
-  test('offline', () async {
-    final s = scanner((_) async => throw http.ClientException('no network'));
-    expect(
-      () => s.scan(photo),
-      throwsA(
-        isA<MealScanException>().having(
-          (e) => e.kind,
-          'kind',
-          MealScanFailure.offline,
-        ),
-      ),
-    );
+    for (final (from, to) in [
+      (GeminiFailure.offline, MealScanFailure.offline),
+      (GeminiFailure.timeout, MealScanFailure.timeout),
+      (GeminiFailure.busy, MealScanFailure.busy),
+      (GeminiFailure.notSetUp, MealScanFailure.notSetUp),
+      (GeminiFailure.limitReached, MealScanFailure.limitReached),
+      (GeminiFailure.keyRejected, MealScanFailure.keyRejected),
+      (GeminiFailure.badRequest, MealScanFailure.unreadable),
+    ]) {
+      await expectLater(
+        GeminiMealScanner(FakeTransport(error: GeminiException(from)))
+            .scan(photo),
+        throwsA(isA<MealScanException>().having((e) => e.kind, 'kind', to)),
+      );
+    }
   });
 
   test('an answer in a ```json fence still reads', () {
@@ -140,11 +141,5 @@ void main() {
       ],
     });
     expect(parseGeminiMealResponse(body).items, hasLength(2));
-  });
-
-  test('the unavailable scanner says it is not set up', () {
-    const s = UnavailableMealScanner();
-    expect(s.isAvailable, isFalse);
-    expect(() => s.scan(photo), throwsA(isA<MealScanException>()));
   });
 }

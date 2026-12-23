@@ -9,7 +9,7 @@ const googleWebClientId =
 /// The label scan Worker (`pinggan-scan-worker/`, roadmap item 10) and the
 /// token it expects. They come from the git-ignored `scan.env.json`:
 /// `flutter run --flavor dev --dart-define-from-file=scan.env.json`.
-/// Without them the Scan button is hidden. The Gemini key itself is never
-/// in the app: only the Worker has it.
+/// Without them the Scan button is hidden until the user adds their own
+/// Gemini key. The shared key is never in the app: only the Worker has it.
 const scanWorkerUrl = String.fromEnvironment('SCAN_URL');
 const scanAppToken = String.fromEnvironment('SCAN_TOKEN');

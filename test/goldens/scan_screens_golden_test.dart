@@ -10,6 +10,7 @@ import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/providers.dart';
@@ -18,6 +19,7 @@ import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/domain/label_scan.dart';
 import 'package:pinggan_app/features/log_food/add_from_label_screen.dart';
 import 'package:pinggan_app/features/meals/meal_scan_flow.dart';
+import 'package:pinggan_app/features/settings/gemini_key_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
 import '../support/fake_label_scan.dart';
@@ -161,6 +163,41 @@ void main() {
     await shot(tester, 'meal_review_large_text');
     expect(tester.takeException(), isNull);
     tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await close(tester);
+  });
+
+  testWidgets('your own Gemini key', skip: !Platform.isLinux, (tester) async {
+    await pump(tester, const GeminiKeyScreen(), const []);
+    await shot(tester, 'gemini_key');
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await shot(tester, 'gemini_key_large_text');
+    expect(tester.takeException(), isNull);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await close(tester);
+
+    await pump(
+      tester,
+      const GeminiKeyScreen(),
+      const [],
+      brightness: Brightness.dark,
+    );
+    await shot(tester, 'gemini_key_dark');
+    await close(tester);
+
+    // The shared scans have run out.
+    await pump(tester, const AddFromLabelScreen(), [
+      labelScannerProvider.overrideWithValue(FakeLabelScanner()),
+      scansLeftProvider.overrideWith((ref) => 0),
+    ]);
+    await shot(tester, 'add_from_label_used_up');
+    await close(tester);
+
+    FlutterSecureStorage.setMockInitialValues({
+      'gemini_api_key': 'AQ.fakeWXYZ',
+    });
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    await pump(tester, const GeminiKeyScreen(), const []);
+    await shot(tester, 'gemini_key_added');
     await close(tester);
   });
 
