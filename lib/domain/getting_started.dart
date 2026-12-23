@@ -6,11 +6,10 @@ enum GettingStartedStep { logFood, snapMeal, finishWorkout, weighInAgain }
 class GettingStarted {
   GettingStarted._(this.steps, this.done);
 
-  /// The card for someone who has [done] these steps, or null when there's
-  /// nothing left to show. Steps that don't apply are left out: a workout
-  /// for someone who doesn't train ([trains]), a meal photo on a build
-  /// without the scanner ([canSnap]).
-  static GettingStarted? of({
+  /// The card for someone who has [done] these steps. Steps that don't
+  /// apply are left out: a workout for someone who doesn't train ([trains]),
+  /// a meal photo on a build without the scanner ([canSnap]).
+  factory GettingStarted.of({
     required Set<GettingStartedStep> done,
     required bool trains,
     required bool canSnap,
@@ -24,10 +23,12 @@ class GettingStarted {
         })
           s,
     ];
-    if (done.containsAll(steps)) return null;
     return GettingStarted._(steps, done.intersection(steps.toSet()));
   }
 
   final List<GettingStartedStep> steps;
   final Set<GettingStartedStep> done;
+
+  /// Nothing left to do, so the card has no more use.
+  bool get finished => done.length == steps.length;
 }

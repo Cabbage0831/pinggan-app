@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
-import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/drift.dart'
+    show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,9 @@ import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/getting_started_queries.dart';
+import 'package:pinggan_app/data/meal_scan_queries.dart';
 import 'package:pinggan_app/data/progress_queries.dart';
+import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/features/shell/home_shell.dart';
 import 'package:pinggan_app/features/today/getting_started_card.dart';
 
@@ -146,6 +149,61 @@ void main() {
       await settle(tester);
       expect(card, findsOneWidget);
     });
+  });
+
+  Future<void> trainOn(int days) => db
+      .update(db.profiles)
+      .write(ProfilesCompanion(trainingDaysPerWeek: Value(days)));
+
+  testWidgets('finished means gone, even if a new step applies later', (
+    tester,
+  ) async {
+    await run(
+      tester,
+      canSnap: false,
+      seed: () async {
+        await trainOn(0);
+        await db.logScannedMeal(
+          day: '2026-12-12',
+          slot: MealSlot.breakfast,
+          name: 'Nasi lemak',
+          plate: const Macros(kcal: 600, proteinG: 20, carbG: 70, fatG: 25),
+        );
+      },
+      () async {
+        expect(find.text('1 of 2 done'), findsOneWidget);
+        await tester.runAsync(() => db.saveWeight(date: '2026-12-11', kg: 61));
+        await settle(tester);
+        expect(card, findsNothing);
+        await tester.runAsync(() => trainOn(3));
+        await settle(tester);
+        expect(card, findsNothing);
+      },
+    );
+  });
+
+  testWidgets('finished before the app opened is turned off too', (
+    tester,
+  ) async {
+    await run(
+      tester,
+      canSnap: false,
+      seed: () async {
+        await trainOn(0);
+        await db.logScannedMeal(
+          day: '2026-12-12',
+          slot: MealSlot.breakfast,
+          name: 'Nasi lemak',
+          plate: const Macros(kcal: 600, proteinG: 20, carbG: 70, fatG: 25),
+        );
+        await db.saveWeight(date: '2026-12-11', kg: 61);
+      },
+      () async {
+        await tester.runAsync(() => trainOn(3));
+        await settle(tester);
+        expect(card, findsNothing);
+      },
+    );
   });
 
   testWidgets('only on today, not on earlier days', (tester) async {

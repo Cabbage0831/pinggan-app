@@ -94,6 +94,14 @@ class TodayScreen extends ConsumerWidget {
     final showPlan = ref.watch(_showPlanProvider);
     final startedSteps = ref.watch(gettingStartedDoneProvider);
     final started = ref.watch(gettingStartedProvider);
+    // Turns the card off for good once it's finished: training days added
+    // later, or an update with the scanner, would add a step and bring it
+    // back.
+    ref.listen(gettingStartedProvider, (_, now) {
+      if (now?.finished ?? false) {
+        unawaited(ref.read(databaseProvider).saveGettingStartedOn(false));
+      }
+    });
     // Waits for the Getting Started card too, so it doesn't push the page
     // down a moment after it opens. If that fails, Today opens without it.
     if (goal == null ||
@@ -248,7 +256,7 @@ class TodayScreen extends ConsumerWidget {
           duration: AppMotion.of(context, AppMotion.base),
           curve: AppMotion.standard,
           alignment: Alignment.topCenter,
-          child: started == null || offset != 0
+          child: started == null || started.finished || offset != 0
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(bottom: 12),
