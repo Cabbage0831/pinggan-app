@@ -136,11 +136,8 @@ class MealScan {
   final String? notes;
 
   /// The Gemini model that answered (the Worker's X-Pinggan-Model header),
-  /// e.g. "gemini-3.5-flash-lite" when Flash was used up for the day.
+  /// e.g. "gemini-3.5-flash-lite".
   final String? model;
-
-  /// Answered by the lighter fallback model.
-  bool get byLiteModel => model?.contains('lite') ?? false;
 
   /// The whole plate: the items added up (the app doesn't trust Gemini's own
   /// total, so editing an item changes it).

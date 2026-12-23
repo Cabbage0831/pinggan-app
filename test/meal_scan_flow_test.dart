@@ -441,18 +441,15 @@ void main() {
   });
 
   /// Today's scans so far, as the quota stores them.
-  Future<void> Function(AppDatabase) used({
-    required int flash,
-    required int lite,
-  }) =>
-      (db) => db.writeMeta(scanQuotaKey, '$today|$flash|$lite');
+  Future<void> Function(AppDatabase) used(int scans) =>
+      (db) => db.writeMeta(scanQuotaKey, '$today|$scans');
 
   testWidgets('the start sheet says the photo is kept, and when few scans '
       'are left', (tester) async {
     await open(
       tester,
       FakeMealScanner(result: nasiLemakScan()),
-      seed: used(flash: flashScansPerDay, lite: liteScansPerDay - 3),
+      seed: used(scansPerDay - 3),
     );
     await tester.tap(find.text('Snap Meal'));
     await tester.pumpAndSettle();
@@ -464,11 +461,7 @@ void main() {
 
   testWidgets('used up: Take Photo is off', (tester) async {
     final scanner = FakeMealScanner(result: nasiLemakScan());
-    await open(
-      tester,
-      scanner,
-      seed: used(flash: flashScansPerDay, lite: liteScansPerDay),
-    );
+    await open(tester, scanner, seed: used(scansPerDay));
     await tester.tap(find.text('Snap Meal'));
     await tester.pumpAndSettle();
     expect(
@@ -478,7 +471,7 @@ void main() {
     await tester.tap(find.text('Take Photo'));
     await tester.pumpAndSettle();
     expect(find.text('Looking at your meal…'), findsNothing);
-    expect(scanner.lastLiteOnly, isNull);
+    expect(scanner.scans, 0);
     await close(tester);
   });
 
@@ -490,26 +483,15 @@ void main() {
     await snapToReview(tester);
     expect(find.text('Estimate · Fairly Sure'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
-    expect(find.text('Lighter Model'), findsNothing);
     await close(tester);
 
     await open(
       tester,
-      FakeMealScanner(
-        result: nasiLemakScan(
-          confidence: 'low',
-          model: 'gemini-3.5-flash-lite',
-        ),
-      ),
+      FakeMealScanner(result: nasiLemakScan(confidence: 'low')),
     );
     await snapToReview(tester);
     expect(find.text('Estimate · Hard to Tell'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
-    expect(find.text('Lighter Model'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel(RegExp('Made with the lighter model')),
-      findsOneWidget,
-    );
     await close(tester);
   });
 

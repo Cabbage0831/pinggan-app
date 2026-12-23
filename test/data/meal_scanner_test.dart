@@ -42,15 +42,6 @@ void main() {
     token: 'secret',
   );
 
-  test('liteOnly asks the Worker for Flash-Lite only', () async {
-    late http.Request sent;
-    await scanner((req) async {
-      sent = req;
-      return http.Response(geminiAnswer(_meal), 200);
-    }).scan(photo, liteOnly: true);
-    expect(sent.headers['X-Pinggan-Lite'], '1');
-  });
-
   test(
     'sends the photo, note and dish names to /meal with the token',
     () async {
@@ -66,7 +57,6 @@ void main() {
 
       expect(sent.url.path, '/meal');
       expect(sent.headers['X-Pinggan-Token'], 'secret');
-      expect(sent.headers.containsKey('X-Pinggan-Lite'), isFalse);
       final body = jsonDecode(sent.body) as Map<String, dynamic>;
       final parts = jsonAt(body, ['contents', 0, 'parts']);
       expect(jsonAt(parts, [0, 'inline_data', 'data']), base64Encode(photo));

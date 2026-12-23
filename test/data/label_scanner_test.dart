@@ -70,6 +70,7 @@ void main() {
     final config = body['generationConfig'] as Map<String, dynamic>;
     expect(config['responseMimeType'], 'application/json');
     expect(config['temperature'], 0);
+    expect(jsonAt(config, ['thinkingConfig', 'thinkingLevel']), 'low');
     expect(
       (jsonAt(config, ['responseSchema', 'properties'])! as Map).keys,
       containsAll(['isNutritionLabel', 'per100', 'perServing']),

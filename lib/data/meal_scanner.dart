@@ -10,21 +10,18 @@ import 'label_scanner.dart' show imageMimeType;
 
 /// Estimates a meal's nutrition from a photo (Snap Meal, roadmap item 11).
 /// The real one goes through the pinggan-scan Worker's /meal route, which
-/// tries Gemini Flash, then Flash-Lite; tests use a fake.
+/// tries Gemini Flash-Lite, then Flash; tests use a fake.
 abstract interface class MealScanner {
   /// False when this build has no Worker set up: Snap Meal is hidden.
   bool get isAvailable;
 
   /// [note] is what the user typed, e.g. "half rice, extra egg".
   /// [myDishes] are the names of their dishes, so Gemini can reuse one.
-  /// [liteOnly] asks the Worker for Flash-Lite only (the phone's daily
-  /// Flash scans are used up, see scan_quota.dart).
   /// Throws [MealScanException].
   Future<MealScan> scan(
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
-    bool liteOnly = false,
   });
 }
 
@@ -78,7 +75,6 @@ class UnavailableMealScanner implements MealScanner {
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
-    bool liteOnly = false,
   }) async => throw const MealScanException(MealScanFailure.notSetUp);
 }
 
@@ -107,13 +103,12 @@ class WorkerMealScanner implements MealScanner {
     Uint8List jpeg, {
     String? note,
     List<String> myDishes = const [],
-    bool liteOnly = false,
   }) async {
     final body = jsonEncode(
       geminiMealRequest(jpeg, note: note, myDishes: myDishes),
     );
     // No retry here: the Worker already falls back to the second model.
-    final res = await _post(body, liteOnly: liteOnly);
+    final res = await _post(body);
     switch (res.statusCode) {
       case 200:
         final scan = parseGeminiMealResponse(
@@ -139,7 +134,7 @@ class WorkerMealScanner implements MealScanner {
     }
   }
 
-  Future<http.Response> _post(String body, {required bool liteOnly}) async {
+  Future<http.Response> _post(String body) async {
     try {
       return await client
           .post(
@@ -147,7 +142,6 @@ class WorkerMealScanner implements MealScanner {
             headers: {
               'Content-Type': 'application/json',
               'X-Pinggan-Token': token,
-              if (liteOnly) 'X-Pinggan-Lite': '1',
             },
             body: body,
           )

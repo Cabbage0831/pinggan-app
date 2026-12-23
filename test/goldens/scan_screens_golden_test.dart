@@ -137,8 +137,8 @@ void main() {
 
   testWidgets('check your meal', skip: !Platform.isLinux, (tester) async {
     final photo = (await tester.runAsync(_platePhoto))!;
-    // Lighter model, and no weight for the sambal: both marks show.
-    final scan = nasiLemakScan(model: 'gemini-3.5-flash-lite', sambalGrams: 0);
+    // No weight for the sambal: its mark shows.
+    final scan = nasiLemakScan(sambalGrams: 0);
     final review = MealScanReviewScreen(
       scan: scan,
       photo: photo,
@@ -182,7 +182,7 @@ void main() {
     await close(tester);
 
     final photo = (await tester.runAsync(_platePhoto))!;
-    final scan = nasiLemakScan(model: 'gemini-3.5-flash-lite', sambalGrams: 0);
+    final scan = nasiLemakScan(sambalGrams: 0);
     await pump(
       tester,
       MealScanReviewScreen(

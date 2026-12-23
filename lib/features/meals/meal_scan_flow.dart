@@ -107,7 +107,7 @@ class _StartSheetState extends ConsumerState<_StartSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final left = ref.watch(scansLeftProvider(ScanKind.meal)).value;
+    final left = ref.watch(scansLeftProvider).value;
     final usedUp = left == 0;
     final leftLine = switch (left) {
       0 => 'Today\'s scans are used up. They reset at midnight.',
@@ -674,17 +674,6 @@ class _Note extends StatelessWidget {
                   ),
                 ],
               ),
-              if (scan.byLiteModel)
-                Tooltip(
-                  message: _liteNote,
-                  child: TagPill(
-                    label: 'Lighter Model',
-                    icon: Icons.bolt_outlined,
-                    semanticsLabel: _liteNote,
-                    background: colors.surface,
-                    foreground: colors.text,
-                  ),
-                ),
             ],
           ),
           Text(
@@ -700,10 +689,6 @@ class _Note extends StatelessWidget {
     );
   }
 }
-
-const _liteNote =
-    'Made with the lighter model (the main one is used up for today), so '
-    'it may be rougher.';
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({

@@ -162,8 +162,8 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// This phone's daily scan count (scan_quota.dart), shared by both
-/// scanners so label scans and meal scans use the same Flash-Lite count.
+/// This phone's daily scan count (scan_quota.dart), shared by label scans
+/// and meal scans.
 final scanQuotaProvider = Provider<ScanQuota>(
   (ref) => ScanQuota(ref.watch(databaseProvider)),
 );
@@ -171,9 +171,8 @@ final scanQuotaProvider = Provider<ScanQuota>(
 /// Scans left today, read fresh each time a scan screen opens (so it's
 /// right again after midnight). It only reads the count; booking stays in
 /// the scanners.
-final scansLeftProvider = FutureProvider.autoDispose.family<int, ScanKind>(
-  (ref, kind) async =>
-      scansLeft(await ref.watch(scanQuotaProvider).today(), kind),
+final scansLeftProvider = FutureProvider.autoDispose<int>(
+  (ref) async => scansLeft(await ref.watch(scanQuotaProvider).usedToday()),
 );
 
 /// Reads nutrition labels from photos through the pinggan-scan Worker, or

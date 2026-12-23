@@ -61,12 +61,6 @@ void main() {
     expect(none.withGrams(30).macros.kcal, 50);
   });
 
-  test('the lighter model is noticed from the header', () {
-    expect(nasiLemakScan(model: 'gemini-3.5-flash-lite').byLiteModel, isTrue);
-    expect(nasiLemakScan(model: 'gemini-3.6-flash').byLiteModel, isFalse);
-    expect(nasiLemakScan().byLiteModel, isFalse);
-  });
-
   test('average plate of several scans', () {
     final avg = averagePlate(const [
       Macros(kcal: 700, proteinG: 30, carbG: 80, fatG: 30),

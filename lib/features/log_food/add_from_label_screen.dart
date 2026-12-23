@@ -230,7 +230,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
     } finally {
       if (mounted) {
         // Booked, or given back after a failure: count again either way.
-        ref.invalidate(scansLeftProvider(ScanKind.label));
+        ref.invalidate(scansLeftProvider);
         if (run == _scanRun) setState(() => _scanning = false);
       }
     }
@@ -325,7 +325,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                     // Hidden when the build has no scan Worker.
                     if (canScan) ...[
                       _ScanCard(
-                        left: ref.watch(scansLeftProvider(ScanKind.label)),
+                        left: ref.watch(scansLeftProvider),
                         scanning: _scanning,
                         fill: _lastFill,
                         onScan: _saving
