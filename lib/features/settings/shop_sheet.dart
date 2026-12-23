@@ -8,6 +8,7 @@ import '../../data/seed/shop_locations.dart';
 import '../../data/settings_queries.dart';
 import '../../domain/places.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 
 final _shopsProvider = StreamProvider<List<PcPremise>>(
   (ref) => ref.watch(databaseProvider).watchShops(),
@@ -130,7 +131,8 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final downloaded = ref.watch(_shopsProvider).value;
+    final shops = ref.watch(_shopsProvider);
+    final downloaded = shops.value;
     final places = ref.watch(shopLocationsProvider).value ?? const {};
     final here = _here;
     final typed = _search.text.trim();
@@ -176,9 +178,9 @@ class _ShopSheetState extends ConsumerState<ShopSheet> {
     final rows = <Widget>[];
     if (downloaded == null) {
       rows.add(
-        const Padding(
-          padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator()),
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: LoadingOrFailed('The list of shops', states: [shops]),
         ),
       );
     } else {

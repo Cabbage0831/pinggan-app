@@ -12,6 +12,7 @@ import '../../domain/meal_planner.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 import 'meal_plan_screen.dart';
 
@@ -103,7 +104,10 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
     final profile = ref.watch(profileProvider).value;
     final training = ref.watch(trainingWeekdaysProvider);
     final leaveOut = ref.watch(planLeaveOutProvider).value ?? const {};
-    final foods = ref.watch(planFoodsProvider).value;
+    final foodsState = ref.watch(planFoodsProvider);
+    final foods = foodsState.value;
+    // Watched too: while prices retry, the foods only show as loading.
+    final pricesFailed = ref.watch(priceBookProvider).hasError;
     final monday = ref.watch(dayTargetsProvider(1));
     final out = _eatingOut;
     final more = profile?.moreOnTrainingDays ?? false;
@@ -129,6 +133,11 @@ class _PlanSetupScreenState extends ConsumerState<PlanSetupScreen> {
             'targets, from your shop\'s prices and your own.',
             style: text.bodyMedium,
           ),
+          // Says why Make My Plan stays off.
+          if (foods == null && (foodsState.hasError || pricesFailed)) ...[
+            const SizedBox(height: 12),
+            const LoadFailed('Foods and prices'),
+          ],
           const SizedBox(height: 12),
           SectionCard(
             gap: 8,

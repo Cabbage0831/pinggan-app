@@ -18,6 +18,7 @@ import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
 import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
 import '../meals/meal_detail_screen.dart';
@@ -66,7 +67,8 @@ class TodayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final goal = ref.watch(activeGoalProvider).value;
+    final goalState = ref.watch(activeGoalProvider);
+    final goal = goalState.value;
     final offset = ref.watch(_dayOffsetProvider);
     final today = clock.now();
     // The day shown: today, or an earlier one picked with the arrows.
@@ -88,7 +90,7 @@ class TodayScreen extends ConsumerWidget {
     final targets = ref.watch(dayTargetsProvider(now.weekday));
     final showPlan = ref.watch(_showPlanProvider);
     if (goal == null || targets == null) {
-      return const Center(child: CircularProgressIndicator());
+      return LoadingOrFailed('Your goal', states: [goalState]);
     }
 
     final eaten = totalOf(entries);
@@ -457,7 +459,10 @@ class _PlanCard extends ConsumerWidget {
           ),
         ),
         if (planned == null)
-          const Center(child: CircularProgressIndicator())
+          LoadingOrFailed(
+            'Your meal plan',
+            states: watchWeekPlanLoad(ref, followed.id),
+          )
         else if (planned.meals.isEmpty)
           Text('Nothing planned for today.', style: text.bodySmall)
         else

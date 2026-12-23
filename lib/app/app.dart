@@ -77,13 +77,15 @@ class _StartGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final startup = ref.watch(startupProvider);
-    if (startup case AsyncError(:final error)) return _Problem(error);
+    // Not `case AsyncError()`: while Riverpod retries a failed load, the
+    // state is loading with the error kept.
+    if (startup.hasError) return _Problem(startup.error!);
     if (startup is! AsyncData) return const _Loading();
 
     return switch (ref.watch(profileProvider)) {
-      AsyncData(value: null) => const WelcomeScreen(),
-      AsyncData() => const HomeShell(),
-      AsyncError(:final error) => _Problem(error),
+      AsyncValue(value: _?) => const HomeShell(),
+      AsyncValue(hasError: true, :final error?) => _Problem(error),
+      AsyncData() => const WelcomeScreen(),
       _ => const _Loading(),
     };
   }
