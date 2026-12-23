@@ -15,6 +15,7 @@ import '../data/plan_queries.dart';
 import '../data/drive_backup.dart';
 import '../data/google_drive_store.dart';
 import '../data/food_queries.dart';
+import '../data/getting_started_queries.dart';
 import '../data/price_queries.dart';
 import '../data/progress_queries.dart';
 import '../data/prices/price_sync.dart';
@@ -27,6 +28,7 @@ import '../data/seed/shop_locations.dart';
 import '../data/session_queries.dart';
 import '../data/settings_queries.dart';
 import '../data/workout_queries.dart';
+import '../domain/getting_started.dart';
 import '../domain/meal_planner.dart';
 import '../domain/pricing.dart';
 import '../domain/progress.dart';
@@ -58,6 +60,23 @@ final activeGoalProvider = StreamProvider<Goal?>(
 final latestWeightProvider = StreamProvider<BodyMetric?>(
   (ref) => ref.watch(databaseProvider).watchLatestWeight(),
 );
+
+/// Getting Started steps done, or null when the card is off.
+final gettingStartedDoneProvider = StreamProvider<Set<GettingStartedStep>?>(
+  (ref) => ref.watch(databaseProvider).watchGettingStarted(),
+);
+
+/// Today's Getting Started card, or null when it's off or finished.
+final gettingStartedProvider = Provider<GettingStarted?>((ref) {
+  final done = ref.watch(gettingStartedDoneProvider).value;
+  final profile = ref.watch(profileProvider).value;
+  if (done == null || profile == null) return null;
+  return GettingStarted.of(
+    done: done,
+    trains: profile.trainingDaysPerWeek > 0,
+    canSnap: ref.watch(mealScannerProvider).isAvailable,
+  );
+});
 
 /// Weigh-ins from the first day to the last, oldest first.
 final weightsBetweenProvider =

@@ -9,10 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
+import '../../data/getting_started_queries.dart';
 import '../../data/plan_queries.dart';
 import '../../data/price_queries.dart';
 import '../../data/queries.dart';
 import '../../domain/food_name.dart';
+import '../../domain/getting_started.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
@@ -26,6 +28,7 @@ import '../meals/meal_scan_flow.dart';
 import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
 import 'day_receipt.dart';
+import 'getting_started_card.dart';
 
 /// The day Today shows: 0 = today, -1 = yesterday, …
 class _DayOffset extends Notifier<int> {
@@ -89,7 +92,13 @@ class TodayScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value;
     final targets = ref.watch(dayTargetsProvider(now.weekday));
     final showPlan = ref.watch(_showPlanProvider);
-    if (goal == null || targets == null) {
+    final startedSteps = ref.watch(gettingStartedDoneProvider);
+    final started = ref.watch(gettingStartedProvider);
+    // Waits for the Getting Started card too, so it doesn't push the page
+    // down a moment after it opens. If that fails, Today opens without it.
+    if (goal == null ||
+        targets == null ||
+        !(startedSteps.hasValue || startedSteps.hasError)) {
       return LoadingOrFailed('Your goal', states: [goalState]);
     }
 
@@ -102,6 +111,49 @@ class TodayScreen extends ConsumerWidget {
     void open(Widget page) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
+
+    Future<void> snap() async {
+      final added = await snapMeal(
+        context,
+        ref,
+        day: day,
+        slot: slotForTime(clock.now()),
+      );
+      if (added == null || !context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Added $added')));
+    }
+
+    void openStep(GettingStartedStep step) {
+      final tabs = ref.read(homeTabProvider.notifier);
+      switch (step) {
+        case GettingStartedStep.logFood:
+          tabs.show(HomeShell.logFoodTab);
+        case GettingStartedStep.snapMeal:
+          unawaited(snap());
+        case GettingStartedStep.finishWorkout:
+          tabs.show(HomeShell.workoutTab);
+        case GettingStartedStep.weighInAgain:
+          tabs.show(HomeShell.progressTab);
+      }
+    }
+
+    Future<void> hideGettingStarted() async {
+      final db = ref.read(databaseProvider);
+      final messenger = ScaffoldMessenger.of(context);
+      await db.saveGettingStartedOn(false);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Getting Started hidden'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => db.saveGettingStartedOn(true),
+            ),
+          ),
+        );
+    }
 
     return TabPage(
       shown: ref.watch(homeTabProvider) == HomeTab.today,
@@ -191,6 +243,22 @@ class TodayScreen extends ConsumerWidget {
         ],
       ),
       children: [
+        // Eases shut when it's hidden, or on an earlier day.
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.base),
+          curve: AppMotion.standard,
+          alignment: Alignment.topCenter,
+          child: started == null || offset != 0
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GettingStartedCard(
+                    progress: started,
+                    onOpen: openStep,
+                    onHide: hideGettingStarted,
+                  ),
+                ),
+        ),
         DayReceipt(
           eaten: eaten,
           targets: targets,
@@ -249,20 +317,7 @@ class TodayScreen extends ConsumerWidget {
                           // can be changed before saving.
                           trailing: ref.watch(mealScannerProvider).isAvailable
                               ? TextButton.icon(
-                                  onPressed: () async {
-                                    final added = await snapMeal(
-                                      context,
-                                      ref,
-                                      day: day,
-                                      slot: slotForTime(clock.now()),
-                                    );
-                                    if (added == null || !context.mounted) {
-                                      return;
-                                    }
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Added $added')),
-                                    );
-                                  },
+                                  onPressed: snap,
                                   icon: const Icon(Icons.photo_camera_outlined),
                                   label: const Text('Snap Meal'),
                                 )

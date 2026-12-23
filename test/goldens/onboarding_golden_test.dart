@@ -12,14 +12,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/getting_started_queries.dart';
+import 'package:pinggan_app/data/progress_queries.dart';
 
+import '../support/fake_meal_scan.dart';
 import '../support/fake_prices.dart';
 import '../support/golden_fonts.dart';
 import '../support/seed_profile.dart';
 
 /// Screenshots of onboarding (item 18, PR 11): Welcome, its restore sheet,
 /// the three steps, an error scrolled into view, and About You opened from
-/// Settings; Welcome and step 1 also in dark and at double-size text.
+/// Settings; Welcome and step 1 also in dark and at double-size text. Then
+/// Today with the Getting Started card, one step ticked.
 /// Linux only, like screens_golden_test.dart. Refresh with
 /// `flutter test --update-goldens test/goldens`.
 void main() {
@@ -35,6 +39,7 @@ void main() {
     )
     body, {
     bool seeded = false,
+    bool gettingStarted = false,
     bool dark = false,
   }) => withClock(Clock.fixed(now), () async {
     tester.view.physicalSize = const Size(1080, 2340);
@@ -52,6 +57,13 @@ void main() {
       ),
     );
     if (seeded) await tester.runAsync(() => seedProfile(db));
+    if (gettingStarted) {
+      await tester.runAsync(() async {
+        await seedProfile(db, day: '2026-12-11');
+        await db.saveGettingStartedOn(true);
+        await db.saveWeight(date: '2026-12-12', kg: 59.8);
+      });
+    }
 
     Future<void> settle([int frames = 30]) async {
       for (var i = 0; i < frames; i++) {
@@ -75,6 +87,8 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           httpClientProvider.overrideWithValue(offlineClient()),
+          if (gettingStarted)
+            mealScannerProvider.overrideWithValue(FakeMealScanner()),
         ],
         child: const PingganApp(),
       ),
@@ -158,6 +172,25 @@ void main() {
       await settle(10);
       await tester.tap(find.text('About You'));
       await shot('settings_about_you');
+    });
+  });
+
+  testWidgets('Getting Started on Today', skip: !Platform.isLinux, (
+    tester,
+  ) async {
+    await run(gettingStarted: true, tester, (shot, settle) async {
+      await shot('getting_started');
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await shot('getting_started_large_text');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('Getting Started in dark', skip: !Platform.isLinux, (
+    tester,
+  ) async {
+    await run(gettingStarted: true, dark: true, tester, (shot, settle) async {
+      await shot('getting_started_dark');
     });
   });
 }
