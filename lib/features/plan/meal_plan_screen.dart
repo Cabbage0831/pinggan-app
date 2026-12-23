@@ -269,10 +269,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     ),
                     const TabBar(
                       dividerColor: Colors.transparent,
-                      tabs: [
-                        Tab(text: 'Meals'),
-                        Tab(text: 'Shopping List'),
-                      ],
+                      tabs: [_PlanTab('Meals'), _PlanTab('Shopping List')],
                     ),
                   ],
                 ),
@@ -435,6 +432,18 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     };
     await _update(_withDay(plan, day.copyWith(meals: meals)));
   }
+}
+
+/// A tab whose label shrinks to fit its half of the row, so large text
+/// doesn't cut it off.
+class _PlanTab extends StatelessWidget {
+  const _PlanTab(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Tab(
+    child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+  );
 }
 
 /// A saved plan's menu: follow, rename, delete.
