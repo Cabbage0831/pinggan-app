@@ -98,8 +98,10 @@ final workoutHistoryProvider = StreamProvider<List<SessionLog>>(
 final areasProvider = FutureProvider<List<StateAreas>>((ref) => loadAreas());
 
 /// Where PriceCatcher shops are, by premise code (Klang Valley for now).
+/// Empty, never an error, when the bundled file can't be read: prices wait
+/// for this, and they still work without it.
 final shopLocationsProvider = FutureProvider<Map<int, ShopLocation>>(
-  (ref) => loadShopLocations(),
+  (ref) => cachedShopLocations(),
 );
 
 /// A day's logged entries, keyed by 'YYYY-MM-DD'.

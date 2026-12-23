@@ -14,6 +14,7 @@ import '../../domain/food_value.dart';
 import '../../domain/nutrition.dart';
 import '../../domain/pricing.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 import 'meal_price_sheet.dart';
 import 'meal_scan_flow.dart';
@@ -81,6 +82,9 @@ class _AteOutSheet extends ConsumerStatefulWidget {
 
 class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
   List<Food>? _dishes;
+
+  /// The dishes or prices couldn't be read.
+  bool _loadFailed = false;
   PriceBook _book = PriceBook.empty(clock.now());
   _Mode _mode = _Mode.list;
   Food? _dish;
@@ -100,16 +104,25 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
   @override
   void initState() {
     super.initState();
-    () async {
-      final dishes = await _db.myDishes();
-      final book = await _db.loadPriceBook();
-      if (!mounted) return;
-      setState(() {
-        _dishes = dishes;
-        _book = book;
-        if (dishes.isEmpty) _mode = _Mode.estimate;
-      });
-    }();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final List<Food> dishes;
+    final PriceBook book;
+    try {
+      dishes = await _db.myDishes();
+      book = await _db.loadPriceBook();
+    } on Object {
+      if (mounted) setState(() => _loadFailed = true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _dishes = dishes;
+      _book = book;
+      if (dishes.isEmpty) _mode = _Mode.estimate;
+    });
   }
 
   @override
@@ -232,7 +245,9 @@ class _AteOutSheetState extends ConsumerState<_AteOutSheet> {
           spacing: 12,
           children: [
             Text('Ate Out', style: text.titleMedium?.copyWith(fontSize: 18)),
-            if (dishes == null)
+            if (_loadFailed)
+              const LoadFailed('Your dishes')
+            else if (dishes == null)
               const Center(child: CircularProgressIndicator())
             else
               ...switch (_mode) {

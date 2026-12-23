@@ -1,4 +1,5 @@
-import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/drift.dart'
+    show DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -10,6 +11,7 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/plan_queries.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
 import 'package:pinggan_app/features/common/load_state.dart';
+import 'package:pinggan_app/features/meals/ate_out_sheet.dart';
 import 'package:pinggan_app/features/plan/meal_plan_screen.dart';
 import 'package:pinggan_app/features/plan/plan_setup_screen.dart';
 import 'package:pinggan_app/features/progress/progress_screen.dart';
@@ -43,11 +45,22 @@ void main() {
     );
   });
 
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
   Future<void> show(
     WidgetTester tester,
     Widget app, {
     List<Override> overrides = const [],
     String? dropTable,
+    Future<void> Function()? seed,
+    Duration? Function(int, Object)? retry,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -55,6 +68,7 @@ void main() {
     await tester.runAsync(() async {
       await seedProfile(db);
       await db.savePlan('Week A', const WeekPlan([]), follow: true);
+      await seed?.call();
       // For a screen's private providers: its query then fails for real.
       if (dropTable != null) {
         await db.customStatement('PRAGMA foreign_keys = OFF');
@@ -63,6 +77,7 @@ void main() {
     });
     await tester.pumpWidget(
       ProviderScope(
+        retry: retry,
         overrides: [
           databaseProvider.overrideWithValue(db),
           httpClientProvider.overrideWithValue(offlineClient()),
@@ -71,12 +86,7 @@ void main() {
         child: app,
       ),
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump(const Duration(milliseconds: 20));
-    }
+    await settle(tester);
   }
 
   Future<void> close(WidgetTester tester) async {
@@ -209,6 +219,69 @@ void main() {
       find.textContaining('Your meal plan couldn\'t be loaded'),
       findsOneWidget,
     );
+    await close(tester);
+  });
+
+  // Once Riverpod gives up, the state is an error that isn't loading.
+  for (final (name, fails) in [
+    (
+      'exercises',
+      exercisesProvider.overrideWith((ref) => Stream.error(broken)),
+    ),
+    ('split', activeSplitProvider.overrideWith((ref) => Stream.error(broken))),
+  ]) {
+    testWidgets('Session still says so when the $name stop retrying', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        page(const SessionScreen(sessionId: 's')),
+        overrides: [fails],
+        seed: () => db
+            .into(db.workoutSessions)
+            .insert(
+              WorkoutSessionsCompanion.insert(
+                id: const Value('s'),
+                date: '2026-12-12',
+                startedAt: DateTime(2026, 12, 12, 10),
+              ),
+            ),
+        retry: (_, _) => null,
+      );
+      expect(
+        find.textContaining('Your workout couldn\'t be loaded'),
+        findsOneWidget,
+      );
+      expect(find.text('Finish'), findsNothing);
+      await close(tester);
+    });
+  }
+
+  testWidgets('Ate Out says so when the dishes can\'t be read', (tester) async {
+    await show(
+      tester,
+      page(
+        Consumer(
+          builder: (context, ref, _) => TextButton(
+            onPressed: () => showAteOutSheet(
+              context,
+              ref,
+              day: '2026-12-12',
+              slot: MealSlot.lunch,
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+      dropTable: 'foods',
+    );
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+    expect(
+      find.textContaining('Your dishes couldn\'t be loaded'),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await close(tester);
   });
 
