@@ -66,7 +66,7 @@ final gettingStartedDoneProvider = StreamProvider<Set<GettingStartedStep>?>(
   (ref) => ref.watch(databaseProvider).watchGettingStarted(),
 );
 
-/// Today's Getting Started card, or null when it's off or finished.
+/// Today's Getting Started card, or null when it's off.
 final gettingStartedProvider = Provider<GettingStarted?>((ref) {
   final done = ref.watch(gettingStartedDoneProvider).value;
   final profile = ref.watch(profileProvider).value;

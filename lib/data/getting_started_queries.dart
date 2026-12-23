@@ -5,8 +5,9 @@ import 'database.dart';
 import 'settings_queries.dart';
 
 /// AppMeta key for the Getting Started card: "on" from the end of
-/// onboarding until the user hides it. Absent for anyone who set the app
-/// up before the card existed, so an update doesn't show it to them.
+/// onboarding until the user hides or finishes it. Absent for anyone who
+/// set the app up before the card existed, so an update doesn't show it to
+/// them.
 const gettingStartedKey = 'getting_started';
 
 extension GettingStartedQueries on AppDatabase {
