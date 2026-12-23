@@ -185,6 +185,43 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a shortened key ("…WXYZ") is refused and can be fixed', (
+    tester,
+  ) async {
+    await pump(tester, const GeminiKeyScreen());
+    await tester.enterText(find.byType(TextField), '…WXYZ');
+    await tester.tap(find.text('Test and Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('didn\'t accept this key'), findsOneWidget);
+    expect(find.textContaining('Testing the key'), findsNothing);
+    expect(asked, isEmpty);
+
+    await tester.enterText(find.byType(TextField), _key);
+    await tester.tap(find.text('Test and Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Key Is On'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the clipboard is left alone once a key is saved', (
+    tester,
+  ) async {
+    await pump(tester, const GeminiKeyScreen());
+    await tester.tap(find.text('Get Free Key'));
+    clipboard = _key;
+    await leaveAndReturn(tester);
+    await tester.tap(find.text('Use Key'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Key Is On'), findsOneWidget);
+    final reads = clipboardReads;
+
+    clipboard = 'AQ.Ab8RN6${'z' * 40}';
+    await leaveAndReturn(tester);
+    expect(clipboardReads, reads);
+    expect(find.text('Use This Key?'), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('says where to go when no browser opens', (tester) async {
     await pump(tester, const GeminiKeyScreen(), browserOpens: false);
     await tester.tap(find.text('Get Free Key'));

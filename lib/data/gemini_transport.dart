@@ -135,9 +135,20 @@ class OwnKeyTransport implements GeminiTransport {
   final List<String> models;
   final Duration timeout;
 
+  /// What a header can carry. Anything else (e.g. the "…" of a key copied
+  /// in its shortened form) makes the HTTP client throw before sending.
+  static final _sendable = RegExp(r'^[\x21-\x7E]+$');
+
   @override
-  Future<GeminiReply> send(ScanRoute route, String body) =>
-      _online(timeout, () => _firstAnswer(body));
+  Future<GeminiReply> send(ScanRoute route, String body) async {
+    if (!_sendable.hasMatch(apiKey)) {
+      throw const GeminiException(
+        GeminiFailure.keyRejected,
+        'characters a header cannot carry',
+      );
+    }
+    return _online(timeout, () => _firstAnswer(body));
+  }
 
   Future<GeminiReply> _firstAnswer(String body) async {
     var last = '';

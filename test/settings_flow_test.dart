@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
+import 'package:pinggan_app/app/gemini_key.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/app/reminders.dart';
 import 'package:pinggan_app/data/database.dart';
@@ -38,6 +40,17 @@ class FakeScheduler implements ReminderScheduler {
 
   @override
   Future<void> cancelAll() async => cancelledAll = true;
+}
+
+/// The mocked phone storage, whose delete can fail as the Keystore's can.
+class FakeKeyStore extends GeminiKeyStore {
+  bool failDelete = false;
+
+  @override
+  Future<void> delete() async {
+    if (failDelete) throw PlatformException(code: 'keystore');
+    await super.delete();
+  }
 }
 
 void main() {
@@ -88,6 +101,7 @@ void main() {
     });
 
     final scheduler = FakeScheduler();
+    final keyStore = FakeKeyStore();
     final shared = <OutFile>[];
 
     Future<void> settle() async {
@@ -121,6 +135,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           httpClientProvider.overrideWithValue(offlineClient()),
           reminderSchedulerProvider.overrideWithValue(scheduler),
+          geminiKeyStoreProvider.overrideWithValue(keyStore),
           shareFilesProvider.overrideWithValue((
             files, {
             String? subject,
@@ -198,7 +213,21 @@ void main() {
     expect(shared.single.name, 'pinggan-backup-$today.json');
     expect((jsonDecode(shared.single.text) as Map)['format'], 'pinggan-backup');
 
+    // The phone can't delete the key: it says so and deletes nothing.
+    keyStore.failDelete = true;
+    await tester.tap(find.text('Delete All Data'));
+    await settle();
+    await tester.tap(find.text('Delete Everything'));
+    await waitFor(find.textContaining('nothing was deleted'));
+    expect(await keyStore.read(), 'AQ.mine');
+    expect(await tester.runAsync(() => db.select(db.goals).get()), isNotEmpty);
+    expect(scheduler.cancelledAll, isFalse);
+    // Let the message go: it covers the row.
+    await tester.pump(const Duration(seconds: 5));
+    await settle();
+
     // Delete everything: back to the Welcome screen.
+    keyStore.failDelete = false;
     await tester.tap(find.text('Delete All Data'));
     await settle();
     await tester.tap(find.text('Delete Everything'));

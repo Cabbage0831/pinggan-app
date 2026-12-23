@@ -133,6 +133,26 @@ void main() {
       );
     });
 
+    test('a key no header can carry is rejected, not sent', () async {
+      // dart:io throws a FormatException for these; MockClient wouldn't.
+      for (final key in ['…WXYZ', 'AQ.abc\ndef', 'AQ.a b', '']) {
+        final sent = <http.Request>[];
+        final t = OwnKeyTransport(
+          client: MockClient((req) async {
+            sent.add(req);
+            return http.Response('answer', 200);
+          }),
+          apiKey: key,
+        );
+        await expectLater(
+          t.send(ScanRoute.meal, ''),
+          failsWith(GeminiFailure.keyRejected),
+          reason: key,
+        );
+        expect(sent, isEmpty);
+      }
+    });
+
     test('a rejected key says so, without trying the next model', () async {
       for (final (code, body) in [
         (400, _badOldKey),
