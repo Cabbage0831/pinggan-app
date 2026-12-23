@@ -93,7 +93,9 @@ void main() {
     // Prices download in the background (build item 5); Settings says so.
     // Tabs are built when first visited, so look there and come back.
     await tester.tap(find.text('Settings').last);
-    await waitFor(find.text('Price data updated 19 Nov.', skipOffstage: false));
+    await waitFor(
+      find.textContaining('Price data updated 19 Nov', skipOffstage: false),
+    );
     await tester.tap(find.text('Home'));
     await waitFor(find.text('Breakfast'));
 

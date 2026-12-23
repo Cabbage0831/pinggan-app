@@ -36,6 +36,15 @@ void main() {
     });
   });
 
+  test('price data is old only after more than 7 days', () {
+    int? days(String newest) =>
+        oldPriceDataDays(newest: newest, today: '2027-01-03');
+    expect(days('2027-01-02'), isNull);
+    expect(days('2026-12-27'), isNull); // exactly 7 days
+    expect(days('2026-12-26'), 8);
+    expect(days('2026-11-19'), 45);
+  });
+
   test('cost uses the edible share: bones and shells are paid for', () {
     const fillet = PriceQuote(
       level: PriceLevel.district,
