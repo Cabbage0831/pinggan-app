@@ -41,9 +41,10 @@ Malaysian shops, and lock the useful features behind a subscription.
   government's daily price survey of shops across Malaysia. You pick your shop,
   and Pinggan uses the nearest shop within 15 km that sells an item, then the
   district, state and national averages. Your own receipt prices override all of them.
-- **It ranks food by protein per ringgit.** Log Food marks Best Value foods
-  (the top quarter by grams of protein per RM, among foods that are at least
-  20% protein), and Today shows what you spent and the protein it bought.
+- **It ranks food by protein per ringgit.** Log Food's Best Value filter ranks
+  the foods that are at least 20% protein by grams of protein per RM, and the
+  top quarter get a Good Value pill. Today shows what you spent and the protein
+  it bought.
 - **It plans the cheapest week that hits your targets.** An on-device
   linear-programming solver (simplex) picks foods and amounts for a 7-day plan
   that meets calories and protein for the least money. It gives more calories on
