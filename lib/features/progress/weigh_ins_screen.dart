@@ -10,6 +10,7 @@ import '../../data/progress_queries.dart';
 import '../../data/queries.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 
 final _allWeightsProvider = StreamProvider<List<BodyMetric>>(
@@ -27,7 +28,8 @@ class WeighInsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final weights = ref.watch(_allWeightsProvider).value;
+    final weightsState = ref.watch(_allWeightsProvider);
+    final weights = weightsState.value;
     final db = ref.read(databaseProvider);
 
     void say(String m) =>
@@ -93,7 +95,7 @@ class WeighInsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (weights == null)
-            const Center(child: CircularProgressIndicator())
+            LoadingOrFailed('Your weigh-ins', states: [weightsState])
           else if (weights.isEmpty)
             Text('No weigh-ins yet.', style: text.bodyMedium)
           else

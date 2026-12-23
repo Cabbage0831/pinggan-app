@@ -8,6 +8,7 @@ import '../../data/session_queries.dart';
 import '../../domain/progress.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 
 String _exerciseName(Map<String, Exercise> library, String id) =>
@@ -110,13 +111,13 @@ class WorkoutHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final history = ref.watch(workoutHistoryProvider).value;
+    final history = ref.watch(workoutHistoryProvider);
     final library =
         ref.watch(exercisesProvider).value ?? const <String, Exercise>{};
     return Scaffold(
       appBar: AppBar(title: const Text('Workout History')),
-      body: switch (history) {
-        null => const Center(child: CircularProgressIndicator()),
+      body: switch (history.value) {
+        null => LoadingOrFailed('Your workouts', states: [history]),
         [] => Padding(
           padding: const EdgeInsets.all(16),
           child: Text(

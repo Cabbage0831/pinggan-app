@@ -15,6 +15,7 @@ import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/chart_tip.dart';
 import '../common/empty_state.dart';
 import '../common/widgets.dart';
@@ -115,7 +116,8 @@ class ProgressScreen extends ConsumerWidget {
       DateTime(now.year, now.month, now.day - strengthWindowDays + 1),
     );
 
-    final goal = ref.watch(activeGoalProvider).value;
+    final goalState = ref.watch(activeGoalProvider);
+    final goal = goalState.value;
     final profile = ref.watch(profileProvider).value;
     final weights =
         ref.watch(weightsBetweenProvider(window)).value ?? const <BodyMetric>[];
@@ -136,7 +138,9 @@ class ProgressScreen extends ConsumerWidget {
     final workouts =
         ref.watch(workoutHistoryProvider).value ?? const <SessionLog>[];
     final picked = ref.watch(_pickedLiftProvider);
-    if (goal == null) return const Center(child: CircularProgressIndicator());
+    if (goal == null) {
+      return LoadingOrFailed('Your goal', states: [goalState]);
+    }
 
     final history = oneRmHistory(sets);
     final lift = history.containsKey(picked) ? picked : mainLift(history);

@@ -20,6 +20,7 @@ import '../../domain/shopping.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/empty_state.dart';
 import '../common/receipt.dart';
 import '../common/widgets.dart';
@@ -212,7 +213,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         : null;
     final budget = ref.watch(profileProvider).value?.weeklyBudgetRm;
     final foods = ref.watch(planFoodsProvider).value ?? const <PlanFood>[];
-    final book = ref.watch(priceBookProvider).value;
+    final book = ref.watch(priceBookProvider);
     final leaveOut = ref.watch(planLeaveOutProvider).value ?? const {};
     final ticks = _saved
         ? ref.watch(planTicksProvider(_planId!)).value ?? const <String>{}
@@ -278,7 +279,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               ),
               Expanded(
                 child: plan == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? LoadingOrFailed(
+                        'Your meal plan',
+                        states: watchWeekPlanLoad(ref, _planId!),
+                      )
                     : TabBarView(
                         children: [
                           ListView(
@@ -905,7 +909,7 @@ class _ShoppingTab extends StatelessWidget {
     required this.onClear,
   });
   final WeekPlan plan;
-  final PriceBook? book;
+  final AsyncValue<PriceBook> book;
   final Set<String> ticked;
   final ValueChanged<String> onToggle;
   final VoidCallback onClear;
@@ -913,8 +917,8 @@ class _ShoppingTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final b = book;
-    if (b == null) return const Center(child: CircularProgressIndicator());
+    final b = book.value;
+    if (b == null) return LoadingOrFailed('Prices', states: [book]);
     final lines = shoppingList(plan, b);
     const padding = EdgeInsets.fromLTRB(16, 12, 16, 24);
     if (lines.isEmpty) {

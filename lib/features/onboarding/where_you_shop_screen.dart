@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../domain/targets.dart';
-import '../../theme/app_theme.dart';
+import '../common/load_state.dart';
 import '../common/widgets.dart';
 import 'form_errors.dart';
 import 'goal_screen.dart';
@@ -79,9 +79,6 @@ class _WhereYouShopScreenState extends ConsumerState<WhereYouShopScreen> {
                 const SizedBox(height: 16),
                 SectionCard(
                   gap: 12,
-                  // Riverpod retries a failed load, which shows as loading
-                  // with the error kept, so check for the error before
-                  // falling back to the spinner.
                   children: switch (areas) {
                     AsyncValue(:final value?) => [
                       Labelled(
@@ -123,16 +120,9 @@ class _WhereYouShopScreenState extends ConsumerState<WhereYouShopScreen> {
                         ),
                       ),
                     ],
-                    AsyncValue(hasError: true) => [
-                      Text(
-                        'The list of areas couldn\'t be loaded. Close and '
-                        'open Pinggan to try again.',
-                        style: text.bodyMedium?.copyWith(
-                          color: context.colors.danger,
-                        ),
-                      ),
+                    _ => [
+                      LoadingOrFailed('The list of areas', states: [areas]),
                     ],
-                    _ => [const Center(child: CircularProgressIndicator())],
                   },
                 ),
                 const SizedBox(height: 16),
