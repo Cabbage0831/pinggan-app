@@ -23,8 +23,8 @@ class _GeminiKeyScreenState extends ConsumerState<GeminiKeyScreen> {
   final _pasted = TextEditingController();
   late final AppLifecycleListener _lifecycle;
 
-  /// Set once Google's page was opened from here. The clipboard is only
-  /// looked at then, never just because this screen is open.
+  /// Set once Google's page was opened from here, until a key is saved. The
+  /// clipboard is only looked at then, never just because this screen is open.
   bool _backFromGoogle = false;
 
   /// The last key offered, so the same one isn't offered twice.
@@ -62,7 +62,8 @@ class _GeminiKeyScreenState extends ConsumerState<GeminiKeyScreen> {
     if (!_backFromGoogle || _checking) return;
     final copied = await Clipboard.getData(Clipboard.kTextPlain);
     final key = geminiKeyIn(copied?.text);
-    if (!mounted || key == null || key == _offered) return;
+    // A pasted key can have gone to the test while the clipboard was read.
+    if (!mounted || _checking || key == null || key == _offered) return;
     _offered = key;
     final use = await showDialog<bool>(
       context: context,
@@ -120,6 +121,7 @@ class _GeminiKeyScreenState extends ConsumerState<GeminiKeyScreen> {
       _problem = problem;
     });
     if (problem == null) {
+      _backFromGoogle = false;
       _pasted.clear();
       FocusScope.of(context).unfocus();
       _say('Key added. Scans now use Gemini Flash first.');

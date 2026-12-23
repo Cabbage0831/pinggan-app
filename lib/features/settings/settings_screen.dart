@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -489,13 +490,27 @@ class SettingsScreen extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     final scheduler = container.read(reminderSchedulerProvider);
     final db = container.read(databaseProvider);
+    final photos = container.read(mealPhotoStoreProvider);
+    // The key first: if the phone can't delete it, nothing else is deleted
+    // either, so "deleted" is never only half true.
+    try {
+      await container.read(geminiKeyProvider.notifier).remove();
+    } on PlatformException catch (_) {
+      if (context.mounted) {
+        _say(
+          context,
+          'Couldn\'t delete your Gemini key, so nothing was deleted. '
+          'Try again.',
+        );
+      }
+      return;
+    }
     container.read(homeTabProvider.notifier).show(HomeTab.today);
     await scheduler.cancelAll();
     await db.deleteAllData();
     // No meal is left, so every meal photo goes too.
-    await db.tidyMealPhotos(ref.read(mealPhotoStoreProvider));
+    await db.tidyMealPhotos(photos);
     container.invalidate(startupProvider);
-    await container.read(geminiKeyProvider.notifier).remove();
   }
 
   static void _say(BuildContext context, String message) =>
