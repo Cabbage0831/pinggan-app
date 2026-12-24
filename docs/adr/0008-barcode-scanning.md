@@ -26,8 +26,8 @@
 
 ## Options not taken
 
-- **The reader downloaded by Google Play Services:** about 0.6 MB instead of 3 to 10 MB,
-  but the first scan would need internet.
+- **The reader downloaded by Google Play Services:** about 0.6 MB, by its
+  README, but the first scan would need internet.
 - **`flutter_zxing`:** open source with no Google code, but much less used, and it brings
   more packages.
 - **Open Food Facts lookup:** a possible second step. A 100-product sample of its
@@ -36,6 +36,10 @@
 
 ## Consequences
 
+- **The dev APK grew from 26.2 to 42.2 MB.** The reader brings native code for three
+  processor types, and all three are packed even into an arm64 build. About 9 of the
+  16 MB is for types an arm64 phone never uses, so an arm64-only package would win that
+  back.
 - The app now declares the **camera permission**. Android then also asks for it before a
   label or meal photo, which used to open the camera app without asking. Someone who
   refuses can still choose photos from the gallery, and the message says so.

@@ -148,7 +148,11 @@ class _Problem extends StatelessWidget {
               if (notAllowed)
                 FilledButton(
                   onPressed: status.openSettings,
-                  child: const Text('Open Phone Settings'),
+                  // Wraps at large text sizes.
+                  child: const Text(
+                    'Open Phone Settings',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               OutlinedButton(
                 onPressed: status.retry,

@@ -254,7 +254,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         final food = await Navigator.of(context).push<Food>(
           MaterialPageRoute(builder: (_) => const ChooseFoodScreen()),
         );
-        if (food == null) return;
+        if (food == null || !mounted) return;
         await _db.linkBarcode(code, food.id);
         if (mounted) await _pickFood(food);
     }

@@ -81,7 +81,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.barcode case final code?) unawaited(_setBarcode(code));
+    if (widget.barcode case final code?) unawaited(_findOwner(code));
     for (final MapEntry(:key, value: c) in _c.entries) {
       c.addListener(() {
         if (!_filling && _fromPhoto[key] != null && _fromPhoto[key] != c.text) {
@@ -187,16 +187,20 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
 
   Future<void> _scanPackBarcode() async {
     final code = await scanBarcode(context);
-    if (code != null && mounted) await _setBarcode(code);
-  }
-
-  Future<void> _setBarcode(String code) async {
-    final owner = await ref.read(databaseProvider).foodByBarcode(code);
-    if (!mounted) return;
+    if (code == null || !mounted) return;
     setState(() {
       _barcode = code;
-      _barcodeOwner = owner;
+      _barcodeOwner = null;
     });
+    await _findOwner(code);
+  }
+
+  /// Looks up which food [code] opens now.
+  Future<void> _findOwner(String code) async {
+    final owner = await ref.read(databaseProvider).foodByBarcode(code);
+    // Removed, or another one scanned, meanwhile.
+    if (!mounted || _barcode != code) return;
+    setState(() => _barcodeOwner = owner);
   }
 
   /// Scan: ask before replacing typed boxes (Q6), take or pick the photo,

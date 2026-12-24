@@ -13,6 +13,7 @@ import 'package:pinggan_app/data/label_photo_picker.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
 import 'package:pinggan_app/features/log_food/log_food_screen.dart';
+import 'package:pinggan_app/features/log_food/scan_barcode_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
 import 'support/fake_barcode_camera.dart';
@@ -77,6 +78,29 @@ void main() {
     await settle(tester);
   }
 
+  /// Types a 30 g bar's label, then scrolls down to its barcode.
+  Future<void> fillLabel(WidgetTester tester, {required String name}) async {
+    for (final (label, value) in [
+      ('Name', name),
+      ('Serving Size', '30'),
+      ('Energy', '120'),
+      ('Protein', '6'),
+      ('Carbs', '15'),
+      ('Fat', '4'),
+    ]) {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+      await tester.pump();
+    }
+    await tester.scrollUntilVisible(
+      find.text(bar),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+  }
+
   Future<T> ask<T>(WidgetTester tester, Future<T> Function() query) async =>
       (await tester.runAsync(query)) as T;
 
@@ -126,24 +150,7 @@ void main() {
     expect(find.text('New Barcode'), findsOneWidget);
     await tap(tester, find.widgetWithText(FilledButton, 'Add From Label'));
 
-    Future<void> type(String label, String value) async {
-      final field = find.widgetWithText(TextFormField, label);
-      await tester.ensureVisible(field);
-      await tester.enterText(field, value);
-      await tester.pump();
-    }
-
-    await type('Name', 'Oat Bar');
-    await type('Serving Size', '30');
-    await type('Energy', '120');
-    await type('Protein', '6');
-    await type('Carbs', '15');
-    await type('Fat', '4');
-    await tester.scrollUntilVisible(
-      find.text(bar),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await fillLabel(tester, name: 'Oat Bar');
     await tap(tester, find.text('Save to My Foods'));
 
     // Straight on to logging it; the next scan finds it.
@@ -223,6 +230,86 @@ void main() {
     expect(find.text('Camera Not Allowed'), findsNothing);
     await tap(tester, find.byTooltip('Turn light on'));
     expect(find.byTooltip('Turn light off'), findsOneWidget);
+    await close(tester);
+  });
+
+  // Flutter's Navigator ignores touches until the next frame after a page
+  // opens or closes, and then the new page or sheet covers the old one. So
+  // no guard is needed as long as these pass. (A slower second tap lands
+  // beside the amount sheet and closes it, as anywhere on Log Food.)
+  for (final gap in [null, 0, 16, 100]) {
+    Future<void> doubleTap(WidgetTester tester, Offset at) async {
+      await tester.tapAt(at);
+      if (gap != null) await tester.pump(Duration(milliseconds: gap));
+      await tester.tapAt(at);
+      await settle(tester);
+    }
+
+    final when = gap == null ? 'in one frame' : '$gap ms apart';
+
+    testWidgets('two taps on Scan barcode $when open one scanner', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.pageBack();
+      await settle(tester);
+      final button = find.byTooltip('Scan barcode');
+      await doubleTap(tester, tester.getCenter(button));
+      expect(
+        find.byType(ScanBarcodeScreen, skipOffstage: false),
+        findsOneWidget,
+      );
+      await tester.pageBack();
+      await settle(tester);
+      expect(button, findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('two taps on a food $when close only the food list', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        seed: () => db.addLabelFood(name: 'Oat Bar', values: values),
+      );
+      camera.see([bar]);
+      await settle(tester);
+      await tap(tester, find.text('Choose a Saved Food'));
+      await doubleTap(tester, tester.getCenter(find.text('Oat Bar').last));
+      expect(find.text('Choose a Food'), findsNothing);
+      expect(find.byType(LogFoodScreen), findsOneWidget);
+      expect((await ask(tester, () => db.foodByBarcode(bar)))?.name, 'Oat Bar');
+      await close(tester);
+    });
+  }
+
+  testWidgets('saving a label with another food\'s barcode moves it', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      seed: () =>
+          db.addLabelFood(name: 'Oat Bar', values: values, barcode: bar),
+    );
+    camera.see([bar]);
+    await settle(tester);
+    await tap(tester, find.text('Wrong Food?'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Add From Label'));
+    await fillLabel(tester, name: 'Nut Bar');
+    expect(find.textContaining('It opens Oat Bar now'), findsOneWidget);
+    await tap(tester, find.text('Save to My Foods'));
+    expect((await ask(tester, () => db.foodByBarcode(bar)))?.name, 'Nut Bar');
+    await close(tester);
+  });
+
+  testWidgets('camera broken: offers Try Again, not the settings', (
+    tester,
+  ) async {
+    await open(tester, problem: BarcodeCameraProblem.unavailable);
+    expect(find.text('Camera Not Available'), findsOneWidget);
+    expect(find.text('Open Phone Settings'), findsNothing);
+    await tap(tester, find.text('Try Again'));
+    expect(find.text('Camera Not Available'), findsNothing);
     await close(tester);
   });
 
