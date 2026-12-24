@@ -44,13 +44,24 @@ class NotificationReminderScheduler implements ReminderScheduler {
   /// together can't undo each other's bookings.
   final _queue = SerialQueue();
 
-  static const _reminders = NotificationDetails(
+  /// High importance: at the default one, a reminder that comes while the
+  /// screen is off doesn't light it up or pop up.
+  static final _reminders = NotificationDetails(
     android: AndroidNotificationDetails(
-      'reminders',
+      'reminders_popup',
       'Reminders',
       channelDescription: 'Meal, weigh-in and workout reminders you turned on.',
+      importance: Importance.high,
+      priority: Priority.high,
+      // Two long buzzes (off, on, off, on in ms). The phone's own single
+      // one is easy to miss.
+      vibrationPattern: Int64List.fromList([0, 500, 250, 500]),
     ),
   );
+
+  /// The channel before [_reminders], at default importance. Android never
+  /// lets an app raise a channel's importance, so it was replaced.
+  static const _oldChannel = 'reminders';
 
   static const _budget = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -87,6 +98,13 @@ class NotificationReminderScheduler implements ReminderScheduler {
     for (final p in bookings.plans) {
       await _book(plugin, p);
     }
+    // Last, so that nothing booked still uses it: a reminder that comes on
+    // a deleted channel would bring it back.
+    await plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.deleteNotificationChannel(channelId: _oldChannel);
   });
 
   Future<void> _book(

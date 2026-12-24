@@ -23,6 +23,7 @@ class FakePhone {
   /// What was asked for each booked ID.
   final booked = <int, Map<Object?, Object?>>{};
   final showing = <int>{};
+  final deletedChannels = <String>{};
 
   /// Every call made, in order.
   final calls = <String>[];
@@ -48,6 +49,10 @@ class FakePhone {
 
   String? modeOf(int id) =>
       (booked[id]!['platformSpecifics']! as Map)['scheduleMode'] as String?;
+
+  /// How [id] was booked to alert: its channel, importance and so on.
+  Map<Object?, Object?> alertOf(int id) =>
+      booked[id]!['platformSpecifics']! as Map<Object?, Object?>;
 
   /// The user taps a notification while the app is running.
   Future<void> tap(String? payload) => _messenger.handlePlatformMessage(
@@ -91,6 +96,8 @@ class FakePhone {
         final id = (call.arguments as Map)['id'] as int;
         booked.remove(id);
         showing.remove(id);
+      case 'deleteNotificationChannel':
+        deletedChannels.add(call.arguments as String);
       case 'cancelAll':
         booked.clear();
         showing.clear();
