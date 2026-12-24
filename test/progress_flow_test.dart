@@ -19,6 +19,7 @@ import 'package:pinggan_app/data/seed/bundled_exercises.dart';
 import 'package:pinggan_app/domain/progress.dart';
 import 'package:pinggan_app/features/common/widgets.dart';
 import 'package:pinggan_app/features/progress/progress_screen.dart';
+import 'package:pinggan_app/features/progress/weight_chart.dart';
 import 'package:pinggan_app/features/shell/home_shell.dart';
 import 'package:pinggan_app/theme/tokens.dart';
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pinggan_app/data/adaptive_queries.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/plan_queries.dart';
@@ -10,11 +11,22 @@ import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/workout_queries.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
 
-/// Takes away what schema 6 added, to build an older database.
-Future<void> dropSchema6(AppDatabase db) =>
-    db.customStatement('ALTER TABLE splits DROP COLUMN queue_start');
+import '../support/seed_profile.dart';
 
-/// Takes away what schemas 5 (item 14) and 6 added, to build an older
+/// Takes away what schema 7 (item 16) added, to build an older database.
+Future<void> dropSchema7(AppDatabase db) async {
+  await db.customStatement('DROP TABLE target_adjustments');
+  await db.customStatement('DROP TABLE adaptive_pauses');
+  await db.customStatement('DROP TABLE day_marks');
+}
+
+/// Takes away what schemas 6 and 7 added, to build an older database.
+Future<void> dropSchema6(AppDatabase db) async {
+  await dropSchema7(db);
+  await db.customStatement('ALTER TABLE splits DROP COLUMN queue_start');
+}
+
+/// Takes away what schemas 5 (item 14) to 7 added, to build an older
 /// database.
 Future<void> dropSchema5(AppDatabase db) async {
   await dropSchema6(db);
@@ -181,5 +193,29 @@ void main() {
     expect(split.startDate, '2026-11-23');
     expect(split.rollMissedDays, isTrue);
     expect(split.queueStart, isNull);
+  });
+
+  test('a schema 6 database upgrades: check-ins can be saved', () async {
+    final dir = await Directory.systemTemp.createTemp('pinggan_migration');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/pinggan.sqlite');
+
+    final old = AppDatabase(NativeDatabase(file));
+    await seedProfile(old, day: '2026-12-01');
+    await dropSchema7(old);
+    await old.customStatement('PRAGMA user_version = 6');
+    await old.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    expect((await db.watchActiveGoal().first)!.kcalTarget, 2000);
+    expect(await db.watchCheckIns().first, isEmpty);
+    await db.pauseAdaptive('2026-12-10', PauseReason.sick);
+    expect(await db.watchPauses().first, hasLength(1));
+    await db.setPartlyLogged('2026-12-10', true);
+    expect(
+      await db.watchDayMarks('2026-12-10', '2026-12-10').first,
+      hasLength(1),
+    );
   });
 }

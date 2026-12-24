@@ -2,6 +2,7 @@ import '../data/database.dart';
 import '../data/queries.dart';
 import 'food_name.dart';
 import 'food_value.dart' show minProteinKcalShare;
+import 'targets.dart';
 import 'training.dart';
 
 /// The Progress tab's sums (FR-DASH-2, 3). Pure functions over rows the
@@ -28,31 +29,85 @@ int _dayNo(String isoDate) {
 /// Whole days from [from] to [to], both 'YYYY-MM-DD'.
 int daysBetween(String from, String to) => _dayNo(to) - _dayNo(from);
 
-/// The straight line that fits the weigh-ins best (least squares): the
-/// weight it gives on [from], the first weigh-in's day, and its change
-/// per day. One heavy morning moves it a little, not a lot.
+/// The straight line that fits the weigh-ins best (least squares, with
+/// odd weigh-ins counting for less): the weight it gives on [from], the
+/// first weigh-in's day, and its change per day. One heavy morning moves
+/// it a little, not a lot.
 typedef WeightTrend = ({String from, double startKg, double kgPerDay});
+
+/// A weigh-in further than this from the trend counts for less: more than
+/// a day's normal swing in water and food.
+const oddWeighInKg = 1.5;
 
 /// The fitted line through [points], oldest first. Null with fewer than
 /// two weigh-ins or under a week between the first and last: too little
 /// to call a trend.
+///
+/// Weigh-ins are first compared with the median line (Theil-Sen), which a
+/// few odd ones can't pull. Those within [oddWeighInKg] of it count in
+/// full, so ordinary data gives the plain least-squares line; the rest
+/// count for less the further off they are.
 WeightTrend? weightTrend(List<WeightPoint> points) {
   if (points.length < 2) return null;
   final first = points.first.date;
   final xs = [for (final p in points) daysBetween(first, p.date).toDouble()];
+  final ys = [for (final p in points) p.kg];
   if (xs.last - xs.first < 7) return null;
-  final n = points.length;
-  final mx = xs.reduce((a, b) => a + b) / n;
-  final my = points.fold(0.0, (a, p) => a + p.kg) / n;
-  var num = 0.0;
-  var den = 0.0;
-  for (var i = 0; i < n; i++) {
-    num += (xs[i] - mx) * (points[i].kg - my);
-    den += (xs[i] - mx) * (xs[i] - mx);
+
+  final slope = _median([
+    for (var i = 0; i < xs.length; i++)
+      for (var j = i + 1; j < xs.length; j++)
+        if (xs[j] != xs[i]) (ys[j] - ys[i]) / (xs[j] - xs[i]),
+  ]);
+  final start = _median([
+    for (var i = 0; i < xs.length; i++) ys[i] - slope * xs[i],
+  ]);
+  final weights = [
+    for (var i = 0; i < xs.length; i++)
+      () {
+        final off = (ys[i] - start - slope * xs[i]).abs();
+        final share = off <= oddWeighInKg ? 1.0 : oddWeighInKg / off;
+        return share * share;
+      }(),
+  ];
+  final fit = _fitLine(xs, ys, weights);
+  return (from: first, startKg: fit.start, kgPerDay: fit.slope);
+}
+
+/// Whether [w] is over 2 kg from [before], the weigh-in of the day before:
+/// more than a body gains or loses in a day, so mostly water.
+bool unusualWeighIn(WeightPoint w, WeightPoint? before) =>
+    before != null &&
+    daysBetween(before.date, w.date) == 1 &&
+    (w.kg - before.kg).abs() > 2;
+
+double _median(List<double> values) {
+  final v = values..sort();
+  final mid = v.length ~/ 2;
+  return v.length.isOdd ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+}
+
+/// Weighted least squares. The caller makes sure the [xs] aren't all equal.
+({double start, double slope}) _fitLine(
+  List<double> xs,
+  List<double> ys,
+  List<double> weights,
+) {
+  var w = 0.0, mx = 0.0, my = 0.0;
+  for (var i = 0; i < xs.length; i++) {
+    w += weights[i];
+    mx += weights[i] * xs[i];
+    my += weights[i] * ys[i];
   }
-  if (den == 0) return null;
+  mx /= w;
+  my /= w;
+  var num = 0.0, den = 0.0;
+  for (var i = 0; i < xs.length; i++) {
+    num += weights[i] * (xs[i] - mx) * (ys[i] - my);
+    den += weights[i] * (xs[i] - mx) * (xs[i] - mx);
+  }
   final slope = num / den;
-  return (from: first, startKg: my - slope * mx, kgPerDay: slope);
+  return (start: my - slope * mx, slope: slope);
 }
 
 /// The trend's weight on [date] ('YYYY-MM-DD').
@@ -157,12 +212,12 @@ enum Nutrient {
     fat => d.fatG,
   };
 
-  /// The day's target from the goal.
-  int targetOf(Goal g) => switch (this) {
-    kcal => g.kcalTarget,
-    protein => g.proteinG,
-    carbs => g.carbG,
-    fat => g.fatG,
+  /// The day's target.
+  int targetOf(DayTargets t) => switch (this) {
+    kcal => t.kcal,
+    protein => t.proteinG,
+    carbs => t.carbG,
+    fat => t.fatG,
   };
 }
 

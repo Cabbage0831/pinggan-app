@@ -22,6 +22,15 @@ class BodyInput {
   final double weightKg;
   final ActivityLevel activity;
   final int trainingDays;
+
+  BodyInput withWeight(double kg) => BodyInput(
+    sex: sex,
+    age: age,
+    heightCm: heightCm,
+    weightKg: kg,
+    activity: activity,
+    trainingDays: trainingDays,
+  );
 }
 
 /// A goal as the user asked for it (FR-ACC-4).
@@ -93,8 +102,8 @@ double bmrMifflinStJeor(BodyInput b) =>
 ///
 /// Starts from the common exercise-day factors (1.2 none, 1.375 for 1–2
 /// days, 1.55 for 3–5, 1.725 for 6–7) and adds 0.1 per step of activity
-/// outside the gym. An estimate: FR-ACC-9 later corrects it from the
-/// weight trend.
+/// outside the gym. An estimate: the weekly check-in corrects it from the
+/// weight trend (FR-ACC-9, adaptive.dart).
 double activityFactor(ActivityLevel activity, int trainingDays) {
   final exercise = switch (trainingDays) {
     <= 0 => 1.2,
@@ -127,10 +136,15 @@ double proteinPerKg(GoalType type) =>
 const fatPerKg = 0.9;
 const minFatPerKg = 0.6;
 
-/// Daily calorie and macro targets for a body and goal (FR-ACC-5, 6, 11, 12).
-Targets computeTargets(BodyInput body, GoalInput goal) {
-  final bmr = bmrMifflinStJeor(body);
-  final tdee = bmr * activityFactor(body.activity, body.trainingDays);
+/// The formula's guess at the daily burn: BMR × activity.
+double formulaBurn(BodyInput body) =>
+    bmrMifflinStJeor(body) * activityFactor(body.activity, body.trainingDays);
+
+/// Daily calorie and macro targets for a body and goal (FR-ACC-5, 6, 11,
+/// 12). [tdeeOverride] is the burn learned from the user's own logs
+/// (FR-ACC-9), used in place of [formulaBurn].
+Targets computeTargets(BodyInput body, GoalInput goal, {double? tdeeOverride}) {
+  final tdee = tdeeOverride ?? formulaBurn(body);
   final warnings = <TargetWarning>{};
 
   var rate = goal.type == GoalType.maintain ? 0.0 : goal.rateKgPerWeek;
@@ -158,27 +172,50 @@ Targets computeTargets(BodyInput body, GoalInput goal) {
   }
 
   final kcalTarget = (kcal / 10).round() * 10;
-  final protein = (body.weightKg * proteinPerKg(goal.type)).round();
-  var fat = (body.weightKg * fatPerKg).round();
-  var carbKcal = kcalTarget - protein * 4 - fat * 9;
+  final macros = splitMacros(
+    kcal: kcalTarget,
+    weightKg: body.weightKg,
+    proteinG: proteinTarget(goal.type, body.weightKg),
+  );
+
+  return Targets(
+    bmr: bmrMifflinStJeor(body),
+    tdee: tdee,
+    kcal: kcalTarget,
+    proteinG: macros.proteinG,
+    carbG: macros.carbG,
+    fatG: macros.fatG,
+    rateKgPerWeek: rate,
+    warnings: warnings,
+  );
+}
+
+/// Grams of protein a day for a goal at [weightKg].
+int proteinTarget(GoalType type, double weightKg) =>
+    (weightKg * proteinPerKg(type)).round();
+
+/// Shares [kcal] out: [proteinG] as given, fat by body weight, and carbs
+/// with what's left.
+DayTargets splitMacros({
+  required int kcal,
+  required double weightKg,
+  required int proteinG,
+}) {
+  var fat = (weightKg * fatPerKg).round();
+  var carbKcal = kcal - proteinG * 4 - fat * 9;
   if (carbKcal < 0) {
     // Very low targets: trim fat towards its minimum before carbs go negative.
     fat = math.max(
-      (body.weightKg * minFatPerKg).round(),
-      ((kcalTarget - protein * 4) / 9).floor(),
+      (weightKg * minFatPerKg).round(),
+      ((kcal - proteinG * 4) / 9).floor(),
     );
-    carbKcal = kcalTarget - protein * 4 - fat * 9;
+    carbKcal = kcal - proteinG * 4 - fat * 9;
   }
-
-  return Targets(
-    bmr: bmr,
-    tdee: tdee,
-    kcal: kcalTarget,
-    proteinG: protein,
+  return DayTargets(
+    kcal: kcal,
+    proteinG: proteinG,
     carbG: math.max(0, carbKcal / 4).round(),
     fatG: fat,
-    rateKgPerWeek: rate,
-    warnings: warnings,
   );
 }
 

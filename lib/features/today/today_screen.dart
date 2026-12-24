@@ -8,11 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
+import '../../data/adaptive_queries.dart';
 import '../../data/database.dart';
 import '../../data/getting_started_queries.dart';
 import '../../data/plan_queries.dart';
 import '../../data/price_queries.dart';
 import '../../data/queries.dart';
+import '../../domain/adaptive.dart';
 import '../../domain/food_name.dart';
 import '../../domain/getting_started.dart';
 import '../../domain/nutrition.dart';
@@ -20,6 +22,8 @@ import '../../domain/meal_planner.dart';
 import '../../domain/pricing.dart';
 import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
+import '../adaptive/adaptive_note_card.dart';
+import '../adaptive/check_in_screen.dart';
 import '../common/load_state.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
@@ -90,7 +94,15 @@ class TodayScreen extends ConsumerWidget {
         ref.watch(paymentsBetweenProvider(week)).value ?? const <MealPayment>[];
     final todayPayments = weekPayments.where((p) => p.date == day).toList();
     final profile = ref.watch(profileProvider).value;
-    final targets = ref.watch(dayTargetsProvider(now.weekday));
+    final targets = ref.watch(dayTargetsOnProvider(day));
+    final adjustment = ref.watch(targetsInForceProvider(day))?.adjustment;
+    final adaptive =
+        (ref.watch(adaptiveModeProvider).value ?? AdaptiveMode.off) !=
+        AdaptiveMode.off;
+    final mark =
+        (ref.watch(dayMarksProvider((day, day))).value ?? const []).firstOrNull;
+    // Applies a due check-in in Automatic mode.
+    ref.watch(autoCheckInProvider(isoDay(today)));
     final showPlan = ref.watch(_showPlanProvider);
     final startedSteps = ref.watch(gettingStartedDoneProvider);
     final started = ref.watch(gettingStartedProvider);
@@ -107,7 +119,14 @@ class TodayScreen extends ConsumerWidget {
     if (goal == null ||
         targets == null ||
         !(startedSteps.hasValue || startedSteps.hasError)) {
-      return LoadingOrFailed('Your goal', states: [goalState]);
+      return LoadingOrFailed(
+        'Your goal',
+        states: [
+          goalState,
+          ref.watch(goalsProvider),
+          ref.watch(checkInsProvider),
+        ],
+      );
     }
 
     final eaten = totalOf(entries);
@@ -267,6 +286,7 @@ class TodayScreen extends ConsumerWidget {
                   ),
                 ),
         ),
+        if (offset == 0) AdaptiveNoteCard(today: day),
         DayReceipt(
           eaten: eaten,
           targets: targets,
@@ -275,6 +295,10 @@ class TodayScreen extends ConsumerWidget {
           budgetRm: profile?.weeklyBudgetRm,
           isToday: offset == 0,
           weekOf: monday == mondayOf(today) ? null : isoDay(monday),
+          adjustedOn: adjustment?.date,
+          onAdjusted: adjustment == null
+              ? null
+              : () => open(CheckInScreen.past(adjustment.id)),
           onAddPrices: switch (firstUnpricedSlot(
             slots,
             entries,
@@ -342,11 +366,32 @@ class TodayScreen extends ConsumerWidget {
                           payment: todayPayments
                               .where((p) => p.slot == slot)
                               .firstOrNull,
+                          skipped: isSkipped(mark, slot),
+                          onSkip: adaptive && mainMeals.contains(slot)
+                              ? (v) => ref
+                                    .read(databaseProvider)
+                                    .setMealSkipped(day, slot, v)
+                              : null,
                           onOpen: () =>
                               open(MealDetailScreen(day: day, slot: slot)),
                           onAdd: () => open(
                             LogFoodScreen(slot: slot, day: day, pushed: true),
                           ),
+                        ),
+                      ],
+                      // For a day that looks complete but isn't.
+                      if (adaptive &&
+                          ((mark?.partlyLogged ?? false) ||
+                              mealsAllDone(entries, mark))) ...[
+                        const Divider(),
+                        SwitchRow(
+                          title: 'Didn\'t Log Everything',
+                          subtitle: 'Leaves this day out of your check-in.',
+                          padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                          value: mark?.partlyLogged ?? false,
+                          onChanged: (v) => ref
+                              .read(databaseProvider)
+                              .setPartlyLogged(day, v),
                         ),
                       ],
                     ],
@@ -395,12 +440,20 @@ class _MealRow extends StatelessWidget {
     required this.slot,
     required this.entries,
     required this.payment,
+    required this.skipped,
+    required this.onSkip,
     required this.onOpen,
     required this.onAdd,
   });
   final MealSlot slot;
   final List<MealEntry> entries;
   final MealPayment? payment;
+
+  /// Marked as skipped on purpose, so the day still counts as complete.
+  final bool skipped;
+
+  /// Marks it skipped or not; null when that isn't asked.
+  final ValueChanged<bool>? onSkip;
   final VoidCallback onOpen;
   final VoidCallback onAdd;
 
@@ -417,10 +470,23 @@ class _MealRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(slotName(slot), style: text.titleSmall),
-                  Text('Not logged yet', style: text.bodySmall),
+                  Text(
+                    skipped && onSkip != null ? 'Skipped' : 'Not logged yet',
+                    style: text.bodySmall,
+                  ),
                 ],
               ),
             ),
+            if (onSkip case final onSkip?)
+              TextButton(
+                onPressed: () => onSkip(!skipped),
+                child: Text(
+                  skipped ? 'Undo' : 'Skip',
+                  semanticsLabel:
+                      '${skipped ? 'Undo skipping' : 'Skip'} '
+                      '${slotName(slot)}',
+                ),
+              ),
             OutlinedButton(onPressed: onAdd, child: const Text('Add Food')),
           ],
         ),

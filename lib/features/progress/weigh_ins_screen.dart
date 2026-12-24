@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/progress_queries.dart';
 import '../../data/queries.dart';
+import '../../domain/progress.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import '../common/load_state.dart';
@@ -113,7 +114,18 @@ class WeighInsScreen extends ConsumerWidget {
                     if (i > 0) const Divider(),
                     ListTile(
                       title: Text('${kgLabel(w.weightKg)} kg'),
-                      subtitle: Text(_longDate(w.date)),
+                      subtitle: Text(
+                        unusualWeighIn(
+                              (date: w.date, kg: w.weightKg),
+                              switch (weights.elementAtOrNull(i + 1)) {
+                                final b? => (date: b.date, kg: b.weightKg),
+                                null => null,
+                              },
+                            )
+                            ? '${_longDate(w.date)}\nUnusual jump, probably '
+                                  'water'
+                            : _longDate(w.date),
+                      ),
                       onTap: () => edit(w),
                       trailing: PopupMenuButton<bool>(
                         tooltip: 'More for ${_longDate(w.date)}',

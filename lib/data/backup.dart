@@ -29,6 +29,8 @@ const _settingKeys = {
   'theme_mode',
   'reduce_motion',
   'getting_started',
+  'adaptive_targets',
+  'check_in_day',
 };
 
 /// AppMeta keys that say the bundled lists are loaded. Cleared after a

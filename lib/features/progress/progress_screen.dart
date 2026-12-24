@@ -1,20 +1,25 @@
+import 'dart:math' as math;
+
 import 'package:clock/clock.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/progress_queries.dart';
 import '../../data/queries.dart';
+import '../../domain/adaptive.dart';
 import '../../domain/pricing.dart';
 import '../../domain/progress.dart';
 import '../../domain/splits.dart';
 import '../../domain/targets.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
+import '../adaptive/burn_card.dart';
 import '../common/load_state.dart';
 import '../common/chart_tip.dart';
 import '../common/empty_state.dart';
@@ -22,6 +27,7 @@ import '../common/widgets.dart';
 import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
 import 'weigh_ins_screen.dart';
+import 'weight_chart.dart';
 import 'workout_history_screen.dart';
 
 /// The lift picked on the strength card; null = the one trained most.
@@ -75,10 +81,6 @@ String _weekTitle(int offset) => switch (offset) {
   -1 => 'Last Week',
   _ => '${-offset} Weeks Ago',
 };
-
-/// "12 Dec · 76.6 kg": the tooltip on a weigh-in.
-String weighInTip(WeightPoint p) =>
-    '${shortDate(p.date)} · ${kgLabel(p.kg)} kg';
 
 /// "Fri · 1,950 kcal": the tooltip on a day's bar.
 String intakeTip(DayIntake d, Nutrient n) {
@@ -138,8 +140,20 @@ class ProgressScreen extends ConsumerWidget {
     final workouts =
         ref.watch(workoutHistoryProvider).value ?? const <SessionLog>[];
     final picked = ref.watch(_pickedLiftProvider);
-    if (goal == null) {
-      return LoadingOrFailed('Your goal', states: [goalState]);
+    final targets = [
+      for (var i = 0; i < 7; i++)
+        ref.watch(targetsInForceProvider(addDays(week.$1, i)))?.targets,
+    ].nonNulls.toList();
+    final checkIns = burnHistory(ref.watch(checkInsProvider).value ?? const []);
+    if (goal == null || targets.isEmpty) {
+      return LoadingOrFailed(
+        'Your goal',
+        states: [
+          goalState,
+          ref.watch(goalsProvider),
+          ref.watch(checkInsProvider),
+        ],
+      );
     }
 
     final history = oneRmHistory(sets);
@@ -169,6 +183,11 @@ class ProgressScreen extends ConsumerWidget {
           goal: goal,
           onLog: () => _logWeight(context, ref, today, latest?.weightKg),
         ),
+        // Once a weekly check-in has something to show (item 16).
+        if (checkIns.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          BurnCard(history: checkIns),
+        ],
         const SizedBox(height: 12),
         _ProteinValueCard(
           values: proteinPerRinggit(windowEntries, windowPayments),
@@ -196,7 +215,7 @@ class ProgressScreen extends ConsumerWidget {
         _IntakeCard(
           week: weekIntake(monday, weekEntries),
           today: today,
-          goal: goal,
+          targets: targets,
           // With "More on Training Days", the line is the week's average.
           cycling: ref.watch(dayTargetsProvider(1))?.kind != DayKind.flat,
           thisWeek: thisWeek,
@@ -256,23 +275,6 @@ TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
       fontSize: size,
       fontWeight: FontWeight.w600,
     );
-
-/// Chart labels: small, muted, and with digits all one width.
-TextStyle _axisStyle(BuildContext context) => TextStyle(
-  fontFamily: AppFonts.body,
-  fontSize: 12,
-  color: context.colors.textMuted,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
-
-/// Room for chart labels, grown with the phone's text size so large text
-/// isn't cut off.
-double _scaled(BuildContext context, double size) =>
-    MediaQuery.textScalerOf(context).scale(size);
-
-/// Text on the tooltip bubble of a chart.
-TextStyle _tipStyle(BuildContext context) => _axisStyle(context)
-    .copyWith(color: context.colors.onHighlight, fontWeight: FontWeight.w600);
 
 /// A heading over a group of cards, with an optional control at the right
 /// (the week switcher). It wraps under large text instead of clipping.
@@ -398,7 +400,7 @@ class _WeightCard extends StatelessWidget {
             excludeSemantics: true,
             child: SizedBox(
               height: 136,
-              child: _WeightChart(
+              child: WeightChart(
                 points: points,
                 from: from,
                 to: to,
@@ -407,7 +409,7 @@ class _WeightCard extends StatelessWidget {
               ),
             ),
           ),
-          if (plan != null) const _ChartKey(),
+          if (plan != null) const WeightChartKey(),
           Text(switch (rate) {
             null => 'Weigh in over a week or more to see your trend.',
             final r => paceSentence(goal.type, goal.rateKgPerWeek, r),
@@ -478,266 +480,6 @@ class _PacePill extends StatelessWidget {
   }
 }
 
-class _WeightChart extends StatelessWidget {
-  const _WeightChart({
-    required this.points,
-    required this.from,
-    required this.to,
-    required this.trend,
-    required this.plan,
-  });
-  final List<WeightPoint> points;
-  final String from;
-  final String to;
-  final WeightTrend? trend;
-  final WeightTrend? plan;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final first = points.first.date;
-    final last = points.last.date;
-    double x(String date) => daysBetween(from, date).toDouble();
-    List<FlSpot> line(WeightTrend t) => [
-      FlSpot(x(first), trendKgOn(t, first)),
-      FlSpot(x(last), trendKgOn(t, last)),
-    ];
-    final trendSpots = trend == null ? null : line(trend!);
-    final planSpots = plan == null ? null : line(plan!);
-    final axis = weightAxis([
-      for (final p in points) p.kg,
-      for (final s in [...?trendSpots, ...?planSpots]) s.y,
-    ]);
-    final lastX = x(to);
-
-    // The weigh-ins as dots only: the line through them is the trend.
-    final dots = LineChartBarData(
-      spots: [for (final p in points) FlSpot(x(p.date), p.kg)],
-      barWidth: 0,
-      color: Colors.transparent,
-      dotData: FlDotData(
-        getDotPainter: (spot, _, bar, i) => i == bar.spots.length - 1
-            ? FlDotCirclePainter(radius: 4.5, color: primary, strokeWidth: 0)
-            : FlDotCirclePainter(
-                radius: 3,
-                color: context.colors.surface,
-                strokeColor: primary,
-                strokeWidth: 1.5,
-              ),
-      ),
-    );
-    final bars = [
-      if (planSpots != null)
-        LineChartBarData(
-          spots: planSpots,
-          color: context.colors.textMuted,
-          barWidth: 1.5,
-          dashArray: const [5, 4],
-          dotData: const FlDotData(show: false),
-        ),
-      if (trendSpots != null)
-        LineChartBarData(
-          spots: trendSpots,
-          color: primary,
-          barWidth: 2.5,
-          isStrokeCapRound: true,
-          dotData: const FlDotData(show: false),
-        ),
-    ];
-    // The weigh-in dots are last, so their index is the count before them.
-    final dotsIndex = bars.length;
-    return ChartTip(
-      builder: (context, tip, onTouch) {
-        // A tip left from before a weigh-in was deleted shows nothing.
-        final i = tip != null && tip < dots.spots.length ? tip : null;
-        final shown = dots.copyWith(showingIndicators: [?i]);
-        return LineChart(
-          LineChartData(
-            minX: 0,
-            maxX: lastX,
-            minY: axis.lo,
-            maxY: axis.hi,
-            clipData: const FlClipData.none(),
-            // Tooltips on a tap or long press only (see ChartTip).
-            showingTooltipIndicators: [
-              if (i != null)
-                ShowingTooltipIndicators([
-                  LineBarSpot(shown, dotsIndex, shown.spots[i]),
-                ]),
-            ],
-            lineTouchData: LineTouchData(
-              handleBuiltInTouches: false,
-              touchCallback: (event, response) => onTouch(
-                event,
-                response?.lineBarSpots
-                    ?.where((s) => s.barIndex == dotsIndex)
-                    .firstOrNull
-                    ?.spotIndex,
-              ),
-              touchSpotThreshold: 24,
-              getTouchedSpotIndicator: (bar, indexes) => [
-                for (final _ in indexes)
-                  bar == shown
-                      ? TouchedSpotIndicatorData(
-                          FlLine(color: context.colors.divider, strokeWidth: 1),
-                          FlDotData(
-                            getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                              radius: 5,
-                              color: primary,
-                              strokeWidth: 0,
-                            ),
-                          ),
-                        )
-                      : null,
-              ],
-              touchTooltipData: LineTouchTooltipData(
-                getTooltipColor: (_) => context.colors.highlight,
-                tooltipBorder: BorderSide(
-                  color: context.colors.highlightBorder,
-                ),
-                fitInsideHorizontally: true,
-                fitInsideVertically: true,
-                getTooltipItems: (spots) => [
-                  for (final s in spots)
-                    s.barIndex == dotsIndex
-                        ? LineTooltipItem(
-                            weighInTip(points[s.spotIndex]),
-                            _tipStyle(context),
-                          )
-                        : null,
-                ],
-              ),
-            ),
-            borderData: FlBorderData(show: false),
-            gridData: FlGridData(
-              drawVerticalLine: false,
-              horizontalInterval: axis.step,
-              getDrawingHorizontalLine: (_) =>
-                  FlLine(color: context.colors.divider, strokeWidth: 1),
-            ),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(),
-              rightTitles: const AxisTitles(),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: _scaled(context, 36),
-                  interval: axis.step,
-                  getTitlesWidget: (v, meta) => SideTitleWidget(
-                    meta: meta,
-                    child: Text(kgLabel(v), style: _axisStyle(context)),
-                  ),
-                ),
-              ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: _scaled(context, 22),
-                  interval: lastX,
-                  getTitlesWidget: (v, meta) => SideTitleWidget(
-                    meta: meta,
-                    fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                    child: Text(
-                      shortDate(v == 0 ? from : to),
-                      style: _axisStyle(context),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            lineBarsData: [...bars, shown],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// What the weight chart's lines mean: "● Weigh-In  ― Trend  - - Plan".
-/// Shown once there is a trend (and so a plan line). The chart's own
-/// label already reads the numbers out, so this is left out for screen
-/// readers.
-class _ChartKey extends StatelessWidget {
-  const _ChartKey();
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final style = Theme.of(context).textTheme.bodySmall;
-    Widget item(CustomPainter sample, String label) => Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 6,
-      children: [
-        CustomPaint(size: const Size(18, 10), painter: sample),
-        Text(label, style: style),
-      ],
-    );
-    return ExcludeSemantics(
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        children: [
-          item(_KeySample.dot(primary, context.colors.surface), 'Weigh-In'),
-          item(_KeySample.line(primary), 'Trend'),
-          item(_KeySample.dashed(context.colors.textMuted), 'Plan'),
-        ],
-      ),
-    );
-  }
-}
-
-/// A small sample of a chart mark for [_ChartKey].
-class _KeySample extends CustomPainter {
-  _KeySample.dot(this.color, Color this.fill) : kind = _Mark.dot;
-  _KeySample.line(this.color) : kind = _Mark.line, fill = null;
-  _KeySample.dashed(this.color) : kind = _Mark.dashed, fill = null;
-
-  final Color color;
-  final Color? fill;
-  final _Mark kind;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final mid = size.height / 2;
-    final paint = Paint()
-      ..color = color
-      ..strokeCap = StrokeCap.round;
-    switch (kind) {
-      case _Mark.dot:
-        final c = Offset(size.width / 2, mid);
-        canvas.drawCircle(c, 3, Paint()..color = fill!);
-        canvas.drawCircle(
-          c,
-          3,
-          paint
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
-        );
-      case _Mark.line:
-        canvas.drawLine(
-          Offset(0, mid),
-          Offset(size.width, mid),
-          paint..strokeWidth = 2.5,
-        );
-      case _Mark.dashed:
-        paint.strokeWidth = 1.5;
-        for (var x = 0.0; x < size.width; x += 9) {
-          canvas.drawLine(
-            Offset(x, mid),
-            Offset((x + 5).clamp(0, size.width), mid),
-            paint,
-          );
-        }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_KeySample old) =>
-      old.color != color || old.fill != fill || old.kind != kind;
-}
-
-enum _Mark { dot, line, dashed }
-
 /// "‹ ›": steps the weekly cards back and forth. [onForward] is null on
 /// the current week, as there's nothing after it. The week's dates are the
 /// header's subtitle, so these buttons never move.
@@ -772,7 +514,7 @@ class _IntakeCard extends StatelessWidget {
   const _IntakeCard({
     required this.week,
     required this.today,
-    required this.goal,
+    required this.targets,
     required this.cycling,
     required this.thisWeek,
     required this.nutrient,
@@ -780,7 +522,10 @@ class _IntakeCard extends StatelessWidget {
   });
   final List<DayIntake> week;
   final String today;
-  final Goal goal;
+
+  /// Each day's targets, Monday to Sunday. A check-in or a new goal in the
+  /// week makes the line step.
+  final List<DayTargets> targets;
 
   /// Calories and carbs change by training day, so their line is the
   /// week's average target.
@@ -819,8 +564,18 @@ class _IntakeCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final n = nutrient;
     final avg = weekAverage(week, today, n);
-    final target = n.targetOf(goal).toDouble();
-    final top = week.fold(target, (a, d) => n.of(d) > a ? n.of(d) : a) * 1.15;
+    final lines = [for (final t in targets) n.targetOf(t).toDouble()];
+    final target = lines.last;
+    final steps = lines.any((v) => v != target);
+    final top =
+        [...lines, for (final d in week) n.of(d)].reduce(math.max) * 1.15;
+    final word = cycling && (n == Nutrient.kcal || n == Nutrient.carbs)
+        ? 'Avg Target'
+        : 'Target';
+    final targetLabel =
+        '$word ${n == Nutrient.kcal ? groupDigits(target) : grams(target)}';
+    final targetStyle = chartAxisStyle(context)
+        .copyWith(color: context.colors.text);
     final proteinAvg = n == Nutrient.kcal
         ? weekAverage(week, today, Nutrient.protein)
         : null;
@@ -865,128 +620,133 @@ class _IntakeCard extends StatelessWidget {
             // The bars grow from zero when the chart appears (t: 0 → 1);
             // after that fl_chart glides them to new values (nutrient,
             // week) with the same timing as every other bar.
-            child: AnimatedFill(
-              value: 1,
-              builder: (context, t) => ChartTip(
-                builder: (context, tip, onTouch) => BarChart(
-                  duration: t < 1 ? Duration.zero : fillDuration,
-                  curve: fillCurve,
-                  BarChartData(
-                    maxY: top,
-                    minY: 0,
-                    // Tooltips on a tap or long press only (see ChartTip).
-                    barTouchData: BarTouchData(
-                      handleBuiltInTouches: false,
-                      touchCallback: (event, response) =>
-                          onTouch(event, response?.spot?.touchedBarGroupIndex),
-                      touchTooltipData: BarTouchTooltipData(
-                        getTooltipColor: (_) => context.colors.highlight,
-                        tooltipBorder: BorderSide(
-                          color: context.colors.highlightBorder,
+            child: CustomPaint(
+              foregroundPainter: steps
+                  ? _StepLinePainter(
+                      values: lines,
+                      max: top,
+                      bottom: chartScaled(context, 22),
+                      color: context.colors.text,
+                      label: targetLabel,
+                      style: targetStyle,
+                      scaler: MediaQuery.textScalerOf(context),
+                    )
+                  : null,
+              child: AnimatedFill(
+                value: 1,
+                builder: (context, t) => ChartTip(
+                  builder: (context, tip, onTouch) => BarChart(
+                    duration: t < 1 ? Duration.zero : fillDuration,
+                    curve: fillCurve,
+                    BarChartData(
+                      maxY: top,
+                      minY: 0,
+                      // Tooltips on a tap or long press only (see ChartTip).
+                      barTouchData: BarTouchData(
+                        handleBuiltInTouches: false,
+                        touchCallback: (event, response) => onTouch(
+                          event,
+                          response?.spot?.touchedBarGroupIndex,
                         ),
-                        fitInsideHorizontally: true,
-                        fitInsideVertically: true,
-                        getTooltipItem: (group, _, _, _) => BarTooltipItem(
-                          intakeTip(week[group.x], n),
-                          _tipStyle(context),
+                        touchTooltipData: BarTouchTooltipData(
+                          getTooltipColor: (_) => context.colors.highlight,
+                          tooltipBorder: BorderSide(
+                            color: context.colors.highlightBorder,
+                          ),
+                          fitInsideHorizontally: true,
+                          fitInsideVertically: true,
+                          getTooltipItem: (group, _, _, _) => BarTooltipItem(
+                            intakeTip(week[group.x], n),
+                            chartTipStyle(context),
+                          ),
                         ),
                       ),
-                    ),
-                    borderData: FlBorderData(
-                      show: true,
-                      border: Border(
-                        bottom: BorderSide(color: context.colors.inputBorder),
+                      borderData: FlBorderData(
+                        show: true,
+                        border: Border(
+                          bottom: BorderSide(color: context.colors.inputBorder),
+                        ),
                       ),
-                    ),
-                    gridData: const FlGridData(show: false),
-                    alignment: BarChartAlignment.spaceAround,
-                    extraLinesData: ExtraLinesData(
-                      horizontalLines: [
-                        HorizontalLine(
-                          y: target,
-                          color: context.colors.text,
-                          strokeWidth: 1.25,
-                          dashArray: const [4, 4],
-                          label: HorizontalLineLabel(
-                            show: true,
-                            alignment: Alignment.topRight,
-                            padding: const EdgeInsets.only(bottom: 4),
-                            style: _axisStyle(context)
-                                .copyWith(color: context.colors.text),
-                            labelResolver: (_) {
-                              final word =
-                                  cycling &&
-                                      (n == Nutrient.kcal ||
-                                          n == Nutrient.carbs)
-                                  ? 'Avg Target'
-                                  : 'Target';
-                              return n == Nutrient.kcal
-                                  ? '$word ${groupDigits(goal.kcalTarget)}'
-                                  : '$word ${grams(n.targetOf(goal))}';
+                      gridData: const FlGridData(show: false),
+                      alignment: BarChartAlignment.spaceAround,
+                      extraLinesData: ExtraLinesData(
+                        horizontalLines: [
+                          if (!steps)
+                            HorizontalLine(
+                              y: target,
+                              color: context.colors.text,
+                              strokeWidth: 1.25,
+                              dashArray: const [4, 4],
+                              label: HorizontalLineLabel(
+                                show: true,
+                                alignment: Alignment.topRight,
+                                padding: const EdgeInsets.only(bottom: 4),
+                                style: targetStyle,
+                                labelResolver: (_) => targetLabel,
+                              ),
+                            ),
+                        ],
+                      ),
+                      titlesData: FlTitlesData(
+                        topTitles: const AxisTitles(),
+                        rightTitles: const AxisTitles(),
+                        leftTitles: const AxisTitles(),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: chartScaled(context, 22),
+                            getTitlesWidget: (v, meta) {
+                              final i = v.toInt();
+                              final isToday = week[i].date == today;
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  _days[i],
+                                  style: isToday
+                                      ? chartAxisStyle(context).copyWith(
+                                          color: context.colors.text,
+                                          fontWeight: FontWeight.w600,
+                                        )
+                                      : chartAxisStyle(context),
+                                ),
+                              );
                             },
                           ),
                         ),
+                      ),
+                      barGroups: [
+                        for (final (i, d) in week.indexed)
+                          BarChartGroupData(
+                            x: i,
+                            showingTooltipIndicators: [
+                              if (tip == i && d.logged) 0,
+                            ],
+                            barRods: [
+                              if (d.logged)
+                                BarChartRodData(
+                                  toY: n.of(d) * t,
+                                  width: 28,
+                                  // Today is still filling up: a light fill
+                                  // with an edge in the full colour, so the
+                                  // bar still reads at 3:1.
+                                  color: d.date == today
+                                      ? _todayColor(context.colors, n)
+                                      : _color(context.colors, n),
+                                  borderSide: d.date == today
+                                      ? BorderSide(
+                                          color: _color(context.colors, n),
+                                          width: 2,
+                                        )
+                                      : const BorderSide(
+                                          color: Colors.transparent,
+                                          width: 0,
+                                        ),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                            ],
+                          ),
                       ],
                     ),
-                    titlesData: FlTitlesData(
-                      topTitles: const AxisTitles(),
-                      rightTitles: const AxisTitles(),
-                      leftTitles: const AxisTitles(),
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: _scaled(context, 22),
-                          getTitlesWidget: (v, meta) {
-                            final i = v.toInt();
-                            final isToday = week[i].date == today;
-                            return SideTitleWidget(
-                              meta: meta,
-                              child: Text(
-                                _days[i],
-                                style: isToday
-                                    ? _axisStyle(context).copyWith(
-                                        color: context.colors.text,
-                                        fontWeight: FontWeight.w600,
-                                      )
-                                    : _axisStyle(context),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                    barGroups: [
-                      for (final (i, d) in week.indexed)
-                        BarChartGroupData(
-                          x: i,
-                          showingTooltipIndicators: [
-                            if (tip == i && d.logged) 0,
-                          ],
-                          barRods: [
-                            if (d.logged)
-                              BarChartRodData(
-                                toY: n.of(d) * t,
-                                width: 28,
-                                // Today is still filling up: a light fill
-                                // with an edge in the full colour, so the
-                                // bar still reads at 3:1.
-                                color: d.date == today
-                                    ? _todayColor(context.colors, n)
-                                    : _color(context.colors, n),
-                                borderSide: d.date == today
-                                    ? BorderSide(
-                                        color: _color(context.colors, n),
-                                        width: 2,
-                                      )
-                                    : const BorderSide(
-                                        color: Colors.transparent,
-                                        width: 0,
-                                      ),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                          ],
-                        ),
-                    ],
                   ),
                 ),
               ),
@@ -995,7 +755,7 @@ class _IntakeCard extends StatelessWidget {
         ),
         if (proteinAvg != null)
           Text(
-            'Protein avg ${grams(proteinAvg)} of ${goal.proteinG} g',
+            'Protein avg ${grams(proteinAvg)} of ${targets.last.proteinG} g',
             style: text.bodySmall,
           ),
       ],
@@ -1011,6 +771,78 @@ class _IntakeCard extends StatelessWidget {
     'Saturday',
     'Sunday',
   ];
+}
+
+/// The target line of a week in which the target changed: a dashed line at
+/// each day's value, with the last one labelled.
+class _StepLinePainter extends CustomPainter {
+  _StepLinePainter({
+    required this.values,
+    required this.max,
+    required this.bottom,
+    required this.color,
+    required this.label,
+    required this.style,
+    required this.scaler,
+  });
+
+  /// One a day, evenly spaced like the bars.
+  final List<double> values;
+
+  /// The value at the top of the chart.
+  final double max;
+
+  /// Room under the bars for the day letters.
+  final double bottom;
+  final Color color;
+  final String label;
+  final TextStyle style;
+  final TextScaler scaler;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final height = size.height - bottom;
+    final day = size.width / values.length;
+    double y(double v) => height * (1 - v / max);
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.25;
+    for (final (i, v) in values.indexed) {
+      for (var x = i * day; x < (i + 1) * day - 1; x += 8) {
+        canvas.drawLine(
+          Offset(x, y(v)),
+          Offset(math.min(x + 4, (i + 1) * day), y(v)),
+          paint,
+        );
+      }
+    }
+    final text = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    // Above the highest step it sits over, so no line runs through it.
+    final under = ((size.width - text.width) / day).floor().clamp(
+      0,
+      values.length - 1,
+    );
+    final highest = values.skip(under).reduce(math.max);
+    text.paint(
+      canvas,
+      Offset(size.width - text.width, y(highest) - text.height - 4),
+    );
+    text.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_StepLinePainter old) =>
+      !listEquals(old.values, values) ||
+      old.max != max ||
+      old.bottom != bottom ||
+      old.color != color ||
+      old.label != label ||
+      old.style != style ||
+      old.scaler != scaler;
 }
 
 extension on String {

@@ -13,6 +13,31 @@ import '../common/count_up.dart';
 import '../common/widgets.dart';
 import 'step_header.dart';
 
+/// Opens [GoalScreen] on the current goal. Null (nothing to open) until
+/// the profile and a weight are loaded.
+VoidCallback? goalEditor(BuildContext context, WidgetRef ref) {
+  final profile = ref.watch(profileProvider).value;
+  final weight = ref.watch(latestWeightProvider).value;
+  if (profile == null || weight == null) return null;
+  return () => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => GoalScreen(
+        body: BodyInput(
+          sex: profile.sex,
+          age: clock.now().year - profile.birthYear,
+          heightCm: profile.heightCm,
+          weightKg: weight.weightKg,
+          activity: profile.activityLevel,
+          trainingDays: profile.trainingDaysPerWeek,
+        ),
+        state: profile.state,
+        district: profile.district,
+        editing: true,
+      ),
+    ),
+  );
+}
+
 /// Onboarding step 3 (FR-ACC-4, 5, 6, 11, 12). Settings opens it with
 /// [editing] to change the goal.
 class GoalScreen extends ConsumerStatefulWidget {
@@ -82,9 +107,16 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
     super.dispose();
   }
 
+  /// The burn learned by the weekly check-ins, which a new goal keeps
+  /// (item 16, A12); null in onboarding and with adaptive targets off.
+  double? get _learnedBurn => widget.editing
+      ? ref.read(learnedBurnProvider(isoDay(clock.now())))
+      : null;
+
   Targets get _targets => computeTargets(
     widget.body,
     GoalInput(type: _type, rateKgPerWeek: _rate, overrideAck: _overrideAck),
+    tdeeOverride: _learnedBurn,
   );
 
   void _pickGoal(GoalType type) => setState(() {
@@ -160,6 +192,8 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // Rebuilds once it has loaded; [_targets] reads it.
+    ref.watch(learnedBurnProvider(isoDay(clock.now())));
     final t = _targets;
     final losing = _type == GoalType.cut || _type == GoalType.recomp;
 
@@ -262,7 +296,12 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
               ),
             ],
             const SizedBox(height: 14),
-            _TargetsCard(targets: t, body: widget.body, type: _type),
+            _TargetsCard(
+              targets: t,
+              body: widget.body,
+              type: _type,
+              learned: _learnedBurn != null,
+            ),
           ],
         ),
       ),
@@ -405,10 +444,14 @@ class _TargetsCard extends StatelessWidget {
     required this.targets,
     required this.body,
     required this.type,
+    required this.learned,
   });
   final Targets targets;
   final BodyInput body;
   final GoalType type;
+
+  /// The burn comes from the user's check-ins, not the formula.
+  final bool learned;
 
   @override
   Widget build(BuildContext context) {
@@ -495,7 +538,10 @@ class _TargetsCard extends StatelessWidget {
           ],
         ),
         Text(
-          'Estimates to start from. You can change them later in Settings.',
+          learned
+              ? 'What you burn comes from your weekly check-ins.'
+              : 'Estimates to start from. You can change them later in '
+                    'Settings.',
           style: onDark,
         ),
       ],

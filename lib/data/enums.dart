@@ -87,3 +87,25 @@ enum Equipment {
 }
 
 enum ReminderKind { meal, workout, budget }
+
+/// What the user did with a weekly check-in (item 16). Only [accepted] and
+/// [auto] change the targets.
+enum CheckInOutcome { accepted, kept, skipped, auto, undone }
+
+/// Why a check-in's result isn't simply "what the estimate says".
+enum CheckInReason {
+  /// Too few weigh-ins or complete days for an estimate.
+  notEnoughData,
+
+  /// The change was cut to the most a week allows.
+  stepLimit,
+
+  /// The target was held at the lowest safe calories.
+  calorieFloor,
+
+  /// The estimate is far from the formula: probably a logging problem.
+  oddEstimate,
+}
+
+/// Why adaptive targets are paused.
+enum PauseReason { injury, sick, travel, other }
