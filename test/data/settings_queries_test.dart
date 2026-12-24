@@ -190,4 +190,45 @@ void main() {
       (ReminderKind.meal, MealSlot.lunch, true),
     ]);
   });
+
+  test('a reminder keeps one row for each weekday that differs', () async {
+    Future<void> save(int? weekday, int minute, {bool on = true}) =>
+        db.saveReminder(
+          ReminderKind.workout,
+          null,
+          weekday: weekday,
+          minuteOfDay: minute,
+          enabled: on,
+        );
+    Future<Set<(int?, int?, bool)>> rows() async => {
+      for (final r in await db.watchReminders().first)
+        (r.weekday, r.minuteOfDay, r.enabled),
+    };
+    await save(null, 1080);
+    await save(1, 600);
+    await save(3, 660);
+    await save(1, 540);
+    await save(null, 1020, on: false);
+    expect(await rows(), {(null, 1020, false), (1, 540, true), (3, 660, true)});
+    await db.clearReminderDay(ReminderKind.workout, 1);
+    expect(await rows(), {(null, 1020, false), (3, 660, true)});
+    await expectLater(save(8, 600), throwsA(isA<Exception>()));
+  });
+
+  test('the last weigh-in day can\'t be turned off (BUG-077)', () async {
+    Future<Set<int?>> off() async => {
+      for (final r in await db.watchReminders().first)
+        if (!r.enabled) r.weekday,
+    };
+    // All at once, as fast taps are.
+    await Future.wait([
+      for (var w = 1; w <= 7; w++) db.turnOffWeighInDay(w, minuteOfDay: 450),
+    ]);
+    expect(await off(), {1, 2, 3, 4, 5, 6});
+    // One that's off already doesn't count against itself.
+    await db.turnOffWeighInDay(6, minuteOfDay: 450);
+    await db.clearReminderDay(ReminderKind.weighIn, 1);
+    await db.turnOffWeighInDay(7, minuteOfDay: 450);
+    expect(await off(), {2, 3, 4, 5, 6, 7});
+  });
 }

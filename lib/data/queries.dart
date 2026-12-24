@@ -22,12 +22,15 @@ extension ProfileQueries on AppDatabase {
             ..limit(1))
           .watchSingleOrNull();
 
-  Stream<BodyMetric?> watchLatestWeight() =>
-      (select(bodyMetrics)
-            ..where((m) => m.deleted.equals(false))
-            ..orderBy([(m) => OrderingTerm.desc(m.date)])
-            ..limit(1))
-          .watchSingleOrNull();
+  Stream<BodyMetric?> watchLatestWeight() => _latestWeight.watchSingleOrNull();
+
+  Future<BodyMetric?> latestWeight() => _latestWeight.getSingleOrNull();
+
+  SimpleSelectStatement<$BodyMetricsTable, BodyMetric> get _latestWeight =>
+      select(bodyMetrics)
+        ..where((m) => m.deleted.equals(false))
+        ..orderBy([(m) => OrderingTerm.desc(m.date)])
+        ..limit(1);
 
   /// Saves onboarding in one go: profile, first goal and today's weight.
   /// [gettingStarted] turns on Today's Getting Started card.

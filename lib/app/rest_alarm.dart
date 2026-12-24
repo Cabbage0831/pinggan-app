@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'notifications.dart';
 import 'serial_queue.dart';
 
 /// Tells the user their rest is over, even with the screen off or the app
@@ -20,8 +21,8 @@ abstract interface class RestAlarm {
 
 /// [RestAlarm] as a local notification scheduled for an exact time.
 class NotificationRestAlarm implements RestAlarm {
-  final _plugin = FlutterLocalNotificationsPlugin();
-  Future<bool?>? _init;
+  NotificationRestAlarm(this._notifications);
+  final Notifications _notifications;
 
   /// [schedule] and [cancel] each make several platform calls, and
   /// [RestTimer] doesn't wait for them. Run one at a time, in call order, so
@@ -41,31 +42,17 @@ class NotificationRestAlarm implements RestAlarm {
     ),
   );
 
-  Future<bool?> _ready() => _init ??= _plugin.initialize(
-    settings: const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-    ),
-  );
-
-  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
-      .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin
-      >();
-
   @override
-  Future<bool> ensurePermission() async {
-    await _ready();
-    return await _android?.requestNotificationsPermission() ?? true;
-  }
+  Future<bool> ensurePermission() => _notifications.ensurePermission();
 
   @override
   Future<void> schedule(DateTime at, {required String body}) =>
       _queue.run(() async {
-        await _ready();
+        final plugin = await _notifications.ready();
         // Also clears a "Rest over" still showing from the last rest.
-        await _plugin.cancel(id: _id);
+        await plugin.cancel(id: _id);
         try {
-          await _plugin.zonedSchedule(
+          await plugin.zonedSchedule(
             id: _id,
             title: 'Rest over',
             body: body,
@@ -82,12 +69,13 @@ class NotificationRestAlarm implements RestAlarm {
 
   @override
   Future<void> cancel() => _queue.run(() async {
-    await _ready();
-    await _plugin.cancel(id: _id);
+    await (await _notifications.ready()).cancel(id: _id);
   });
 }
 
-final restAlarmProvider = Provider<RestAlarm>((ref) => NotificationRestAlarm());
+final restAlarmProvider = Provider<RestAlarm>(
+  (ref) => NotificationRestAlarm(ref.watch(notificationsProvider)),
+);
 
 /// A rest in progress: when it ends and how long it was set for.
 class Rest {

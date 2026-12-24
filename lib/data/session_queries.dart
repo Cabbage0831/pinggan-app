@@ -56,6 +56,13 @@ extension SessionQueries on AppDatabase {
           ))
           .watch();
 
+  /// Every session started, finished or still open, for reminders: started
+  /// counts as done there. A discarded one doesn't.
+  Stream<List<DoneSession>> watchAllSessions() =>
+      (select(workoutSessions)..where((s) => s.deleted.equals(false)))
+          .map((s) => (date: s.date, dayId: s.splitDayId))
+          .watch();
+
   /// [loadDay], again whenever a split is edited, so an open session
   /// follows changes to its day.
   Stream<DayDraft?> watchDay(String splitDayId) async* {

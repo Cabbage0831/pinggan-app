@@ -3,14 +3,12 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../data/database.dart';
-import '../../data/progress_queries.dart';
 import '../../data/queries.dart';
 import '../../domain/adaptive.dart';
 import '../../domain/pricing.dart';
@@ -23,6 +21,7 @@ import '../adaptive/burn_card.dart';
 import '../common/load_state.dart';
 import '../common/chart_tip.dart';
 import '../common/empty_state.dart';
+import '../common/log_weight.dart';
 import '../common/widgets.dart';
 import '../plan/plan_setup_screen.dart';
 import '../shell/home_shell.dart';
@@ -123,7 +122,6 @@ class ProgressScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value;
     final weights =
         ref.watch(weightsBetweenProvider(window)).value ?? const <BodyMetric>[];
-    final latest = ref.watch(latestWeightProvider).value;
     final weekEntries =
         ref.watch(entriesBetweenProvider(week)).value ?? const <MealEntry>[];
     final weekPayments =
@@ -181,7 +179,7 @@ class ProgressScreen extends ConsumerWidget {
           from: window.$1,
           to: today,
           goal: goal,
-          onLog: () => _logWeight(context, ref, today, latest?.weightKg),
+          onLog: () => showLogWeight(context, ref),
         ),
         // Once a weekly check-in has something to show (item 16).
         if (checkIns.isNotEmpty) ...[
@@ -253,20 +251,6 @@ class ProgressScreen extends ConsumerWidget {
     GoalType.maintain => 'Maintain',
     GoalType.recomp => 'Recomp',
   };
-
-  Future<void> _logWeight(
-    BuildContext context,
-    WidgetRef ref,
-    String today,
-    double? current,
-  ) async {
-    final kg = await showDialog<double>(
-      context: context,
-      builder: (_) => _WeightDialog(current: current),
-    );
-    if (kg == null) return;
-    await ref.read(databaseProvider).saveWeight(date: today, kg: kg);
-  }
 }
 
 TextStyle? _bigFigure(TextTheme text, {double size = 26}) =>
@@ -1277,79 +1261,6 @@ class _Sparkline extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Asks for today's weight in kg. Returns null if cancelled.
-class _WeightDialog extends StatefulWidget {
-  const _WeightDialog({required this.current});
-  final double? current;
-
-  @override
-  State<_WeightDialog> createState() => _WeightDialogState();
-}
-
-class _WeightDialogState extends State<_WeightDialog> {
-  // Disposed in dispose(), after the closing animation (see price_dialogs).
-  late final _kg = TextEditingController(
-    text: widget.current == null ? '' : kgLabel(widget.current!),
-  );
-
-  @override
-  void dispose() {
-    _kg.dispose();
-    super.dispose();
-  }
-
-  double? get _value {
-    final v = double.tryParse(_kg.text.trim());
-    // The database accepts 20–400 kg (BodyMetrics).
-    return v != null && v >= 20 && v <= 400 ? v : null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final v = _value;
-    return AlertDialog(
-      title: const Text('Today\'s Weight'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          const Text(
-            'Weigh in at the same time each day, e.g. after waking. '
-            'One weight a day: saving again replaces it.',
-          ),
-          TextField(
-            controller: _kg,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-            ],
-            decoration: InputDecoration(
-              labelText: 'Weight',
-              suffixText: 'kg',
-              errorText: _kg.text.isNotEmpty && v == null
-                  ? 'Between 20 and 400 kg'
-                  : null,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: v == null ? null : () => Navigator.of(context).pop(v),
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

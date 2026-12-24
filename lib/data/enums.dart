@@ -86,7 +86,8 @@ enum Equipment {
   other,
 }
 
-enum ReminderKind { meal, workout, budget }
+/// Stored by name. [workoutFollowUp] and [weighIn] came with schema 8.
+enum ReminderKind { meal, workout, budget, workoutFollowUp, weighIn }
 
 /// What the user did with a weekly check-in (item 16). Only [accepted] and
 /// [auto] change the targets.

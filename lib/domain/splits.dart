@@ -264,7 +264,7 @@ DateTime _midnight(DateTime d) => DateTime(d.year, d.month, d.day);
 DateTime _plus(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
 
 /// Days since 1970 for [d]'s calendar date, ignoring the time of day.
-int _dayNo(DateTime d) =>
+int dayNumber(DateTime d) =>
     DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
 /// Monday of [d]'s week, at midnight.
@@ -279,7 +279,7 @@ String _iso(DateTime d) =>
 int? blockWeek(SplitDraft split, DateTime date) {
   final start = split.startDate;
   if (split.weeks == null || start == null) return null;
-  final days = _dayNo(date) - _dayNo(DateTime.parse(start));
+  final days = dayNumber(date) - dayNumber(DateTime.parse(start));
   return days < 0 ? null : days ~/ 7 + 1;
 }
 
@@ -338,7 +338,8 @@ class DayPlan {
   final bool missed;
 }
 
-/// A finished session, as the calendar needs it.
+/// A finished session, as the calendar needs it. Reminders count started
+/// ones too.
 typedef DoneSession = ({String date, String? dayId});
 
 /// The plan for each day of [today]'s week, or of [weekOf]'s week, Monday

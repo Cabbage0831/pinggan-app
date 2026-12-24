@@ -140,6 +140,25 @@ void main() {
     expect(w.map((m) => m.date), ['2026-11-01']);
   });
 
+  test('a backup from before reminders by weekday restores', () async {
+    await db.saveReminder(
+      ReminderKind.workout,
+      null,
+      minuteOfDay: 1080,
+      enabled: true,
+    );
+    final old = (jsonDecode(await db.exportBackup()) as Map<String, dynamic>)
+      ..['schemaVersion'] = 7;
+    for (final r in (old['tables'] as Map)['reminders'] as List) {
+      expect((r as Map).remove('weekday'), isNull);
+    }
+    await db.restoreBackup(jsonEncode(old));
+    final r = (await db.watchReminders().first).singleWhere(
+      (r) => r.kind == ReminderKind.workout,
+    );
+    expect((r.weekday, r.minuteOfDay, r.enabled), (null, 1080, true));
+  });
+
   test('files that are not backups change nothing', () async {
     final json = await db.exportBackup();
     final newer = (jsonDecode(json) as Map<String, dynamic>)

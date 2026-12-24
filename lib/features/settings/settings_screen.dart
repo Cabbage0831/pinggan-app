@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/gemini_key.dart';
 import '../../app/haptics.dart';
 import '../../app/motion.dart';
+import '../../app/notifications.dart';
 import '../../app/providers.dart';
 import '../../app/reminders.dart';
 import '../../app/theme_mode.dart';
@@ -22,7 +23,6 @@ import '../../data/prices/price_sync.dart';
 import '../../data/queries.dart';
 import '../../data/settings_queries.dart';
 import '../../domain/pricing.dart';
-import '../../domain/reminders.dart';
 import '../../domain/adaptive.dart';
 import '../../domain/splits.dart';
 import '../../theme/app_theme.dart';
@@ -39,6 +39,7 @@ import 'drive_backup_sheet.dart';
 import 'file_actions.dart';
 import 'gemini_key_screen.dart';
 import 'my_prices_screen.dart';
+import 'reminder_rows.dart';
 import 'settings_dialogs.dart';
 import 'shop_sheet.dart';
 
@@ -71,6 +72,17 @@ class SettingsScreen extends ConsumerWidget {
     final myPrices = ref.watch(personalPricesProvider).value?.length ?? 0;
     final range = ref.watch(setsRangeProvider).value ?? defaultSetsRange;
     final reminders = ref.watch(remindersProvider).value ?? const [];
+    final blocked =
+        reminders.any((r) => r.enabled) &&
+        ref.watch(notificationsEnabledProvider).value == false;
+    final quiet =
+        reminders.any(
+          (r) =>
+              r.enabled &&
+              (r.kind == ReminderKind.weighIn ||
+                  r.kind == ReminderKind.workout),
+        ) &&
+        (ref.watch(remindersQuietProvider).value ?? false);
     final pricesUpdated = ref.watch(pricesUpdatedProvider).value;
     final oldPriceDays = pricesUpdated == null
         ? null
@@ -282,10 +294,21 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
         ]),
-        _Section('Reminders', [
-          for (final r in reminders)
-            _ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
-        ]),
+        _Section(
+          'Reminders',
+          [
+            for (final r in reminders)
+              ReminderRow(r, budgetSet: profile.weeklyBudgetRm != null),
+          ],
+          footer: blocked
+              ? 'Notifications are off for Pinggan, so reminders can\'t show. '
+                    'Turn them on in the phone\'s settings.'
+              : quiet
+              ? 'Weigh-in and workout reminders are quiet while adaptive '
+                    'targets are paused.'
+              : null,
+          footerWarns: blocked,
+        ),
         _Section('App', [
           _Row(
             'Theme',
@@ -548,6 +571,7 @@ class SettingsScreen extends ConsumerWidget {
     }
     container.read(homeTabProvider.notifier).show(HomeTab.today);
     await scheduler.cancelAll();
+    container.read(notificationTapProvider.notifier).take();
     await db.deleteAllData();
     // No meal is left, so every meal photo goes too.
     await db.tidyMealPhotos(photos);
@@ -682,115 +706,6 @@ class _Row extends StatelessWidget {
                   ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A reminder: tap the row to change its time, the switch to turn it on
-/// or off (FR-NOTIF-4).
-class _ReminderRow extends ConsumerWidget {
-  const _ReminderRow(this.r, {required this.budgetSet});
-  final ReminderSetting r;
-  final bool budgetSet;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    final timed = r.kind != ReminderKind.budget;
-    final (label, sub) = switch (r.kind) {
-      ReminderKind.meal => (slotName(r.slot!), null),
-      ReminderKind.workout => ('Workout', 'On your training days'),
-      ReminderKind.budget => (
-        'Budget Alerts',
-        budgetSet
-            ? 'At 80% and 100% of your weekly budget'
-            : 'Set a weekly food budget first',
-      ),
-    };
-    final db = ref.read(databaseProvider);
-
-    Future<void> save({int? minute, bool? enabled}) => db.saveReminder(
-      r.kind,
-      r.slot,
-      minuteOfDay: minute ?? r.minuteOfDay,
-      enabled: enabled ?? r.enabled,
-    );
-
-    Future<void> toggle(bool on) async {
-      if (on) {
-        final allowed = await ref
-            .read(reminderSchedulerProvider)
-            .ensurePermission();
-        if (!allowed) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Notifications are off for Pinggan. Turn them on in the '
-                  'phone\'s settings to get reminders.',
-                ),
-              ),
-            );
-          }
-          return;
-        }
-      }
-      await save(enabled: on);
-    }
-
-    Future<void> pickTime() async {
-      final t = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(
-          hour: r.minuteOfDay ~/ 60,
-          minute: r.minuteOfDay % 60,
-        ),
-      );
-      if (t != null) await save(minute: t.hour * 60 + t.minute);
-    }
-
-    return InkWell(
-      onTap: timed ? pickTime : null,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        text: label,
-                        children: [
-                          if (timed)
-                            TextSpan(
-                              text: ' · ${minuteLabel(r.minuteOfDay)}',
-                              style: TextStyle(color: context.colors.textMuted),
-                            ),
-                        ],
-                      ),
-                      style: text.bodyLarge,
-                    ),
-                    if (sub != null) Text(sub, style: text.bodySmall),
-                  ],
-                ),
-              ),
-              Semantics(
-                label: '$label reminder',
-                child: Switch(
-                  value: r.enabled,
-                  onChanged: r.kind == ReminderKind.budget && !budgetSet
-                      ? null
-                      : toggle,
-                ),
-              ),
-            ],
           ),
         ),
       ),

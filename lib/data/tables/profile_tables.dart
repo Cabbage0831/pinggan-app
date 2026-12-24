@@ -166,7 +166,8 @@ class AppMeta extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-/// Local reminders (FR-NOTIF-1, 2, 4). Times are minutes after midnight.
+/// Local reminders (FR-NOTIF-1, 2, 4). Times are minutes after midnight, and
+/// say when the reminder comes: a workout's is an hour before the workout.
 class Reminders extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get kind => textEnum<ReminderKind>()();
@@ -178,6 +179,14 @@ class Reminders extends Table {
       integer().nullable().check(minuteOfDay.isBetweenValues(0, 1439))();
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
 
+  /// Null for the reminder itself: its switch and usual time. 1 (Monday)
+  /// to 7 for one day that differs: another workout time, or a weigh-in day
+  /// turned off. Added in schema 8.
+  IntColumn get weekday =>
+      integer().nullable().check(weekday.isBetweenValues(1, 7))();
+
+  // Only holds for meals: SQLite treats the NULL slots of the other kinds
+  // as different, so saveReminder looks for the row first.
   @override
   List<Set<Column>> get uniqueKeys => [
     {kind, slot},

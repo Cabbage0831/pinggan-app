@@ -219,34 +219,75 @@ extension SettingsQueries on AppDatabase {
   /// Reminder rows as stored (FR-NOTIF-1, 2, 3, 4).
   Stream<List<Reminder>> watchReminders() => select(reminders).watch();
 
-  /// Saves one reminder. Rows are found by kind and slot: SQLite lets
-  /// several NULL slots past the unique key, so this never inserts twice.
+  /// Saves one reminder, or how it differs on [weekday] (1 = Monday). Rows
+  /// are found by kind, slot and weekday: SQLite lets several NULL slots
+  /// past the unique key, so this never inserts twice.
   Future<void> saveReminder(
     ReminderKind kind,
     MealSlot? slot, {
+    int? weekday,
     required int minuteOfDay,
     required bool enabled,
   }) => transaction(() async {
-    final existing =
-        await (select(reminders)..where(
-              (r) =>
-                  r.kind.equalsValue(kind) &
-                  (slot == null ? r.slot.isNull() : r.slot.equalsValue(slot)),
-            ))
-            .getSingleOrNull();
+    final existing = await (select(
+      reminders,
+    )..where((r) => _isReminder(r, kind, slot, weekday))).getSingleOrNull();
     final values = RemindersCompanion(
       minuteOfDay: Value(minuteOfDay),
       enabled: Value(enabled),
     );
     if (existing == null) {
-      await into(reminders)
-          .insert(values.copyWith(kind: Value(kind), slot: Value(slot)));
+      await into(reminders).insert(
+        values.copyWith(
+          kind: Value(kind),
+          slot: Value(slot),
+          weekday: Value(weekday),
+        ),
+      );
     } else {
       await (update(
         reminders,
       )..where((r) => r.id.equals(existing.id))).write(values);
     }
   });
+
+  /// Turns off weigh-in reminders on [weekday], unless it's the last day
+  /// on: checked here, since fast taps come before a screen has rebuilt.
+  Future<void> turnOffWeighInDay(int weekday, {required int minuteOfDay}) =>
+      transaction(() async {
+        final otherDaysOff =
+            await (select(reminders)..where(
+                  (r) =>
+                      r.kind.equalsValue(ReminderKind.weighIn) &
+                      r.weekday.isNotNull() &
+                      r.weekday.equals(weekday).not() &
+                      r.enabled.equals(false),
+                ))
+                .get();
+        if (otherDaysOff.length >= 6) return;
+        await saveReminder(
+          ReminderKind.weighIn,
+          null,
+          weekday: weekday,
+          minuteOfDay: minuteOfDay,
+          enabled: false,
+        );
+      });
+
+  /// Puts [weekday] back to the reminder's usual time and switch.
+  Future<void> clearReminderDay(ReminderKind kind, int weekday) => (delete(
+    reminders,
+  )..where((r) => _isReminder(r, kind, null, weekday))).go();
+
+  Expression<bool> _isReminder(
+    $RemindersTable r,
+    ReminderKind kind,
+    MealSlot? slot,
+    int? weekday,
+  ) =>
+      r.kind.equalsValue(kind) &
+      (slot == null ? r.slot.isNull() : r.slot.equalsValue(slot)) &
+      (weekday == null ? r.weekday.isNull() : r.weekday.equals(weekday));
 }
 
 /// "12-18" → (low: 12, high: 18); anything unreadable is the default.

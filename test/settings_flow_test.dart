@@ -21,7 +21,7 @@ import 'package:pinggan_app/features/settings/file_actions.dart';
 import 'support/fake_prices.dart';
 
 class FakeScheduler implements ReminderScheduler {
-  List<ReminderPlan> applied = const [];
+  ReminderBookings applied = (plans: const [], keepShowing: const {});
   final shown = <String>[];
   var cancelledAll = false;
 
@@ -29,7 +29,7 @@ class FakeScheduler implements ReminderScheduler {
   Future<bool> ensurePermission() async => true;
 
   @override
-  Future<void> apply(List<ReminderPlan> plans) async => applied = plans;
+  Future<void> apply(ReminderBookings bookings) async => applied = bookings;
 
   @override
   Future<void> showNow(
@@ -197,8 +197,8 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
     await settle();
-    expect(scheduler.applied.map((p) => (p.title, p.minuteOfDay)), [
-      ('Log your lunch', 780),
+    expect(scheduler.applied.plans.map((p) => (p.title, p.at.hour)), [
+      ('Log your lunch', 13),
     ]);
 
     // Export a backup.

@@ -590,6 +590,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   ) async {
     final all = [for (final l in byExercise.values) ...l];
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     if (all.isEmpty) {
       final discard = await _confirm(
         'Nothing logged',
@@ -666,7 +667,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         ],
       ),
     );
-    navigator.pop();
+    // A tapped reminder closes this screen along with the summary; another
+    // pop would close the app's own screen.
+    if (route?.isCurrent ?? false) navigator.pop();
   }
 
   Future<bool?> _confirm(
