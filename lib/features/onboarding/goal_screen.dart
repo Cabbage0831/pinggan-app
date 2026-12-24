@@ -11,6 +11,7 @@ import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
 import '../common/count_up.dart';
 import '../common/widgets.dart';
+import 'reminders_step_screen.dart';
 import 'step_header.dart';
 
 /// Opens [GoalScreen] on the current goal. Null (nothing to open) until
@@ -38,8 +39,8 @@ VoidCallback? goalEditor(BuildContext context, WidgetRef ref) {
   );
 }
 
-/// Onboarding step 3 (FR-ACC-4, 5, 6, 11, 12). Settings opens it with
-/// [editing] to change the goal.
+/// Onboarding step 3 (FR-ACC-4, 5, 6, 11, 12); step 4 saves it. Settings
+/// opens it with [editing] to change the goal, and it saves that itself.
 class GoalScreen extends ConsumerStatefulWidget {
   const GoalScreen({
     super.key,
@@ -58,7 +59,7 @@ class GoalScreen extends ConsumerStatefulWidget {
   final double? budgetRm;
 
   /// Opened from Settings: starts from the current goal and saves a new
-  /// one instead of finishing onboarding.
+  /// one instead of going on to the next step.
   final bool editing;
 
   @override
@@ -127,65 +128,52 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
     }
   });
 
+  /// To the last step, which saves everything.
+  void _next() {
+    final t = _targets;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RemindersStepScreen(
+          body: widget.body,
+          state: widget.state,
+          district: widget.district,
+          budgetRm: widget.budgetRm,
+          goalType: _type,
+          targets: t,
+          limitOverrideAck: _overrideAck && t.warnings.isNotEmpty,
+        ),
+      ),
+    );
+  }
+
+  /// Saves the goal, from Settings.
   Future<void> _save() async {
     setState(() => _saving = true);
     final t = _targets;
-    final today = isoDay(clock.now());
-    final db = ref.read(databaseProvider);
-    if (widget.editing) {
-      await db.saveProfileAndGoal(
-        profile: ProfilesCompanion(
-          sex: Value(widget.body.sex),
-          birthYear: Value(clock.now().year - widget.body.age),
-          heightCm: Value(widget.body.heightCm),
-          activityLevel: Value(widget.body.activity),
-          trainingDaysPerWeek: Value(widget.body.trainingDays),
-          state: Value(widget.state),
-          district: Value(widget.district),
-        ),
-        goal: GoalsCompanion.insert(
-          type: _type,
-          rateKgPerWeek: t.rateKgPerWeek,
-          kcalTarget: t.kcal,
-          proteinG: t.proteinG,
-          carbG: t.carbG,
-          fatG: t.fatG,
-          startDate: today,
-          limitOverrideAck: Value(_overrideAck && t.warnings.isNotEmpty),
-        ),
-        weightKg: widget.body.weightKg,
-      );
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-      return;
-    }
-    await db.saveOnboarding(
-      profile: ProfilesCompanion.insert(
-        sex: widget.body.sex,
-        birthYear: clock.now().year - widget.body.age,
-        heightCm: widget.body.heightCm,
-        activityLevel: widget.body.activity,
-        trainingDaysPerWeek: widget.body.trainingDays,
-        state: widget.state,
-        district: widget.district,
-        weeklyBudgetRm: Value(widget.budgetRm),
-      ),
-      goal: GoalsCompanion.insert(
-        type: _type,
-        rateKgPerWeek: t.rateKgPerWeek,
-        kcalTarget: t.kcal,
-        proteinG: t.proteinG,
-        carbG: t.carbG,
-        fatG: t.fatG,
-        startDate: today,
-        limitOverrideAck: Value(_overrideAck && t.warnings.isNotEmpty),
-      ),
-      weight: BodyMetricsCompanion.insert(
-        date: today,
-        weightKg: widget.body.weightKg,
-      ),
-      gettingStarted: true,
-    );
-    // The start gate now shows the app; drop the onboarding pages under it.
+    await ref
+        .read(databaseProvider)
+        .saveProfileAndGoal(
+          profile: ProfilesCompanion(
+            sex: Value(widget.body.sex),
+            birthYear: Value(clock.now().year - widget.body.age),
+            heightCm: Value(widget.body.heightCm),
+            activityLevel: Value(widget.body.activity),
+            trainingDaysPerWeek: Value(widget.body.trainingDays),
+            state: Value(widget.state),
+            district: Value(widget.district),
+          ),
+          goal: GoalsCompanion.insert(
+            type: _type,
+            rateKgPerWeek: t.rateKgPerWeek,
+            kcalTarget: t.kcal,
+            proteinG: t.proteinG,
+            carbG: t.carbG,
+            fatG: t.fatG,
+            startDate: isoDay(clock.now()),
+            limitOverrideAck: Value(_overrideAck && t.warnings.isNotEmpty),
+          ),
+          weightKg: widget.body.weightKg,
+        );
     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
@@ -306,8 +294,12 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
         ),
       ),
       bottomNavigationBar: BottomAction(
-        label: widget.editing ? 'Save Goal' : 'Start Tracking',
-        onPressed: _saving ? null : _save,
+        label: widget.editing ? 'Save Goal' : 'Next',
+        onPressed: !widget.editing
+            ? _next
+            : _saving
+            ? null
+            : _save,
       ),
     );
   }

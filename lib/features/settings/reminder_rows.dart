@@ -20,6 +20,10 @@ Future<int?> pickMinute(BuildContext context, int current) async {
   return t == null ? null : t.hour * 60 + t.minute;
 }
 
+/// Why a workout before 1:00 can't have a reminder.
+const workoutTooEarly =
+    'Pick 1:00 or later, so the reminder comes on the same day.';
+
 /// Asks for permission to notify, for a reminder being turned on. Says so
 /// if the phone refuses, and returns false.
 Future<bool> allowReminders(BuildContext context, WidgetRef ref) async {
@@ -188,9 +192,14 @@ class ReminderRow extends ConsumerWidget {
   }
 }
 
-/// A title and a tappable time, for the sheets.
-class _TimeRow extends StatelessWidget {
-  const _TimeRow({required this.label, required this.minute, this.onTap});
+/// A title and a tappable time.
+class ReminderTimeRow extends StatelessWidget {
+  const ReminderTimeRow({
+    super.key,
+    required this.label,
+    required this.minute,
+    this.onTap,
+  });
   final String label;
   final int minute;
   final VoidCallback? onTap;
@@ -264,7 +273,7 @@ class WeighInReminderSheet extends ConsumerWidget {
     return _Sheet(
       title: 'Weigh-In Reminder',
       children: [
-        _TimeRow(
+        ReminderTimeRow(
           label: 'Time',
           minute: r.minuteOfDay,
           onTap: () async {
@@ -324,11 +333,7 @@ class _WorkoutReminderSheetState extends ConsumerState<WorkoutReminderSheet> {
     final workout = await pickMinute(context, workoutMinute(reminderMinute));
     if (workout == null || !mounted) return null;
     final minute = workoutReminderMinute(workout);
-    setState(
-      () => _problem = minute == null
-          ? 'Pick 1:00 or later, so the reminder comes on the same day.'
-          : null,
-    );
+    setState(() => _problem = minute == null ? workoutTooEarly : null);
     return minute;
   }
 
@@ -377,13 +382,13 @@ class _WorkoutReminderSheetState extends ConsumerState<WorkoutReminderSheet> {
                     'started a workout are skipped.',
           style: text.bodySmall,
         ),
-        _TimeRow(
+        ReminderTimeRow(
           label: 'Usual Time',
           minute: workoutMinute(r.minuteOfDay),
           onTap: pickUsual,
         ),
         for (final d in days)
-          _TimeRow(
+          ReminderTimeRow(
             label: '${weekdayName(d.weekday!)} · ${d.name}',
             minute: workoutMinute(r.minuteOn(d.weekday!)),
             onTap: () => pickFor(d.weekday!),

@@ -58,10 +58,15 @@ extension SessionQueries on AppDatabase {
 
   /// Every session started, finished or still open, for reminders: started
   /// counts as done there. A discarded one doesn't.
-  Stream<List<DoneSession>> watchAllSessions() =>
-      (select(workoutSessions)..where((s) => s.deleted.equals(false)))
-          .map((s) => (date: s.date, dayId: s.splitDayId))
-          .watch();
+  Stream<List<DoneSession>> watchAllSessions() => _allSessions().watch();
+
+  /// [watchAllSessions], as they are now.
+  Future<List<DoneSession>> allSessions() => _allSessions().get();
+
+  Selectable<DoneSession> _allSessions() =>
+      (select(workoutSessions)..where((s) => s.deleted.equals(false))).map(
+        (s) => (date: s.date, dayId: s.splitDayId),
+      );
 
   /// [loadDay], again whenever a split is edited, so an open session
   /// follows changes to its day.
@@ -173,11 +178,11 @@ extension SessionQueries on AppDatabase {
         ),
       );
 
-  /// The sets of [exerciseId] in the latest finished session before this
-  /// one (FR-WLOG-2), by set number.
+  /// The sets of [exerciseId] in the latest finished session, by set
+  /// number; before [excludeSession], if given (FR-WLOG-2).
   Future<List<SetLog>> previousSets(
     String exerciseId, {
-    required String excludeSession,
+    String? excludeSession,
   }) async {
     final q =
         select(setLogs).join([
@@ -189,7 +194,9 @@ extension SessionQueries on AppDatabase {
           ..where(
             setLogs.exerciseId.equals(exerciseId) &
                 setLogs.deleted.equals(false) &
-                workoutSessions.id.equals(excludeSession).not() &
+                (excludeSession == null
+                    ? const Constant(true)
+                    : workoutSessions.id.equals(excludeSession).not()) &
                 workoutSessions.finishedAt.isNotNull() &
                 workoutSessions.deleted.equals(false),
           )

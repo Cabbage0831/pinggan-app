@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
 
-/// Onboarding's "Step 1 of 3", the progress segments, the title and an
-/// optional subtitle. Screen readers hear "Step 1 of 3, About You" once.
+/// Onboarding's "Step 1 of 4", the progress segments, the title and an
+/// optional subtitle. Screen readers hear "Step 1 of 4, About You" once.
 /// Not shown when the same screens are opened from Settings.
 class StepHeader extends StatelessWidget {
   const StepHeader({
@@ -16,8 +16,8 @@ class StepHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// About You, Where You Shop, Your Goal.
-  static const steps = 3;
+  /// About You, Where You Shop, Your Goal, Reminders.
+  static const steps = 4;
 
   @override
   Widget build(BuildContext context) {

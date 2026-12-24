@@ -7,25 +7,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
+import 'package:pinggan_app/app/reminders.dart';
 import 'package:pinggan_app/data/backup.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/drive_backup.dart';
 import 'package:pinggan_app/data/seed/areas.dart';
 import 'package:pinggan_app/features/onboarding/restore_sheet.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/features/settings/file_actions.dart';
+import 'package:pinggan_app/features/shell/home_shell.dart';
 
 import 'support/fake_drive.dart';
 import 'support/fake_meal_scan.dart';
 import 'support/fake_prices.dart';
+import 'support/fake_scheduler.dart';
 import 'support/seed_profile.dart';
 
-/// Item 18, PR 11: Welcome, three onboarding steps, restoring a backup
+/// Item 18, PR 11: Welcome, four onboarding steps, restoring a backup
 /// before setting anything up, and the same screens opened from Settings.
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late AppDatabase db;
   late FakeDrive drive;
+  late FakeScheduler scheduler;
   String? pickedBackup;
 
   /// The file picker; by default it returns [pickedBackup].
@@ -42,6 +47,7 @@ void main() {
       ),
     );
     drive = FakeDrive();
+    scheduler = FakeScheduler();
     pickedBackup = null;
     pickBackup = () async => pickedBackup;
     areas = null;
@@ -82,6 +88,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           httpClientProvider.overrideWithValue(offlineClient()),
           driveStoreProvider.overrideWithValue(drive),
+          reminderSchedulerProvider.overrideWithValue(scheduler),
           mealPhotoStoreProvider.overrideWithValue(MemoryMealPhotoStore()),
           pickBackupProvider.overrideWithValue(() => pickBackup()),
           if (areas case final load?)
@@ -133,7 +140,15 @@ void main() {
     await settle(tester, 5);
   }
 
-  testWidgets('Welcome → three steps → Home, with the budget saved', (
+  /// From Your Goal to the last step.
+  Future<void> toReminders(WidgetTester tester) async {
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(await tester.runAsync(() => db.select(db.profiles).get()), isEmpty);
+  }
+
+  testWidgets('Welcome → four steps → Home, with the budget saved', (
     tester,
   ) async {
     await start(tester, find.text('Get Started'));
@@ -141,13 +156,13 @@ void main() {
     await tester.tap(find.text('Get Started'));
     await settle(tester);
 
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
     expect(find.text('State'), findsNothing); // the area is step 2 now
     await fillAboutYou(tester);
     await tester.tap(find.text('Next'));
     await settle(tester);
 
-    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(find.text('Step 2 of 4'), findsOneWidget);
     // Back keeps what was typed in step 1.
     await tester.pageBack();
     await settle(tester);
@@ -169,10 +184,11 @@ void main() {
     await tester.tap(find.text('Next'));
     await settle(tester);
 
-    expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(find.text('Step 3 of 4'), findsOneWidget);
     expect(find.text('Back'), findsNothing); // an app bar arrow instead
+    await toReminders(tester);
     await tester.tap(find.text('Start Tracking'));
-    await waitFor(tester, find.text('Workout'));
+    await waitFor(tester, find.byType(HomeShell));
 
     final profile = await tester.runAsync(
       () => db.select(db.profiles).getSingle(),
@@ -185,6 +201,113 @@ void main() {
     await close(tester);
   });
 
+  Future<void> toGoal(WidgetTester tester, {String? days}) async {
+    await tester.tap(find.text('Get Started'));
+    await settle(tester);
+    await fillAboutYou(tester);
+    if (days != null) await tester.tap(find.widgetWithText(ChoiceChip, days));
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+    await pick(tester, 'Choose', 'Selangor');
+    await pick(tester, 'Choose', 'Petaling');
+    await tester.tap(find.text('Next'));
+    await settle(tester);
+  }
+
+  testWidgets('reminders turned on in step 4 are saved with the rest', (
+    tester,
+  ) async {
+    await start(tester, find.text('Get Started'));
+    await toGoal(tester);
+    await toReminders(tester);
+
+    // Refused: the switch stays off.
+    scheduler.allowed = false;
+    await tester.tap(find.byType(Switch).first);
+    await settle(tester);
+    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
+    expect(find.textContaining('Notifications are off'), findsOneWidget);
+
+    scheduler.allowed = true;
+    await tester.tap(find.byType(Switch).first);
+    await settle(tester);
+    await tester.tap(find.byType(Switch).last);
+    await settle(tester);
+    expect(find.text('7:30'), findsOneWidget);
+    expect(find.text('19:00'), findsOneWidget);
+    await tester.tap(find.text('Start Tracking'));
+    await waitFor(tester, find.byType(HomeShell));
+
+    final rows = await tester.runAsync(() => db.select(db.reminders).get());
+    expect(rows!.map((r) => (r.kind, r.minuteOfDay, r.enabled)), [
+      (ReminderKind.weighIn, 450, true),
+      (ReminderKind.workout, 1080, true),
+    ]);
+    await close(tester);
+  });
+
+  testWidgets('no training days: no workout reminder to ask about', (
+    tester,
+  ) async {
+    await start(tester, find.text('Get Started'));
+    await toGoal(tester, days: '0');
+    await toReminders(tester);
+    expect(find.byType(Switch), findsOneWidget);
+    await close(tester);
+  });
+
+  /// A backup from another phone, with or without a reminder on.
+  Future<String> backupWith(WidgetTester tester, {required bool reminder}) =>
+      tester
+          .runAsync(() async {
+            final oldPhone = AppDatabase(NativeDatabase.memory());
+            await seedProfile(oldPhone);
+            if (reminder) {
+              await oldPhone.saveReminder(
+                ReminderKind.weighIn,
+                null,
+                minuteOfDay: 450,
+                enabled: true,
+              );
+            }
+            final json = await oldPhone.exportBackup();
+            await oldPhone.close();
+            return json;
+          })
+          .then((json) => json!);
+
+  for (final reminder in [true, false]) {
+    testWidgets('restoring ${reminder ? 'with' : 'without'} a reminder on '
+        'asks to notify ${reminder ? 'once' : 'never'}', (tester) async {
+      pickedBackup = await backupWith(tester, reminder: reminder);
+      await start(tester, find.text('Get Started'));
+      await tester.tap(find.text('I Have a Backup'));
+      await settle(tester);
+      await tester.tap(find.text('Restore from a File'));
+      await waitFor(tester, find.text('Backup restored.'));
+      await settle(tester);
+      expect(scheduler.asked, reminder ? 1 : 0);
+
+      // The same from Settings.
+      await tester.tap(find.text('Settings').last);
+      await settle(tester);
+      final row = find.text('Restore from a File');
+      await tester.scrollUntilVisible(
+        row,
+        300,
+        scrollable: find.byType(Scrollable).hitTestable().first,
+      );
+      await tester.ensureVisible(row);
+      await settle(tester);
+      await tester.tap(row);
+      await settle(tester);
+      await tester.tap(find.text('Restore'));
+      await settle(tester, 20);
+      expect(scheduler.asked, reminder ? 2 : 0);
+      await close(tester);
+    });
+  }
+
   testWidgets('a blank budget means no budget', (tester) async {
     await start(tester, find.text('Get Started'));
     await tester.tap(find.text('Get Started'));
@@ -196,8 +319,9 @@ void main() {
     await pick(tester, 'Choose', 'Petaling');
     await tester.tap(find.text('Next'));
     await settle(tester);
+    await toReminders(tester);
     await tester.tap(find.text('Start Tracking'));
-    await waitFor(tester, find.text('Workout'));
+    await waitFor(tester, find.byType(HomeShell));
 
     final profile = await tester.runAsync(
       () => db.select(db.profiles).getSingle(),
@@ -416,7 +540,7 @@ void main() {
     await tester.tap(find.text('Next'));
     await settle(tester, 3);
     expect(tester.takeException(), isNull);
-    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(find.text('Step 2 of 4'), findsOneWidget);
     await close(tester);
   });
 
@@ -503,7 +627,7 @@ void main() {
     await settle(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Step 1 of 3'), findsOneWidget); // didn't move on
+    expect(find.text('Step 1 of 4'), findsOneWidget); // didn't move on
     expect(find.text('Enter a number'), findsNWidgets(3));
     await close(tester);
   });

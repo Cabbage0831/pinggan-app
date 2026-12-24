@@ -67,7 +67,7 @@ void main() {
     await pumpApp(tester, find.text('Get Started'));
     await tester.tap(find.text('Get Started'));
     await tester.pumpAndSettle();
-    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
 
     final age = find.descendant(
       of: find

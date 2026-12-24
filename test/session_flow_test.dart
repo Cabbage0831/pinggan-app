@@ -57,10 +57,13 @@ Future<void> waitFor(WidgetTester tester, Finder finder) async {
 /// 1 × 12–15) with yesterday's bench at 80 kg × 8 on both sets, opens the
 /// app and starts the session. With [deload], this week is the block's
 /// deload week; with [pushdown], a triceps pushdown 1 × 10–12 comes last.
+/// With [weeksBefore], yesterday's workout was a week ago instead, with one
+/// in each of that many weeks before today.
 Future<(AppDatabase, FakeAlarm)> startPush(
   WidgetTester tester, {
   bool deload = false,
   bool pushdown = false,
+  int weeksBefore = 0,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
@@ -75,7 +78,7 @@ Future<(AppDatabase, FakeAlarm)> startPush(
   final alarm = FakeAlarm();
   final now = DateTime.now();
   final today = isoDay(now);
-  final yesterday = now.subtract(const Duration(days: 1));
+  final yesterday = now.subtract(Duration(days: weeksBefore > 0 ? 7 : 1));
 
   await tester.runAsync(() async {
     await importBundledExercises(
@@ -150,6 +153,19 @@ Future<(AppDatabase, FakeAlarm)> startPush(
                   ),
                 ))
             .id;
+    for (var w = 2; w <= weeksBefore; w++) {
+      final then = now.subtract(Duration(days: 7 * w));
+      await db
+          .into(db.workoutSessions)
+          .insert(
+            WorkoutSessionsCompanion.insert(
+              date: isoDay(then),
+              splitDayId: Value(split.days.first.id),
+              startedAt: then,
+              finishedAt: Value(then),
+            ),
+          );
+    }
     for (final n in [1, 2]) {
       await db.logSet(
         sessionId: past,
@@ -181,6 +197,26 @@ Future<(AppDatabase, FakeAlarm)> startPush(
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('finishing the 4th full week in a row says so', (tester) async {
+    final (db, _) = await startPush(tester, weeksBefore: 3);
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(1), '8');
+    await tester.tap(find.byTooltip('Set 1 done'));
+    await waitFor(tester, find.byTooltip('Set 2 done'));
+    await tester.tap(find.text('Finish'));
+    await settle(tester);
+    await tester.tap(find.text('Finish').last);
+    await waitFor(tester, find.text('Push done'));
+    await settle(tester);
+    final said = find.textContaining('4 weeks without missing a session');
+    expect(said, findsNothing);
+    await tester.tap(find.text('Done'));
+    await waitFor(tester, said);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
 
   testWidgets('log a session: last time, increase, rest, PR, finish', (
     tester,

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'database.dart';
 import 'getting_started_queries.dart';
+import 'settings_queries.dart';
 
 /// 'YYYY-MM-DD' for a calendar day, as stored in date columns.
 String isoDay(DateTime d) =>
@@ -33,12 +34,14 @@ extension ProfileQueries on AppDatabase {
         ..limit(1);
 
   /// Saves onboarding in one go: profile, first goal and today's weight.
-  /// [gettingStarted] turns on Today's Getting Started card.
+  /// [gettingStarted] turns on Today's Getting Started card, [reminders]
+  /// the reminders asked for, each at its minute of the day.
   Future<void> saveOnboarding({
     required ProfilesCompanion profile,
     required GoalsCompanion goal,
     required BodyMetricsCompanion weight,
     bool gettingStarted = false,
+    Map<ReminderKind, int> reminders = const {},
   }) => transaction(() async {
     await into(profiles)
         .insertOnConflictUpdate(profile.copyWith(id: const Value(1)));
@@ -48,5 +51,8 @@ extension ProfileQueries on AppDatabase {
     )..where((m) => m.date.equals(weight.date.value))).go();
     await into(bodyMetrics).insert(weight);
     if (gettingStarted) await saveGettingStartedOn(true);
+    for (final MapEntry(key: kind, value: minute) in reminders.entries) {
+      await saveReminder(kind, null, minuteOfDay: minute, enabled: true);
+    }
   });
 }

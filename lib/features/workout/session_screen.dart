@@ -8,10 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
+import '../../app/reminders.dart';
 import '../../app/rest_alarm.dart';
 import '../../data/database.dart';
 import '../../data/session_queries.dart';
+import '../../domain/reminder_text.dart';
 import '../../domain/splits.dart';
+import '../../domain/streaks.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import '../common/load_state.dart';
@@ -624,7 +627,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ref.read(restTimerProvider.notifier).skip();
     final session = await _db.watchSession(widget.sessionId).first;
     await _db.finishSession(widget.sessionId);
+    final milestone = session == null ? null : await _milestone(session.date);
     if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
 
     final prs = <String>[
       for (final MapEntry(key: id, value: sets) in byExercise.entries)
@@ -667,6 +672,24 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       ),
     );
     navigator.pop();
+    if (milestone != null) {
+      messenger.showSnackBar(SnackBar(content: Text(milestone)));
+    }
+  }
+
+  /// What to say if this workout, done on [date], completed a week that
+  /// reached a milestone (R9, C).
+  Future<String?> _milestone(String date) async {
+    final split = ref.read(activeSplitProvider).value;
+    if (split == null) return null;
+    final breaks = ref.read(breaksProvider.future);
+    final weeks = workoutMilestone(
+      split,
+      await _db.allSessions(),
+      date: DateTime.parse(date),
+      breaks: await breaks,
+    );
+    return weeks == null ? null : workoutMilestoneText(weeks);
   }
 
   Future<bool?> _confirm(

@@ -4,8 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../app/reminders.dart';
+import '../../data/enums.dart';
 import '../../data/progress_queries.dart';
 import '../../data/queries.dart';
+import '../../domain/reminder_text.dart';
+import '../../domain/reminders.dart';
+import '../../domain/streaks.dart';
 import '../../domain/training.dart';
 
 const _route = 'log-weight';
@@ -17,13 +22,39 @@ Future<void> showLogWeight(BuildContext context, WidgetRef ref) async {
   final db = ref.read(databaseProvider);
   final last = await db.latestWeight();
   if (!context.mounted || _isOpen(Navigator.of(context))) return;
+  // Used after saving, when this screen may have closed.
+  final providers = ProviderScope.containerOf(context, listen: false);
+  final messenger = ScaffoldMessenger.of(context);
   final kg = await showDialog<double>(
     context: context,
     routeSettings: const RouteSettings(name: _route),
     builder: (_) => _WeightDialog(current: last?.weightKg),
   );
   if (kg == null) return;
-  await db.saveWeight(date: isoDay(clock.now()), kg: kg);
+  final now = clock.now();
+  await db.saveWeight(date: isoDay(now), kg: kg);
+  // Only the day's first weigh-in: changing it reaches nothing new.
+  if (last?.date == isoDay(now)) return;
+  if (await _milestone(providers, now) case final text?) {
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+}
+
+/// What to say if the weigh-in just saved reached a milestone (R9, C).
+Future<String?> _milestone(ProviderContainer providers, DateTime today) async {
+  final db = providers.read(databaseProvider);
+  final weighIn = reminderSettings(await db.select(db.reminders).get())
+      .firstWhere((r) => r.kind == ReminderKind.weighIn);
+  final offDays = weighIn.enabled ? weighIn.offDays : const <int>{};
+  final reached = weighInMilestone(
+    await db.weighInDates(),
+    today: today,
+    offDays: offDays,
+    breaks: await providers.read(breaksProvider.future),
+  );
+  return reached == null
+      ? null
+      : weighInMilestoneText(reached, daily: offDays.isEmpty);
 }
 
 bool _isOpen(NavigatorState navigator) {

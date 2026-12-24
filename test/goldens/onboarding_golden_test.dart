@@ -11,17 +11,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
+import 'package:pinggan_app/app/reminders.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/getting_started_queries.dart';
 import 'package:pinggan_app/data/progress_queries.dart';
 
 import '../support/fake_meal_scan.dart';
 import '../support/fake_prices.dart';
+import '../support/fake_scheduler.dart';
 import '../support/golden_fonts.dart';
 import '../support/seed_profile.dart';
 
 /// Screenshots of onboarding (item 18, PR 11): Welcome, its restore sheet,
-/// the three steps, an error scrolled into view, and About You opened from
+/// the four steps, an error scrolled into view, and About You opened from
 /// Settings; Welcome and step 1 also in dark and at double-size text. Then
 /// Today with the Getting Started card, one step ticked.
 /// Linux only, like screens_golden_test.dart. Refresh with
@@ -87,6 +89,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           httpClientProvider.overrideWithValue(offlineClient()),
+          reminderSchedulerProvider.overrideWithValue(FakeScheduler()),
           if (gettingStarted)
             mealScannerProvider.overrideWithValue(FakeMealScanner()),
         ],
@@ -153,6 +156,17 @@ void main() {
       await shot('where_you_shop');
       await tester.tap(find.text('Next'));
       await shot('goal');
+      await tester.tap(find.text('Next'));
+      await settle(10);
+      await tester.tap(find.byType(Switch).first);
+      await tester.tap(find.byType(Switch).last);
+      await shot('reminders_step');
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await shot('reminders_step_dark');
+      tester.platformDispatcher.clearPlatformBrightnessTestValue();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await shot('reminders_step_large_text');
+      expect(tester.takeException(), isNull);
     });
   });
 

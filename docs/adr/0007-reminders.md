@@ -31,6 +31,14 @@ reminders should come when there's still something to do, and open it.
    its tap callback, so the rest timer would have switched taps off.
 7. **Differences by weekday are rows of their own** (`reminders.weekday`, schema 8). It's
    one added column, so existing reminders carry over as they are.
+8. **Streaks are worked out, never stored** (`streaks.dart`). Each reminder's text is
+   made for its own day as if nothing more is logged first, so a streak is only
+   mentioned on the next day due. Deleting a wrong log also fixes the streak.
+9. **The texts don't follow meals.** A check-in also needs full days of food logged, so
+   the check-in reminder never says one is ready. In return, logging food rebooks
+   nothing.
+10. **Onboarding saves on its last step, Reminders.** The app opens as soon as there's a
+    profile, so the goal step can't save it.
 
 ## Options not taken
 
@@ -44,6 +52,7 @@ reminders should come when there's still something to do, and open it.
 
 - After two weeks without opening the app the reminders stop. The last notification
   says so.
+- Past weeks of workouts are judged by today's split, because old ones aren't kept.
 - `USE_EXACT_ALARM` is fine for GitHub releases, but Google Play restricts it to alarm
   and calendar apps. Review it before publishing there.
 - A phone on schema 8 can't go back to an older version of the app.

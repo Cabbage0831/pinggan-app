@@ -534,6 +534,7 @@ class SettingsScreen extends ConsumerWidget {
     }
     reloadAfterRestore(providers);
     if (context.mounted) _say(context, 'Backup restored.');
+    await allowRestoredReminders(providers);
     return true;
   }
 
