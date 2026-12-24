@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/app/notifications.dart';
@@ -59,6 +60,24 @@ void main() {
 
       await scheduler.apply((plans: [], keepShowing: {}));
       expect(phone.booked, isEmpty);
+    });
+
+    test('reminders pop up and buzz, on a channel of their own', () async {
+      await scheduler.apply((
+        plans: [plan(2001, daily: true), plan(2141)],
+        keepShowing: {},
+      ));
+      for (final id in [2001, 2141]) {
+        final alert = phone.alertOf(id);
+        expect(alert['importance'], Importance.high.value);
+        expect(alert['enableVibration'], isTrue);
+        expect(alert['vibrationPattern'], isNotEmpty);
+        // Android keeps the first importance a channel was made with, so
+        // the old one can't be reused.
+        expect(alert['channelId'], isNot('reminders'));
+      }
+      expect(phone.deletedChannels, {'reminders'});
+      expect(phone.calls.last, 'deleteNotificationChannel');
     });
 
     test('today\'s reminder stays until it no longer applies', () async {
