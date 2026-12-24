@@ -214,4 +214,21 @@ void main() {
     expect(await rows(), {(null, 1020, false), (3, 660, true)});
     await expectLater(save(8, 600), throwsA(isA<Exception>()));
   });
+
+  test('the last weigh-in day can\'t be turned off (BUG-077)', () async {
+    Future<Set<int?>> off() async => {
+      for (final r in await db.watchReminders().first)
+        if (!r.enabled) r.weekday,
+    };
+    // All at once, as fast taps are.
+    await Future.wait([
+      for (var w = 1; w <= 7; w++) db.turnOffWeighInDay(w, minuteOfDay: 450),
+    ]);
+    expect(await off(), {1, 2, 3, 4, 5, 6});
+    // One that's off already doesn't count against itself.
+    await db.turnOffWeighInDay(6, minuteOfDay: 450);
+    await db.clearReminderDay(ReminderKind.weighIn, 1);
+    await db.turnOffWeighInDay(7, minuteOfDay: 450);
+    expect(await off(), {2, 3, 4, 5, 6, 7});
+  });
 }

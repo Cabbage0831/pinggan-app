@@ -251,6 +251,29 @@ extension SettingsQueries on AppDatabase {
     }
   });
 
+  /// Turns off weigh-in reminders on [weekday], unless it's the last day
+  /// on: checked here, since fast taps come before a screen has rebuilt.
+  Future<void> turnOffWeighInDay(int weekday, {required int minuteOfDay}) =>
+      transaction(() async {
+        final otherDaysOff =
+            await (select(reminders)..where(
+                  (r) =>
+                      r.kind.equalsValue(ReminderKind.weighIn) &
+                      r.weekday.isNotNull() &
+                      r.weekday.equals(weekday).not() &
+                      r.enabled.equals(false),
+                ))
+                .get();
+        if (otherDaysOff.length >= 6) return;
+        await saveReminder(
+          ReminderKind.weighIn,
+          null,
+          weekday: weekday,
+          minuteOfDay: minuteOfDay,
+          enabled: false,
+        );
+      });
+
   /// Puts [weekday] back to the reminder's usual time and switch.
   Future<void> clearReminderDay(ReminderKind kind, int weekday) => (delete(
     reminders,

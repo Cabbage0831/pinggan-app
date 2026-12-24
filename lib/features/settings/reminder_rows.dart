@@ -253,13 +253,7 @@ class WeighInReminderSheet extends ConsumerWidget {
 
     Future<void> setDay(int weekday, bool on) => on
         ? db.clearReminderDay(r.kind, weekday)
-        : db.saveReminder(
-            r.kind,
-            null,
-            weekday: weekday,
-            minuteOfDay: r.minuteOfDay,
-            enabled: false,
-          );
+        : db.turnOffWeighInDay(weekday, minuteOfDay: r.minuteOfDay);
 
     return _Sheet(
       title: 'Weigh-In Reminder',

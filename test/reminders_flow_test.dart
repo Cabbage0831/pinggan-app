@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,6 +119,21 @@ void main() {
     await tester.ensureVisible(finder);
     await settle(tester);
     await tester.tap(finder);
+  }
+
+  /// Leaves the app for another one and comes back.
+  Future<void> away(WidgetTester tester) async {
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await settle(tester);
   }
 
   final weightDialog = find.text('Today\'s Weight');
@@ -265,6 +281,66 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('fast taps on the last two weigh-in days leave one (BUG-077)', (
+    tester,
+  ) async {
+    phone = FakePhone();
+    await open(
+      tester,
+      seed: () async {
+        await db.saveReminder(
+          ReminderKind.weighIn,
+          null,
+          minuteOfDay: 450,
+          enabled: true,
+        );
+        for (var w = 1; w <= 5; w++) {
+          await db.saveReminder(
+            ReminderKind.weighIn,
+            null,
+            weekday: w,
+            minuteOfDay: 450,
+            enabled: false,
+          );
+        }
+      },
+    );
+    await goToReminders(tester);
+    await tapOn(tester, find.textContaining('Weigh-In · '));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilterChip, 'Sat'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Sun'));
+    await settle(tester);
+    final off = (await rows(tester)).where((r) => !r.enabled);
+    expect(off.map((r) => r.weekday), hasLength(6));
+    await close(tester);
+  });
+
+  testWidgets('coming back on a new day books one more day', (tester) async {
+    phone = FakePhone();
+    var ahead = Duration.zero;
+    await withClock(Clock(() => DateTime.now().add(ahead)), () async {
+      await open(
+        tester,
+        seed: () => db.saveReminder(
+          ReminderKind.weighIn,
+          null,
+          minuteOfDay: 450,
+          enabled: true,
+        ),
+      );
+      String pausedOn() =>
+          '${phone.booked[pausedNoticeId]!['scheduledDateTime']}';
+      final before = pausedOn();
+      await away(tester);
+      expect(pausedOn(), before);
+      ahead = const Duration(days: 1);
+      await away(tester);
+      expect(pausedOn().compareTo(before), greaterThan(0));
+    });
+    await close(tester);
+  });
+
   testWidgets('Settings says when reminders are blocked or quiet', (
     tester,
   ) async {
@@ -287,27 +363,12 @@ void main() {
     expect(quiet, findsOneWidget);
     expect(blocked, findsNothing);
 
-    // Turned off in the phone's settings, then back to the app.
-    Future<void> away() async {
-      for (final s in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(s);
-      }
-      await settle(tester);
-    }
-
     phone.allowed = false;
-    await away();
+    await away(tester);
     expect(blocked, findsOneWidget);
     expect(quiet, findsNothing);
     phone.allowed = true;
-    await away();
+    await away(tester);
     expect(blocked, findsNothing);
     expect(quiet, findsOneWidget);
     await close(tester);
