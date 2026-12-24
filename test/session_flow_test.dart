@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
+import 'package:pinggan_app/app/notifications.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/app/rest_alarm.dart';
 import 'package:pinggan_app/data/database.dart';
@@ -16,7 +17,10 @@ import 'package:pinggan_app/data/seed/bundled_exercises.dart';
 import 'package:pinggan_app/data/session_queries.dart';
 import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/data/workout_queries.dart';
+import 'package:pinggan_app/domain/reminders.dart';
 import 'package:pinggan_app/domain/splits.dart';
+import 'package:pinggan_app/features/shell/home_shell.dart';
+import 'package:pinggan_app/features/workout/session_screen.dart';
 
 import 'support/fake_prices.dart';
 import 'support/haptics.dart';
@@ -197,6 +201,86 @@ Future<(AppDatabase, FakeAlarm)> startPush(
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  /// Logs every planned set, so Finish asks nothing.
+  Future<void> logAll(WidgetTester tester) async {
+    await waitFor(tester, find.byTooltip('Set 1 done'));
+    await settle(tester);
+    for (final next in ['Set 2 done', 'Set 1 done']) {
+      await tester.enterText(find.byType(TextField).at(1), '8');
+      await tester.tap(
+        find.byTooltip(next == 'Set 2 done' ? 'Set 1 done' : 'Set 2 done'),
+      );
+      await waitFor(tester, find.byTooltip(next));
+      await settle(tester);
+    }
+    await waitFor(tester, find.text('Exercise 2 of 2'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), '10');
+    await tester.enterText(find.byType(TextField).at(1), '12');
+    await tester.tap(find.byTooltip('Set 1 done'));
+    await settle(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await settle(tester);
+    }
+  }
+
+  testWidgets('a double tap on Finish finishes once (BUG-076)', (tester) async {
+    final (db, _) = await startPush(tester, weeksBefore: 3);
+    await logAll(tester);
+    await tester.tap(find.text('Finish'));
+    await tester.tap(find.text('Finish'));
+    await waitFor(tester, find.text('Push done'));
+    await settle(tester);
+    expect(find.text('Push done'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await waitFor(tester, find.textContaining('4 weeks without missing'));
+    await settle(tester);
+    expect(find.text('Push done'), findsNothing);
+    expect(find.byType(HomeShell), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('Back while a workout is being finished (BUG-076)', (
+    tester,
+  ) async {
+    final (db, _) = await startPush(tester);
+    await logAll(tester);
+    await tester.tap(find.text('Finish'));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SessionScreen), findsNothing);
+    await waitFor(tester, find.text('Today · done'));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('a workout reminder tapped over the summary keeps the app open', (
+    tester,
+  ) async {
+    final (db, _) = await startPush(tester);
+    await logAll(tester);
+    await tester.tap(find.text('Finish'));
+    await waitFor(tester, find.text('Push done'));
+    await settle(tester);
+    ProviderScope.containerOf(
+      tester.element(find.byType(HomeShell, skipOffstage: false)),
+      listen: false,
+    ).read(notificationTapProvider.notifier).add(ReminderTap.workout);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('Push done'), findsNothing);
+    expect(find.byType(HomeShell), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
 
   testWidgets('finishing the 4th full week in a row says so', (tester) async {
     final (db, _) = await startPush(tester, weeksBefore: 3);

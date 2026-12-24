@@ -612,6 +612,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final all = [for (final l in byExercise.values) ...l];
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);
+    // Back may close this screen while it saves, and ref with it.
+    final db = _db;
     if (all.isEmpty) {
       final discard = await _confirm(
         'Nothing logged',
@@ -621,8 +623,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       );
       if (discard != true) return;
       ref.read(restTimerProvider.notifier).skip();
-      await _db.discardSession(widget.sessionId);
-      navigator.pop();
+      await db.discardSession(widget.sessionId);
+      if (route?.isCurrent ?? false) navigator.pop();
       return;
     }
     final left = plan.fold(
@@ -644,8 +646,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       return;
     }
     ref.read(restTimerProvider.notifier).skip();
-    final session = await _db.watchSession(widget.sessionId).first;
-    await _db.finishSession(widget.sessionId);
+    final session = await db.watchSession(widget.sessionId).first;
+    await db.finishSession(widget.sessionId);
     if (!mounted) return;
     final milestone = session == null ? null : await _milestone(session.date);
     if (!mounted) return;

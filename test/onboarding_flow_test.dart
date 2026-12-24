@@ -246,6 +246,53 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a workout before 1:00 is refused, until it\'s switched off '
+      '(BUG-078)', (tester) async {
+    await start(tester, find.text('Get Started'));
+    await toGoal(tester);
+    await toReminders(tester);
+    await tester.tap(find.byType(Switch).last);
+    await settle(tester);
+    await tester.tap(find.text('Workout Time'));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await settle(tester);
+    final fields = find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.first, '12');
+    await tester.enterText(fields.last, '30');
+    await tester.tap(find.text('AM'));
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    final early = find.textContaining('Pick 1:00 or later');
+    expect(early, findsOneWidget);
+    await tester.tap(find.byType(Switch).last);
+    await settle(tester);
+    expect(early, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('Back from step 4 keeps the goal, with nothing saved', (
+    tester,
+  ) async {
+    await start(tester, find.text('Get Started'));
+    await toGoal(tester);
+    await tester.tap(find.text('0.25 kg'));
+    await settle(tester);
+    await toReminders(tester);
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    final pace = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, '0.25 kg'),
+    );
+    expect(pace.selected, isTrue);
+    expect(await tester.runAsync(() => db.select(db.profiles).get()), isEmpty);
+    await close(tester);
+  });
+
   testWidgets('no training days: no workout reminder to ask about', (
     tester,
   ) async {
