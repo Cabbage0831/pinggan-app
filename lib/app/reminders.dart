@@ -8,11 +8,14 @@ import 'package:timezone/timezone.dart' as tz;
 import '../data/adaptive_queries.dart';
 import '../data/database.dart';
 import '../data/queries.dart';
+import '../data/session_queries.dart';
 import '../data/settings_queries.dart';
 import '../domain/adaptive.dart';
 import '../domain/pricing.dart';
+import '../domain/reminder_text.dart';
 import '../domain/reminders.dart';
-import '../domain/splits.dart' show mondayOf;
+import '../domain/splits.dart';
+import '../domain/streaks.dart';
 import 'notifications.dart';
 import 'providers.dart';
 import 'serial_queue.dart';
@@ -144,13 +147,73 @@ final remindersProvider = StreamProvider<List<ReminderSetting>>(
   (ref) => ref.watch(databaseProvider).watchReminders().map(reminderSettings),
 );
 
-/// Whether weigh-in and workout reminders are held back: adaptive targets
-/// are paused for a break. With adaptive targets off, a pause left from
-/// before doesn't count, since Settings no longer shows it.
-final remindersQuietProvider = FutureProvider<bool>((ref) async {
+/// The breaks from adaptive targets. With adaptive targets off, one still
+/// open from before doesn't count, since Settings no longer shows it.
+final breaksProvider = FutureProvider<List<Break>>((ref) async {
   final mode = await ref.watch(adaptiveModeProvider.future);
   final pauses = await ref.watch(pausesProvider.future);
-  return mode != AdaptiveMode.off && currentPause(pauses) != null;
+  return [
+    for (final p in pauses)
+      if (p.endDate != null || mode != AdaptiveMode.off)
+        (from: p.startDate, to: p.endDate),
+  ];
+});
+
+/// Whether weigh-in and workout reminders are held back: a break is on.
+final remindersQuietProvider = FutureProvider<bool>(
+  (ref) async =>
+      (await ref.watch(breaksProvider.future)).any((b) => b.to == null),
+);
+
+/// What the reminders' texts are made from. Never watches meals.
+final _factsProvider = FutureProvider<ReminderFacts>((ref) async {
+  final db = ref.watch(databaseProvider);
+  final weights = await ref.watch(allWeightsProvider.future);
+  final breaks = await ref.watch(breaksProvider.future);
+  final pauses = await ref.watch(pausesProvider.future);
+  final goal = await ref.watch(activeGoalProvider.future);
+  final mode = await ref.watch(adaptiveModeProvider.future);
+  final checkInDay = await ref.watch(checkInDayProvider.future);
+  final checkIns = await ref.watch(checkInsProvider.future);
+  final split = await ref.watch(activeSplitProvider.future);
+  final library = await ref.watch(exercisesProvider.future);
+  // A finished workout changes these; sets logged during one don't count
+  // yet, so they aren't watched.
+  await ref.watch(allSessionsProvider.future);
+  final firstLifts = {
+    for (final d in split?.trainingDays ?? const <DayDraft>[])
+      ?d.exercises.firstOrNull?.exerciseId,
+  };
+  return ReminderFacts(
+    weighIns: [
+      // Stored newest first; a trend is worked out oldest first.
+      for (final w in weights.reversed) (date: w.date, kg: w.weightKg),
+    ],
+    breaks: breaks,
+    goal: goal == null
+        ? null
+        : (type: goal.type, rateKgPerWeek: goal.rateKgPerWeek),
+    checkIn: goal == null || mode == AdaptiveMode.off
+        ? null
+        : (
+            weekday: checkInDay,
+            goalStart: goal.startDate,
+            lastCheckIn: checkIns
+                .where((a) => a.goalId == goal.id)
+                .firstOrNull
+                ?.date,
+            resumed: resumedOn(pauses),
+          ),
+    lifts: {
+      for (final id in firstLifts)
+        if (library[id] case final e?)
+          id: (
+            name: e.name,
+            equipment: e.equipment,
+            last: [for (final s in await db.previousSets(id)) s.logged],
+          ),
+    },
+  );
 });
 
 /// Keeps the phone's reminders in step with Settings, the split and what's
@@ -161,7 +224,7 @@ final reminderSyncProvider = FutureProvider<void>((ref) async {
   final settings = await ref.watch(remindersProvider.future);
   final split = await ref.watch(activeSplitProvider.future);
   final sessions = await ref.watch(allSessionsProvider.future);
-  final weights = await ref.watch(allWeightsProvider.future);
+  final facts = await ref.watch(_factsProvider.future);
   final quiet = await ref.watch(remindersQuietProvider.future);
   await ref
       .read(reminderSchedulerProvider)
@@ -170,12 +233,31 @@ final reminderSyncProvider = FutureProvider<void>((ref) async {
           settings: settings,
           split: split,
           sessions: sessions,
-          weighIns: {for (final w in weights) w.date},
+          facts: facts,
           quiet: quiet,
           now: clock.now(),
         ),
       );
 });
+
+/// Asks for permission to notify after a restore, if a restored reminder is
+/// on: restoring skips onboarding, so a new phone may never have asked.
+///
+/// Bookings made without permission should still show once it's given (the
+/// plugin doesn't check when booking). If a phone turns out to drop them,
+/// invalidate [reminderSyncProvider] here too.
+Future<void> allowRestoredReminders(ProviderContainer providers) async {
+  final db = providers.read(databaseProvider);
+  final rows = await db.select(db.reminders).get();
+  if (!reminderSettings(rows).any((r) => r.enabled)) return;
+  try {
+    await providers.read(reminderSchedulerProvider).ensurePermission();
+  } on PlatformException catch (e) {
+    // The backup is restored either way; Settings says if it's blocked.
+    debugPrint('Couldn\'t ask to notify: $e');
+  }
+  providers.invalidate(notificationsEnabledProvider);
+}
 
 /// Sends the budget alert when this week's spend reaches 80% or 100%
 /// (FR-NOTIF-3), once per level per week. Watched by the home shell.

@@ -213,6 +213,40 @@ void main() {
       expect(weighInsBooked(), 13);
     });
 
+    test('texts follow the logs, read newest first', () async {
+      String nextWeighIn() {
+        final all = [
+          for (final MapEntry(:key, :value) in phone.booked.entries)
+            if (key >= weighInReminderIds && key < pausedNoticeId) value,
+        ];
+        // Tomorrow's: today's may have come already.
+        final id = reminderIdOn(
+          weighInReminderIds,
+          DateTime.now().add(const Duration(days: 1)),
+        );
+        return all.firstWhere((p) => p['id'] == id)['body']! as String;
+      }
+
+      await db.saveAdaptiveMode(AdaptiveMode.off);
+      // Every third day up to 3 days ago: a trend, and no streak.
+      final now = DateTime.now();
+      await db.delete(db.bodyMetrics).go();
+      for (var ago = 24; ago >= 3; ago -= 3) {
+        await db.saveWeight(
+          date: isoDay(DateTime(now.year, now.month, now.day - ago)),
+          kg: 80 + ago * 0.7 / 7,
+        );
+      }
+      await settle();
+      expect(
+        nextWeighIn(),
+        'Down about 0.7 kg a week. Your goal is to hold steady.',
+      );
+      await db.saveWeight(date: today, kg: 80);
+      await settle();
+      expect(nextWeighIn(), 'Day 2 of weighing in. Keep it going.');
+    });
+
     test('a break is quiet, unless adaptive targets are off', () async {
       await db.pauseAdaptive(today, PauseReason.sick);
       await settle();

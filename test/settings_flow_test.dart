@@ -15,32 +15,10 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/gemini_key_store.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_exercises.dart';
-import 'package:pinggan_app/domain/reminders.dart';
 import 'package:pinggan_app/features/settings/file_actions.dart';
 
 import 'support/fake_prices.dart';
-
-class FakeScheduler implements ReminderScheduler {
-  ReminderBookings applied = (plans: const [], keepShowing: const {});
-  final shown = <String>[];
-  var cancelledAll = false;
-
-  @override
-  Future<bool> ensurePermission() async => true;
-
-  @override
-  Future<void> apply(ReminderBookings bookings) async => applied = bookings;
-
-  @override
-  Future<void> showNow(
-    int id, {
-    required String title,
-    required String body,
-  }) async => shown.add(title);
-
-  @override
-  Future<void> cancelAll() async => cancelledAll = true;
-}
+import 'support/fake_scheduler.dart';
 
 /// The mocked phone storage, whose delete can fail as the Keystore's can.
 class FakeKeyStore extends GeminiKeyStore {

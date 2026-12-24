@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../app/reminders.dart';
 import '../../data/backup.dart';
 import '../../data/backup_restorer.dart';
 import '../../data/drive_backup.dart';
@@ -68,6 +69,7 @@ class _RestoreSheetState extends ConsumerState<RestoreSheet> {
     reloadAfterRestore(providers);
     navigator.popUntil((r) => r.isFirst);
     messenger.showSnackBar(const SnackBar(content: Text('Backup restored.')));
+    await allowRestoredReminders(providers);
     if (photosFromDrive && !await restorer.restorePhotos()) {
       messenger.showSnackBar(
         const SnackBar(content: Text(BackupRestorer.photosMissing)),

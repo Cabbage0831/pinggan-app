@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/app/version.dart';
 import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/domain/reminder_text.dart';
 import 'package:pinggan_app/domain/reminders.dart';
 import 'package:pinggan_app/domain/splits.dart';
 
@@ -111,7 +112,9 @@ void main() {
       settings: reminderSettings(rows),
       split: on,
       sessions: sessions,
-      weighIns: weighIns,
+      facts: ReminderFacts(
+        weighIns: [for (final d in weighIns) (date: d, kg: 60)],
+      ),
       quiet: quiet,
       now: now ?? monday,
     );

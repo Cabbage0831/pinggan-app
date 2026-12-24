@@ -1,5 +1,6 @@
 import '../data/database.dart';
 import '../data/queries.dart';
+import 'reminder_text.dart';
 import 'splits.dart';
 
 /// One reminder as Settings shows it (FR-NOTIF-1, 2, 3, 4).
@@ -175,13 +176,13 @@ typedef ReminderBookings = ({List<ReminderPlan> plans, Set<int> keepShowing});
 /// changed since: its text must be true in that case.
 ///
 /// [sessions] are the ones started (a started workout isn't chased), and
-/// [weighIns] the dates with a weight. [quiet] holds back weigh-in and
+/// [facts] what else the texts are made from. [quiet] holds back weigh-in and
 /// workout reminders during a break (N3).
 ReminderBookings reminderBookings({
   required List<ReminderSetting> settings,
   required SplitDraft? split,
   required List<DoneSession> sessions,
-  required Set<String> weighIns,
+  required ReminderFacts facts,
   required bool quiet,
   required DateTime now,
 }) {
@@ -228,6 +229,7 @@ ReminderBookings reminderBookings({
   final weighIn = of(ReminderKind.weighIn);
   final workout = of(ReminderKind.workout);
   final followUp = of(ReminderKind.workoutFollowUp);
+  final weighIns = facts.weighInDates;
   final started = {for (final s in sessions) s.date};
   final days = [
     for (var i = 0; i < bookedDays; i++)
@@ -238,12 +240,13 @@ ReminderBookings reminderBookings({
     for (final day in days) {
       if (weighIn.offDays.contains(day.weekday)) continue;
       if (weighIns.contains(isoDay(day))) continue;
+      final text = weighInText(day, facts, offDays: weighIn.offDays);
       book(
         weighInReminderIds,
         day,
         weighIn.minuteOn(day.weekday),
-        title: 'Time to weigh in',
-        body: 'Best before breakfast.',
+        title: text.title,
+        body: text.body,
         tap: ReminderTap.weighIn,
       );
     }
@@ -260,12 +263,13 @@ ReminderBookings reminderBookings({
       )[day.weekday - 1]?.day;
       if (planned == null || planned.isRest) continue;
       final minute = workout.minuteOn(day.weekday);
+      final text = workoutText(day, planned, split, sessions, facts);
       book(
         workoutReminderIds,
         day,
         minute,
-        title: 'Workout today: ${planned.name}',
-        body: 'Planned for ${minuteLabel(workoutMinute(minute))}.',
+        title: text.title,
+        body: text.body,
         tap: ReminderTap.workout,
       );
       final late = minute + workoutLeadMinutes + followUpDelayMinutes;

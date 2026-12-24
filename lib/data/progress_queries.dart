@@ -45,6 +45,14 @@ extension ProgressQueries on AppDatabase {
             ..orderBy([(m) => OrderingTerm.desc(m.date)]))
           .watch();
 
+  /// The dates with a weigh-in.
+  Future<Set<String>> weighInDates() async => {
+    for (final m in await (select(
+      bodyMetrics,
+    )..where((m) => m.deleted.equals(false))).get())
+      m.date,
+  };
+
   /// The weigh-in on [date], if there is one.
   Future<BodyMetric?> weightOn(String date) =>
       (select(bodyMetrics)

@@ -8,10 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
+import '../../app/reminders.dart';
 import '../../app/rest_alarm.dart';
 import '../../data/database.dart';
 import '../../data/session_queries.dart';
+import '../../domain/reminder_text.dart';
 import '../../domain/splits.dart';
+import '../../domain/streaks.dart';
 import '../../domain/training.dart';
 import '../../theme/app_theme.dart';
 import '../common/load_state.dart';
@@ -95,6 +98,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   /// Whether this rest's end has buzzed, so it buzzes once.
   bool _restOverBuzzed = false;
+
+  bool _finishing = false;
 
   /// A set is being saved.
   bool _logging = false;
@@ -194,7 +199,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: OutlinedButton(
-              onPressed: () => _finish(plan, byExercise, history, library),
+              onPressed: () => _finishOnce(plan, byExercise, history, library),
               child: const Text('Finish'),
             ),
           ),
@@ -582,6 +587,22 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     }
   }
 
+  /// [_finish], ignoring taps while it's already running.
+  Future<void> _finishOnce(
+    List<ExerciseTarget> plan,
+    Map<String, List<SetLog>> byExercise,
+    _History h,
+    Map<String, Exercise> library,
+  ) async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _finish(plan, byExercise, h, library);
+    } finally {
+      _finishing = false;
+    }
+  }
+
   Future<void> _finish(
     List<ExerciseTarget> plan,
     Map<String, List<SetLog>> byExercise,
@@ -591,6 +612,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final all = [for (final l in byExercise.values) ...l];
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);
+    // Back may close this screen while it saves, and ref with it.
+    final db = _db;
     if (all.isEmpty) {
       final discard = await _confirm(
         'Nothing logged',
@@ -600,8 +623,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       );
       if (discard != true) return;
       ref.read(restTimerProvider.notifier).skip();
-      await _db.discardSession(widget.sessionId);
-      navigator.pop();
+      await db.discardSession(widget.sessionId);
+      if (route?.isCurrent ?? false) navigator.pop();
       return;
     }
     final left = plan.fold(
@@ -623,9 +646,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       return;
     }
     ref.read(restTimerProvider.notifier).skip();
-    final session = await _db.watchSession(widget.sessionId).first;
-    await _db.finishSession(widget.sessionId);
+    final session = await db.watchSession(widget.sessionId).first;
+    await db.finishSession(widget.sessionId);
     if (!mounted) return;
+    final milestone = session == null ? null : await _milestone(session.date);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
 
     final prs = <String>[
       for (final MapEntry(key: id, value: sets) in byExercise.entries)
@@ -670,6 +696,24 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     // A tapped reminder closes this screen along with the summary; another
     // pop would close the app's own screen.
     if (route?.isCurrent ?? false) navigator.pop();
+    if (milestone != null) {
+      messenger.showSnackBar(SnackBar(content: Text(milestone)));
+    }
+  }
+
+  /// What to say if this workout, done on [date], completed a week that
+  /// reached a milestone (R9, C).
+  Future<String?> _milestone(String date) async {
+    final split = ref.read(activeSplitProvider).value;
+    if (split == null) return null;
+    final breaks = ref.read(breaksProvider.future);
+    final weeks = workoutMilestone(
+      split,
+      await _db.allSessions(),
+      date: DateTime.parse(date),
+      breaks: await breaks,
+    );
+    return weeks == null ? null : workoutMilestoneText(weeks);
   }
 
   Future<bool?> _confirm(

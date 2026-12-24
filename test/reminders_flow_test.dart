@@ -11,6 +11,7 @@ import 'package:pinggan_app/app/app.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/adaptive_queries.dart';
 import 'package:pinggan_app/data/database.dart';
+import 'package:pinggan_app/data/progress_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/seed/bundled_exercises.dart';
 import 'package:pinggan_app/data/settings_queries.dart';
@@ -338,6 +339,47 @@ void main() {
       await away(tester);
       expect(pausedOn().compareTo(before), greaterThan(0));
     });
+    await close(tester);
+  });
+
+  testWidgets('the 7th weigh-in in a row says so, once', (tester) async {
+    phone = FakePhone();
+    final now = DateTime.now();
+    await open(
+      tester,
+      seed: () async {
+        await db.delete(db.bodyMetrics).go();
+        for (var ago = 6; ago >= 1; ago--) {
+          await db.saveWeight(
+            date: isoDay(DateTime(now.year, now.month, now.day - ago)),
+            kg: 60,
+          );
+        }
+      },
+    );
+    Future<void> weighIn(String kg) async {
+      await phone.tap('weighIn');
+      await settle(tester);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        kg,
+      );
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+    }
+
+    final said = find.textContaining('7 days of weigh-ins in a row');
+    await weighIn('60');
+    expect(said, findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.byType(HomeShell)))
+        .removeCurrentSnackBar();
+    await settle(tester);
+    await weighIn('61');
+    expect(said, findsNothing);
     await close(tester);
   });
 
