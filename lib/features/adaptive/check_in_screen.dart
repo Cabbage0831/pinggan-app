@@ -97,7 +97,9 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       await navigator.pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const PlanSetupScreen()),
       );
-    } else {
+    } else if (ModalRoute.of(context)?.isCurrent ?? false) {
+      // Not if a tapped reminder closed this screen along with the question:
+      // that pop would close the app's own screen.
       navigator.pop();
     }
   }

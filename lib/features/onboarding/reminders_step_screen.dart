@@ -54,7 +54,12 @@ class _RemindersStepScreenState extends ConsumerState<RemindersStepScreen> {
 
   Future<void> _toggle(ReminderKind kind, bool on) async {
     if (on && !await allowReminders(context, ref)) return;
-    if (mounted) setState(() => on ? _on.add(kind) : _on.remove(kind));
+    if (!mounted) return;
+    setState(() {
+      on ? _on.add(kind) : _on.remove(kind);
+      // About a time that's no longer shown.
+      if (kind == ReminderKind.workout) _problem = null;
+    });
   }
 
   Future<void> _pickWeighIn() async {

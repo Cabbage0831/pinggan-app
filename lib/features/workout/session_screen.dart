@@ -99,6 +99,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// Whether this rest's end has buzzed, so it buzzes once.
   bool _restOverBuzzed = false;
 
+  bool _finishing = false;
+
   /// A set is being saved.
   bool _logging = false;
 
@@ -197,7 +199,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: OutlinedButton(
-              onPressed: () => _finish(plan, byExercise, history, library),
+              onPressed: () => _finishOnce(plan, byExercise, history, library),
               child: const Text('Finish'),
             ),
           ),
@@ -585,6 +587,22 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     }
   }
 
+  /// [_finish], ignoring taps while it's already running.
+  Future<void> _finishOnce(
+    List<ExerciseTarget> plan,
+    Map<String, List<SetLog>> byExercise,
+    _History h,
+    Map<String, Exercise> library,
+  ) async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _finish(plan, byExercise, h, library);
+    } finally {
+      _finishing = false;
+    }
+  }
+
   Future<void> _finish(
     List<ExerciseTarget> plan,
     Map<String, List<SetLog>> byExercise,
@@ -593,6 +611,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   ) async {
     final all = [for (final l in byExercise.values) ...l];
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     if (all.isEmpty) {
       final discard = await _confirm(
         'Nothing logged',
@@ -627,6 +646,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ref.read(restTimerProvider.notifier).skip();
     final session = await _db.watchSession(widget.sessionId).first;
     await _db.finishSession(widget.sessionId);
+    if (!mounted) return;
     final milestone = session == null ? null : await _milestone(session.date);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -671,7 +691,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         ],
       ),
     );
-    navigator.pop();
+    // A tapped reminder closes this screen along with the summary; another
+    // pop would close the app's own screen.
+    if (route?.isCurrent ?? false) navigator.pop();
     if (milestone != null) {
       messenger.showSnackBar(SnackBar(content: Text(milestone)));
     }

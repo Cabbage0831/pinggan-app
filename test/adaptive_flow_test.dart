@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pinggan_app/app/app.dart';
+import 'package:pinggan_app/app/notifications.dart';
 import 'package:pinggan_app/app/providers.dart';
 import 'package:pinggan_app/data/adaptive_queries.dart';
 import 'package:pinggan_app/data/database.dart';
@@ -15,6 +16,8 @@ import 'package:pinggan_app/domain/adaptive.dart';
 import 'package:pinggan_app/domain/meal_planner.dart';
 import 'package:pinggan_app/domain/targets.dart';
 import 'package:pinggan_app/features/adaptive/adaptive_note_card.dart';
+import 'package:pinggan_app/domain/reminders.dart';
+import 'package:pinggan_app/features/shell/home_shell.dart';
 
 import 'support/adaptive_seed.dart';
 import 'support/fake_prices.dart';
@@ -284,6 +287,28 @@ void main() {
         // Back lands on Today, not on the finished check-in.
         expect(find.text('Plan My Week'), findsNothing);
         await previousDay(tester);
+      },
+    );
+  });
+
+  testWidgets('a workout reminder tapped over the re-plan question', (
+    tester,
+  ) async {
+    await run(
+      tester,
+      seed: () => db.savePlan('My Week', const WeekPlan([]), follow: true),
+      () async {
+        await tap(tester, find.text('Check In'));
+        await tap(tester, find.text('Use New Target'));
+        expect(find.text('Re-Plan Your Meals?'), findsOneWidget);
+        ProviderScope.containerOf(
+          tester.element(find.byType(HomeShell, skipOffstage: false)),
+          listen: false,
+        ).read(notificationTapProvider.notifier).add(ReminderTap.workout);
+        await settle(tester);
+        expect(find.text('Re-Plan Your Meals?'), findsNothing);
+        // Only the check-in closed, not the app under it.
+        expect(find.byType(HomeShell), findsOneWidget);
       },
     );
   });
