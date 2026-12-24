@@ -2610,6 +2610,2379 @@ class AppMetaCompanion extends UpdateCompanion<AppMetaData> {
   }
 }
 
+class $TargetAdjustmentsTable extends TargetAdjustments
+    with TableInfo<$TargetAdjustmentsTable, TargetAdjustment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TargetAdjustmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newId,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<String> goalId = GeneratedColumn<String>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES goals (id)',
+    ),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    check: () => isIsoDate(date),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CheckInOutcome, String> outcome =
+      GeneratedColumn<String>(
+        'outcome',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<CheckInOutcome>(
+        $TargetAdjustmentsTable.$converteroutcome,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<CheckInReason?, String> reason =
+      GeneratedColumn<String>(
+        'reason',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<CheckInReason?>(
+        $TargetAdjustmentsTable.$converterreasonn,
+      );
+  static const VerificationMeta _windowStartMeta = const VerificationMeta(
+    'windowStart',
+  );
+  @override
+  late final GeneratedColumn<String> windowStart = GeneratedColumn<String>(
+    'window_start',
+    aliasedName,
+    false,
+    check: () => isIsoDate(windowStart),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _windowEndMeta = const VerificationMeta(
+    'windowEnd',
+  );
+  @override
+  late final GeneratedColumn<String> windowEnd = GeneratedColumn<String>(
+    'window_end',
+    aliasedName,
+    false,
+    check: () => isIsoDate(windowEnd),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weighInsMeta = const VerificationMeta(
+    'weighIns',
+  );
+  @override
+  late final GeneratedColumn<int> weighIns = GeneratedColumn<int>(
+    'weigh_ins',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(weighIns).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completeDaysMeta = const VerificationMeta(
+    'completeDays',
+  );
+  @override
+  late final GeneratedColumn<int> completeDays = GeneratedColumn<int>(
+    'complete_days',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(completeDays).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _avgIntakeKcalMeta = const VerificationMeta(
+    'avgIntakeKcal',
+  );
+  @override
+  late final GeneratedColumn<double> avgIntakeKcal = GeneratedColumn<double>(
+    'avg_intake_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trendKgPerWeekMeta = const VerificationMeta(
+    'trendKgPerWeek',
+  );
+  @override
+  late final GeneratedColumn<double> trendKgPerWeek = GeneratedColumn<double>(
+    'trend_kg_per_week',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trendWeightKgMeta = const VerificationMeta(
+    'trendWeightKg',
+  );
+  @override
+  late final GeneratedColumn<double> trendWeightKg = GeneratedColumn<double>(
+    'trend_weight_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _measuredBurnKcalMeta = const VerificationMeta(
+    'measuredBurnKcal',
+  );
+  @override
+  late final GeneratedColumn<double> measuredBurnKcal = GeneratedColumn<double>(
+    'measured_burn_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _previousBurnKcalMeta = const VerificationMeta(
+    'previousBurnKcal',
+  );
+  @override
+  late final GeneratedColumn<double> previousBurnKcal = GeneratedColumn<double>(
+    'previous_burn_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _burnKcalMeta = const VerificationMeta(
+    'burnKcal',
+  );
+  @override
+  late final GeneratedColumn<double> burnKcal = GeneratedColumn<double>(
+    'burn_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _formulaBurnKcalMeta = const VerificationMeta(
+    'formulaBurnKcal',
+  );
+  @override
+  late final GeneratedColumn<double> formulaBurnKcal = GeneratedColumn<double>(
+    'formula_burn_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _oldKcalMeta = const VerificationMeta(
+    'oldKcal',
+  );
+  @override
+  late final GeneratedColumn<int> oldKcal = GeneratedColumn<int>(
+    'old_kcal',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(oldKcal).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _oldProteinGMeta = const VerificationMeta(
+    'oldProteinG',
+  );
+  @override
+  late final GeneratedColumn<int> oldProteinG = GeneratedColumn<int>(
+    'old_protein_g',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(oldProteinG).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _oldCarbGMeta = const VerificationMeta(
+    'oldCarbG',
+  );
+  @override
+  late final GeneratedColumn<int> oldCarbG = GeneratedColumn<int>(
+    'old_carb_g',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(oldCarbG).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _oldFatGMeta = const VerificationMeta(
+    'oldFatG',
+  );
+  @override
+  late final GeneratedColumn<int> oldFatG = GeneratedColumn<int>(
+    'old_fat_g',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(oldFatG).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kcalTargetMeta = const VerificationMeta(
+    'kcalTarget',
+  );
+  @override
+  late final GeneratedColumn<int> kcalTarget = GeneratedColumn<int>(
+    'kcal_target',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(kcalTarget).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proteinGMeta = const VerificationMeta(
+    'proteinG',
+  );
+  @override
+  late final GeneratedColumn<int> proteinG = GeneratedColumn<int>(
+    'protein_g',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(proteinG).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _carbGMeta = const VerificationMeta('carbG');
+  @override
+  late final GeneratedColumn<int> carbG = GeneratedColumn<int>(
+    'carb_g',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(carbG).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fatGMeta = const VerificationMeta('fatG');
+  @override
+  late final GeneratedColumn<int> fatG = GeneratedColumn<int>(
+    'fat_g',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(fatG).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    updatedAt,
+    deleted,
+    id,
+    goalId,
+    date,
+    outcome,
+    reason,
+    windowStart,
+    windowEnd,
+    weighIns,
+    completeDays,
+    avgIntakeKcal,
+    trendKgPerWeek,
+    trendWeightKg,
+    measuredBurnKcal,
+    previousBurnKcal,
+    burnKcal,
+    formulaBurnKcal,
+    oldKcal,
+    oldProteinG,
+    oldCarbG,
+    oldFatG,
+    kcalTarget,
+    proteinG,
+    carbG,
+    fatG,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'target_adjustments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TargetAdjustment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('window_start')) {
+      context.handle(
+        _windowStartMeta,
+        windowStart.isAcceptableOrUnknown(
+          data['window_start']!,
+          _windowStartMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_windowStartMeta);
+    }
+    if (data.containsKey('window_end')) {
+      context.handle(
+        _windowEndMeta,
+        windowEnd.isAcceptableOrUnknown(data['window_end']!, _windowEndMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_windowEndMeta);
+    }
+    if (data.containsKey('weigh_ins')) {
+      context.handle(
+        _weighInsMeta,
+        weighIns.isAcceptableOrUnknown(data['weigh_ins']!, _weighInsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weighInsMeta);
+    }
+    if (data.containsKey('complete_days')) {
+      context.handle(
+        _completeDaysMeta,
+        completeDays.isAcceptableOrUnknown(
+          data['complete_days']!,
+          _completeDaysMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completeDaysMeta);
+    }
+    if (data.containsKey('avg_intake_kcal')) {
+      context.handle(
+        _avgIntakeKcalMeta,
+        avgIntakeKcal.isAcceptableOrUnknown(
+          data['avg_intake_kcal']!,
+          _avgIntakeKcalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('trend_kg_per_week')) {
+      context.handle(
+        _trendKgPerWeekMeta,
+        trendKgPerWeek.isAcceptableOrUnknown(
+          data['trend_kg_per_week']!,
+          _trendKgPerWeekMeta,
+        ),
+      );
+    }
+    if (data.containsKey('trend_weight_kg')) {
+      context.handle(
+        _trendWeightKgMeta,
+        trendWeightKg.isAcceptableOrUnknown(
+          data['trend_weight_kg']!,
+          _trendWeightKgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('measured_burn_kcal')) {
+      context.handle(
+        _measuredBurnKcalMeta,
+        measuredBurnKcal.isAcceptableOrUnknown(
+          data['measured_burn_kcal']!,
+          _measuredBurnKcalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('previous_burn_kcal')) {
+      context.handle(
+        _previousBurnKcalMeta,
+        previousBurnKcal.isAcceptableOrUnknown(
+          data['previous_burn_kcal']!,
+          _previousBurnKcalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('burn_kcal')) {
+      context.handle(
+        _burnKcalMeta,
+        burnKcal.isAcceptableOrUnknown(data['burn_kcal']!, _burnKcalMeta),
+      );
+    }
+    if (data.containsKey('formula_burn_kcal')) {
+      context.handle(
+        _formulaBurnKcalMeta,
+        formulaBurnKcal.isAcceptableOrUnknown(
+          data['formula_burn_kcal']!,
+          _formulaBurnKcalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('old_kcal')) {
+      context.handle(
+        _oldKcalMeta,
+        oldKcal.isAcceptableOrUnknown(data['old_kcal']!, _oldKcalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_oldKcalMeta);
+    }
+    if (data.containsKey('old_protein_g')) {
+      context.handle(
+        _oldProteinGMeta,
+        oldProteinG.isAcceptableOrUnknown(
+          data['old_protein_g']!,
+          _oldProteinGMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_oldProteinGMeta);
+    }
+    if (data.containsKey('old_carb_g')) {
+      context.handle(
+        _oldCarbGMeta,
+        oldCarbG.isAcceptableOrUnknown(data['old_carb_g']!, _oldCarbGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_oldCarbGMeta);
+    }
+    if (data.containsKey('old_fat_g')) {
+      context.handle(
+        _oldFatGMeta,
+        oldFatG.isAcceptableOrUnknown(data['old_fat_g']!, _oldFatGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_oldFatGMeta);
+    }
+    if (data.containsKey('kcal_target')) {
+      context.handle(
+        _kcalTargetMeta,
+        kcalTarget.isAcceptableOrUnknown(data['kcal_target']!, _kcalTargetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kcalTargetMeta);
+    }
+    if (data.containsKey('protein_g')) {
+      context.handle(
+        _proteinGMeta,
+        proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_proteinGMeta);
+    }
+    if (data.containsKey('carb_g')) {
+      context.handle(
+        _carbGMeta,
+        carbG.isAcceptableOrUnknown(data['carb_g']!, _carbGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_carbGMeta);
+    }
+    if (data.containsKey('fat_g')) {
+      context.handle(
+        _fatGMeta,
+        fatG.isAcceptableOrUnknown(data['fat_g']!, _fatGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fatGMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TargetAdjustment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TargetAdjustment(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      outcome: $TargetAdjustmentsTable.$converteroutcome.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}outcome'],
+        )!,
+      ),
+      reason: $TargetAdjustmentsTable.$converterreasonn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}reason'],
+        ),
+      ),
+      windowStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}window_start'],
+      )!,
+      windowEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}window_end'],
+      )!,
+      weighIns: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weigh_ins'],
+      )!,
+      completeDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}complete_days'],
+      )!,
+      avgIntakeKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}avg_intake_kcal'],
+      ),
+      trendKgPerWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}trend_kg_per_week'],
+      ),
+      trendWeightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}trend_weight_kg'],
+      ),
+      measuredBurnKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}measured_burn_kcal'],
+      ),
+      previousBurnKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}previous_burn_kcal'],
+      ),
+      burnKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}burn_kcal'],
+      ),
+      formulaBurnKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}formula_burn_kcal'],
+      ),
+      oldKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}old_kcal'],
+      )!,
+      oldProteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}old_protein_g'],
+      )!,
+      oldCarbG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}old_carb_g'],
+      )!,
+      oldFatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}old_fat_g'],
+      )!,
+      kcalTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kcal_target'],
+      )!,
+      proteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}protein_g'],
+      )!,
+      carbG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}carb_g'],
+      )!,
+      fatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fat_g'],
+      )!,
+    );
+  }
+
+  @override
+  $TargetAdjustmentsTable createAlias(String alias) {
+    return $TargetAdjustmentsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<CheckInOutcome, String, String> $converteroutcome =
+      const EnumNameConverter<CheckInOutcome>(CheckInOutcome.values);
+  static JsonTypeConverter2<CheckInReason, String, String> $converterreason =
+      const EnumNameConverter<CheckInReason>(CheckInReason.values);
+  static JsonTypeConverter2<CheckInReason?, String?, String?>
+  $converterreasonn = JsonTypeConverter2.asNullable($converterreason);
+}
+
+class TargetAdjustment extends DataClass
+    implements Insertable<TargetAdjustment> {
+  final DateTime updatedAt;
+  final bool deleted;
+  final String id;
+  final String goalId;
+
+  /// The day it was answered; new targets apply from this day.
+  final String date;
+  final CheckInOutcome outcome;
+  final CheckInReason? reason;
+  final String windowStart;
+  final String windowEnd;
+  final int weighIns;
+  final int completeDays;
+
+  /// The working; all null when there wasn't enough data.
+  final double? avgIntakeKcal;
+  final double? trendKgPerWeek;
+  final double? trendWeightKg;
+  final double? measuredBurnKcal;
+  final double? previousBurnKcal;
+  final double? burnKcal;
+  final double? formulaBurnKcal;
+  final int oldKcal;
+  final int oldProteinG;
+  final int oldCarbG;
+  final int oldFatG;
+  final int kcalTarget;
+  final int proteinG;
+  final int carbG;
+  final int fatG;
+  const TargetAdjustment({
+    required this.updatedAt,
+    required this.deleted,
+    required this.id,
+    required this.goalId,
+    required this.date,
+    required this.outcome,
+    this.reason,
+    required this.windowStart,
+    required this.windowEnd,
+    required this.weighIns,
+    required this.completeDays,
+    this.avgIntakeKcal,
+    this.trendKgPerWeek,
+    this.trendWeightKg,
+    this.measuredBurnKcal,
+    this.previousBurnKcal,
+    this.burnKcal,
+    this.formulaBurnKcal,
+    required this.oldKcal,
+    required this.oldProteinG,
+    required this.oldCarbG,
+    required this.oldFatG,
+    required this.kcalTarget,
+    required this.proteinG,
+    required this.carbG,
+    required this.fatG,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['deleted'] = Variable<bool>(deleted);
+    map['id'] = Variable<String>(id);
+    map['goal_id'] = Variable<String>(goalId);
+    map['date'] = Variable<String>(date);
+    {
+      map['outcome'] = Variable<String>(
+        $TargetAdjustmentsTable.$converteroutcome.toSql(outcome),
+      );
+    }
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(
+        $TargetAdjustmentsTable.$converterreasonn.toSql(reason),
+      );
+    }
+    map['window_start'] = Variable<String>(windowStart);
+    map['window_end'] = Variable<String>(windowEnd);
+    map['weigh_ins'] = Variable<int>(weighIns);
+    map['complete_days'] = Variable<int>(completeDays);
+    if (!nullToAbsent || avgIntakeKcal != null) {
+      map['avg_intake_kcal'] = Variable<double>(avgIntakeKcal);
+    }
+    if (!nullToAbsent || trendKgPerWeek != null) {
+      map['trend_kg_per_week'] = Variable<double>(trendKgPerWeek);
+    }
+    if (!nullToAbsent || trendWeightKg != null) {
+      map['trend_weight_kg'] = Variable<double>(trendWeightKg);
+    }
+    if (!nullToAbsent || measuredBurnKcal != null) {
+      map['measured_burn_kcal'] = Variable<double>(measuredBurnKcal);
+    }
+    if (!nullToAbsent || previousBurnKcal != null) {
+      map['previous_burn_kcal'] = Variable<double>(previousBurnKcal);
+    }
+    if (!nullToAbsent || burnKcal != null) {
+      map['burn_kcal'] = Variable<double>(burnKcal);
+    }
+    if (!nullToAbsent || formulaBurnKcal != null) {
+      map['formula_burn_kcal'] = Variable<double>(formulaBurnKcal);
+    }
+    map['old_kcal'] = Variable<int>(oldKcal);
+    map['old_protein_g'] = Variable<int>(oldProteinG);
+    map['old_carb_g'] = Variable<int>(oldCarbG);
+    map['old_fat_g'] = Variable<int>(oldFatG);
+    map['kcal_target'] = Variable<int>(kcalTarget);
+    map['protein_g'] = Variable<int>(proteinG);
+    map['carb_g'] = Variable<int>(carbG);
+    map['fat_g'] = Variable<int>(fatG);
+    return map;
+  }
+
+  TargetAdjustmentsCompanion toCompanion(bool nullToAbsent) {
+    return TargetAdjustmentsCompanion(
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      id: Value(id),
+      goalId: Value(goalId),
+      date: Value(date),
+      outcome: Value(outcome),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      windowStart: Value(windowStart),
+      windowEnd: Value(windowEnd),
+      weighIns: Value(weighIns),
+      completeDays: Value(completeDays),
+      avgIntakeKcal: avgIntakeKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avgIntakeKcal),
+      trendKgPerWeek: trendKgPerWeek == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trendKgPerWeek),
+      trendWeightKg: trendWeightKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trendWeightKg),
+      measuredBurnKcal: measuredBurnKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(measuredBurnKcal),
+      previousBurnKcal: previousBurnKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousBurnKcal),
+      burnKcal: burnKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(burnKcal),
+      formulaBurnKcal: formulaBurnKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formulaBurnKcal),
+      oldKcal: Value(oldKcal),
+      oldProteinG: Value(oldProteinG),
+      oldCarbG: Value(oldCarbG),
+      oldFatG: Value(oldFatG),
+      kcalTarget: Value(kcalTarget),
+      proteinG: Value(proteinG),
+      carbG: Value(carbG),
+      fatG: Value(fatG),
+    );
+  }
+
+  factory TargetAdjustment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TargetAdjustment(
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      id: serializer.fromJson<String>(json['id']),
+      goalId: serializer.fromJson<String>(json['goalId']),
+      date: serializer.fromJson<String>(json['date']),
+      outcome: $TargetAdjustmentsTable.$converteroutcome.fromJson(
+        serializer.fromJson<String>(json['outcome']),
+      ),
+      reason: $TargetAdjustmentsTable.$converterreasonn.fromJson(
+        serializer.fromJson<String?>(json['reason']),
+      ),
+      windowStart: serializer.fromJson<String>(json['windowStart']),
+      windowEnd: serializer.fromJson<String>(json['windowEnd']),
+      weighIns: serializer.fromJson<int>(json['weighIns']),
+      completeDays: serializer.fromJson<int>(json['completeDays']),
+      avgIntakeKcal: serializer.fromJson<double?>(json['avgIntakeKcal']),
+      trendKgPerWeek: serializer.fromJson<double?>(json['trendKgPerWeek']),
+      trendWeightKg: serializer.fromJson<double?>(json['trendWeightKg']),
+      measuredBurnKcal: serializer.fromJson<double?>(json['measuredBurnKcal']),
+      previousBurnKcal: serializer.fromJson<double?>(json['previousBurnKcal']),
+      burnKcal: serializer.fromJson<double?>(json['burnKcal']),
+      formulaBurnKcal: serializer.fromJson<double?>(json['formulaBurnKcal']),
+      oldKcal: serializer.fromJson<int>(json['oldKcal']),
+      oldProteinG: serializer.fromJson<int>(json['oldProteinG']),
+      oldCarbG: serializer.fromJson<int>(json['oldCarbG']),
+      oldFatG: serializer.fromJson<int>(json['oldFatG']),
+      kcalTarget: serializer.fromJson<int>(json['kcalTarget']),
+      proteinG: serializer.fromJson<int>(json['proteinG']),
+      carbG: serializer.fromJson<int>(json['carbG']),
+      fatG: serializer.fromJson<int>(json['fatG']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'id': serializer.toJson<String>(id),
+      'goalId': serializer.toJson<String>(goalId),
+      'date': serializer.toJson<String>(date),
+      'outcome': serializer.toJson<String>(
+        $TargetAdjustmentsTable.$converteroutcome.toJson(outcome),
+      ),
+      'reason': serializer.toJson<String?>(
+        $TargetAdjustmentsTable.$converterreasonn.toJson(reason),
+      ),
+      'windowStart': serializer.toJson<String>(windowStart),
+      'windowEnd': serializer.toJson<String>(windowEnd),
+      'weighIns': serializer.toJson<int>(weighIns),
+      'completeDays': serializer.toJson<int>(completeDays),
+      'avgIntakeKcal': serializer.toJson<double?>(avgIntakeKcal),
+      'trendKgPerWeek': serializer.toJson<double?>(trendKgPerWeek),
+      'trendWeightKg': serializer.toJson<double?>(trendWeightKg),
+      'measuredBurnKcal': serializer.toJson<double?>(measuredBurnKcal),
+      'previousBurnKcal': serializer.toJson<double?>(previousBurnKcal),
+      'burnKcal': serializer.toJson<double?>(burnKcal),
+      'formulaBurnKcal': serializer.toJson<double?>(formulaBurnKcal),
+      'oldKcal': serializer.toJson<int>(oldKcal),
+      'oldProteinG': serializer.toJson<int>(oldProteinG),
+      'oldCarbG': serializer.toJson<int>(oldCarbG),
+      'oldFatG': serializer.toJson<int>(oldFatG),
+      'kcalTarget': serializer.toJson<int>(kcalTarget),
+      'proteinG': serializer.toJson<int>(proteinG),
+      'carbG': serializer.toJson<int>(carbG),
+      'fatG': serializer.toJson<int>(fatG),
+    };
+  }
+
+  TargetAdjustment copyWith({
+    DateTime? updatedAt,
+    bool? deleted,
+    String? id,
+    String? goalId,
+    String? date,
+    CheckInOutcome? outcome,
+    Value<CheckInReason?> reason = const Value.absent(),
+    String? windowStart,
+    String? windowEnd,
+    int? weighIns,
+    int? completeDays,
+    Value<double?> avgIntakeKcal = const Value.absent(),
+    Value<double?> trendKgPerWeek = const Value.absent(),
+    Value<double?> trendWeightKg = const Value.absent(),
+    Value<double?> measuredBurnKcal = const Value.absent(),
+    Value<double?> previousBurnKcal = const Value.absent(),
+    Value<double?> burnKcal = const Value.absent(),
+    Value<double?> formulaBurnKcal = const Value.absent(),
+    int? oldKcal,
+    int? oldProteinG,
+    int? oldCarbG,
+    int? oldFatG,
+    int? kcalTarget,
+    int? proteinG,
+    int? carbG,
+    int? fatG,
+  }) => TargetAdjustment(
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    id: id ?? this.id,
+    goalId: goalId ?? this.goalId,
+    date: date ?? this.date,
+    outcome: outcome ?? this.outcome,
+    reason: reason.present ? reason.value : this.reason,
+    windowStart: windowStart ?? this.windowStart,
+    windowEnd: windowEnd ?? this.windowEnd,
+    weighIns: weighIns ?? this.weighIns,
+    completeDays: completeDays ?? this.completeDays,
+    avgIntakeKcal: avgIntakeKcal.present
+        ? avgIntakeKcal.value
+        : this.avgIntakeKcal,
+    trendKgPerWeek: trendKgPerWeek.present
+        ? trendKgPerWeek.value
+        : this.trendKgPerWeek,
+    trendWeightKg: trendWeightKg.present
+        ? trendWeightKg.value
+        : this.trendWeightKg,
+    measuredBurnKcal: measuredBurnKcal.present
+        ? measuredBurnKcal.value
+        : this.measuredBurnKcal,
+    previousBurnKcal: previousBurnKcal.present
+        ? previousBurnKcal.value
+        : this.previousBurnKcal,
+    burnKcal: burnKcal.present ? burnKcal.value : this.burnKcal,
+    formulaBurnKcal: formulaBurnKcal.present
+        ? formulaBurnKcal.value
+        : this.formulaBurnKcal,
+    oldKcal: oldKcal ?? this.oldKcal,
+    oldProteinG: oldProteinG ?? this.oldProteinG,
+    oldCarbG: oldCarbG ?? this.oldCarbG,
+    oldFatG: oldFatG ?? this.oldFatG,
+    kcalTarget: kcalTarget ?? this.kcalTarget,
+    proteinG: proteinG ?? this.proteinG,
+    carbG: carbG ?? this.carbG,
+    fatG: fatG ?? this.fatG,
+  );
+  TargetAdjustment copyWithCompanion(TargetAdjustmentsCompanion data) {
+    return TargetAdjustment(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      id: data.id.present ? data.id.value : this.id,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      date: data.date.present ? data.date.value : this.date,
+      outcome: data.outcome.present ? data.outcome.value : this.outcome,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      windowStart: data.windowStart.present
+          ? data.windowStart.value
+          : this.windowStart,
+      windowEnd: data.windowEnd.present ? data.windowEnd.value : this.windowEnd,
+      weighIns: data.weighIns.present ? data.weighIns.value : this.weighIns,
+      completeDays: data.completeDays.present
+          ? data.completeDays.value
+          : this.completeDays,
+      avgIntakeKcal: data.avgIntakeKcal.present
+          ? data.avgIntakeKcal.value
+          : this.avgIntakeKcal,
+      trendKgPerWeek: data.trendKgPerWeek.present
+          ? data.trendKgPerWeek.value
+          : this.trendKgPerWeek,
+      trendWeightKg: data.trendWeightKg.present
+          ? data.trendWeightKg.value
+          : this.trendWeightKg,
+      measuredBurnKcal: data.measuredBurnKcal.present
+          ? data.measuredBurnKcal.value
+          : this.measuredBurnKcal,
+      previousBurnKcal: data.previousBurnKcal.present
+          ? data.previousBurnKcal.value
+          : this.previousBurnKcal,
+      burnKcal: data.burnKcal.present ? data.burnKcal.value : this.burnKcal,
+      formulaBurnKcal: data.formulaBurnKcal.present
+          ? data.formulaBurnKcal.value
+          : this.formulaBurnKcal,
+      oldKcal: data.oldKcal.present ? data.oldKcal.value : this.oldKcal,
+      oldProteinG: data.oldProteinG.present
+          ? data.oldProteinG.value
+          : this.oldProteinG,
+      oldCarbG: data.oldCarbG.present ? data.oldCarbG.value : this.oldCarbG,
+      oldFatG: data.oldFatG.present ? data.oldFatG.value : this.oldFatG,
+      kcalTarget: data.kcalTarget.present
+          ? data.kcalTarget.value
+          : this.kcalTarget,
+      proteinG: data.proteinG.present ? data.proteinG.value : this.proteinG,
+      carbG: data.carbG.present ? data.carbG.value : this.carbG,
+      fatG: data.fatG.present ? data.fatG.value : this.fatG,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TargetAdjustment(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('date: $date, ')
+          ..write('outcome: $outcome, ')
+          ..write('reason: $reason, ')
+          ..write('windowStart: $windowStart, ')
+          ..write('windowEnd: $windowEnd, ')
+          ..write('weighIns: $weighIns, ')
+          ..write('completeDays: $completeDays, ')
+          ..write('avgIntakeKcal: $avgIntakeKcal, ')
+          ..write('trendKgPerWeek: $trendKgPerWeek, ')
+          ..write('trendWeightKg: $trendWeightKg, ')
+          ..write('measuredBurnKcal: $measuredBurnKcal, ')
+          ..write('previousBurnKcal: $previousBurnKcal, ')
+          ..write('burnKcal: $burnKcal, ')
+          ..write('formulaBurnKcal: $formulaBurnKcal, ')
+          ..write('oldKcal: $oldKcal, ')
+          ..write('oldProteinG: $oldProteinG, ')
+          ..write('oldCarbG: $oldCarbG, ')
+          ..write('oldFatG: $oldFatG, ')
+          ..write('kcalTarget: $kcalTarget, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('carbG: $carbG, ')
+          ..write('fatG: $fatG')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    updatedAt,
+    deleted,
+    id,
+    goalId,
+    date,
+    outcome,
+    reason,
+    windowStart,
+    windowEnd,
+    weighIns,
+    completeDays,
+    avgIntakeKcal,
+    trendKgPerWeek,
+    trendWeightKg,
+    measuredBurnKcal,
+    previousBurnKcal,
+    burnKcal,
+    formulaBurnKcal,
+    oldKcal,
+    oldProteinG,
+    oldCarbG,
+    oldFatG,
+    kcalTarget,
+    proteinG,
+    carbG,
+    fatG,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TargetAdjustment &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.id == this.id &&
+          other.goalId == this.goalId &&
+          other.date == this.date &&
+          other.outcome == this.outcome &&
+          other.reason == this.reason &&
+          other.windowStart == this.windowStart &&
+          other.windowEnd == this.windowEnd &&
+          other.weighIns == this.weighIns &&
+          other.completeDays == this.completeDays &&
+          other.avgIntakeKcal == this.avgIntakeKcal &&
+          other.trendKgPerWeek == this.trendKgPerWeek &&
+          other.trendWeightKg == this.trendWeightKg &&
+          other.measuredBurnKcal == this.measuredBurnKcal &&
+          other.previousBurnKcal == this.previousBurnKcal &&
+          other.burnKcal == this.burnKcal &&
+          other.formulaBurnKcal == this.formulaBurnKcal &&
+          other.oldKcal == this.oldKcal &&
+          other.oldProteinG == this.oldProteinG &&
+          other.oldCarbG == this.oldCarbG &&
+          other.oldFatG == this.oldFatG &&
+          other.kcalTarget == this.kcalTarget &&
+          other.proteinG == this.proteinG &&
+          other.carbG == this.carbG &&
+          other.fatG == this.fatG);
+}
+
+class TargetAdjustmentsCompanion extends UpdateCompanion<TargetAdjustment> {
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String> id;
+  final Value<String> goalId;
+  final Value<String> date;
+  final Value<CheckInOutcome> outcome;
+  final Value<CheckInReason?> reason;
+  final Value<String> windowStart;
+  final Value<String> windowEnd;
+  final Value<int> weighIns;
+  final Value<int> completeDays;
+  final Value<double?> avgIntakeKcal;
+  final Value<double?> trendKgPerWeek;
+  final Value<double?> trendWeightKg;
+  final Value<double?> measuredBurnKcal;
+  final Value<double?> previousBurnKcal;
+  final Value<double?> burnKcal;
+  final Value<double?> formulaBurnKcal;
+  final Value<int> oldKcal;
+  final Value<int> oldProteinG;
+  final Value<int> oldCarbG;
+  final Value<int> oldFatG;
+  final Value<int> kcalTarget;
+  final Value<int> proteinG;
+  final Value<int> carbG;
+  final Value<int> fatG;
+  final Value<int> rowid;
+  const TargetAdjustmentsCompanion({
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.id = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.outcome = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.windowStart = const Value.absent(),
+    this.windowEnd = const Value.absent(),
+    this.weighIns = const Value.absent(),
+    this.completeDays = const Value.absent(),
+    this.avgIntakeKcal = const Value.absent(),
+    this.trendKgPerWeek = const Value.absent(),
+    this.trendWeightKg = const Value.absent(),
+    this.measuredBurnKcal = const Value.absent(),
+    this.previousBurnKcal = const Value.absent(),
+    this.burnKcal = const Value.absent(),
+    this.formulaBurnKcal = const Value.absent(),
+    this.oldKcal = const Value.absent(),
+    this.oldProteinG = const Value.absent(),
+    this.oldCarbG = const Value.absent(),
+    this.oldFatG = const Value.absent(),
+    this.kcalTarget = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.carbG = const Value.absent(),
+    this.fatG = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TargetAdjustmentsCompanion.insert({
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.id = const Value.absent(),
+    required String goalId,
+    required String date,
+    required CheckInOutcome outcome,
+    this.reason = const Value.absent(),
+    required String windowStart,
+    required String windowEnd,
+    required int weighIns,
+    required int completeDays,
+    this.avgIntakeKcal = const Value.absent(),
+    this.trendKgPerWeek = const Value.absent(),
+    this.trendWeightKg = const Value.absent(),
+    this.measuredBurnKcal = const Value.absent(),
+    this.previousBurnKcal = const Value.absent(),
+    this.burnKcal = const Value.absent(),
+    this.formulaBurnKcal = const Value.absent(),
+    required int oldKcal,
+    required int oldProteinG,
+    required int oldCarbG,
+    required int oldFatG,
+    required int kcalTarget,
+    required int proteinG,
+    required int carbG,
+    required int fatG,
+    this.rowid = const Value.absent(),
+  }) : goalId = Value(goalId),
+       date = Value(date),
+       outcome = Value(outcome),
+       windowStart = Value(windowStart),
+       windowEnd = Value(windowEnd),
+       weighIns = Value(weighIns),
+       completeDays = Value(completeDays),
+       oldKcal = Value(oldKcal),
+       oldProteinG = Value(oldProteinG),
+       oldCarbG = Value(oldCarbG),
+       oldFatG = Value(oldFatG),
+       kcalTarget = Value(kcalTarget),
+       proteinG = Value(proteinG),
+       carbG = Value(carbG),
+       fatG = Value(fatG);
+  static Insertable<TargetAdjustment> custom({
+    Expression<DateTime>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? id,
+    Expression<String>? goalId,
+    Expression<String>? date,
+    Expression<String>? outcome,
+    Expression<String>? reason,
+    Expression<String>? windowStart,
+    Expression<String>? windowEnd,
+    Expression<int>? weighIns,
+    Expression<int>? completeDays,
+    Expression<double>? avgIntakeKcal,
+    Expression<double>? trendKgPerWeek,
+    Expression<double>? trendWeightKg,
+    Expression<double>? measuredBurnKcal,
+    Expression<double>? previousBurnKcal,
+    Expression<double>? burnKcal,
+    Expression<double>? formulaBurnKcal,
+    Expression<int>? oldKcal,
+    Expression<int>? oldProteinG,
+    Expression<int>? oldCarbG,
+    Expression<int>? oldFatG,
+    Expression<int>? kcalTarget,
+    Expression<int>? proteinG,
+    Expression<int>? carbG,
+    Expression<int>? fatG,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (id != null) 'id': id,
+      if (goalId != null) 'goal_id': goalId,
+      if (date != null) 'date': date,
+      if (outcome != null) 'outcome': outcome,
+      if (reason != null) 'reason': reason,
+      if (windowStart != null) 'window_start': windowStart,
+      if (windowEnd != null) 'window_end': windowEnd,
+      if (weighIns != null) 'weigh_ins': weighIns,
+      if (completeDays != null) 'complete_days': completeDays,
+      if (avgIntakeKcal != null) 'avg_intake_kcal': avgIntakeKcal,
+      if (trendKgPerWeek != null) 'trend_kg_per_week': trendKgPerWeek,
+      if (trendWeightKg != null) 'trend_weight_kg': trendWeightKg,
+      if (measuredBurnKcal != null) 'measured_burn_kcal': measuredBurnKcal,
+      if (previousBurnKcal != null) 'previous_burn_kcal': previousBurnKcal,
+      if (burnKcal != null) 'burn_kcal': burnKcal,
+      if (formulaBurnKcal != null) 'formula_burn_kcal': formulaBurnKcal,
+      if (oldKcal != null) 'old_kcal': oldKcal,
+      if (oldProteinG != null) 'old_protein_g': oldProteinG,
+      if (oldCarbG != null) 'old_carb_g': oldCarbG,
+      if (oldFatG != null) 'old_fat_g': oldFatG,
+      if (kcalTarget != null) 'kcal_target': kcalTarget,
+      if (proteinG != null) 'protein_g': proteinG,
+      if (carbG != null) 'carb_g': carbG,
+      if (fatG != null) 'fat_g': fatG,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TargetAdjustmentsCompanion copyWith({
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String>? id,
+    Value<String>? goalId,
+    Value<String>? date,
+    Value<CheckInOutcome>? outcome,
+    Value<CheckInReason?>? reason,
+    Value<String>? windowStart,
+    Value<String>? windowEnd,
+    Value<int>? weighIns,
+    Value<int>? completeDays,
+    Value<double?>? avgIntakeKcal,
+    Value<double?>? trendKgPerWeek,
+    Value<double?>? trendWeightKg,
+    Value<double?>? measuredBurnKcal,
+    Value<double?>? previousBurnKcal,
+    Value<double?>? burnKcal,
+    Value<double?>? formulaBurnKcal,
+    Value<int>? oldKcal,
+    Value<int>? oldProteinG,
+    Value<int>? oldCarbG,
+    Value<int>? oldFatG,
+    Value<int>? kcalTarget,
+    Value<int>? proteinG,
+    Value<int>? carbG,
+    Value<int>? fatG,
+    Value<int>? rowid,
+  }) {
+    return TargetAdjustmentsCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      id: id ?? this.id,
+      goalId: goalId ?? this.goalId,
+      date: date ?? this.date,
+      outcome: outcome ?? this.outcome,
+      reason: reason ?? this.reason,
+      windowStart: windowStart ?? this.windowStart,
+      windowEnd: windowEnd ?? this.windowEnd,
+      weighIns: weighIns ?? this.weighIns,
+      completeDays: completeDays ?? this.completeDays,
+      avgIntakeKcal: avgIntakeKcal ?? this.avgIntakeKcal,
+      trendKgPerWeek: trendKgPerWeek ?? this.trendKgPerWeek,
+      trendWeightKg: trendWeightKg ?? this.trendWeightKg,
+      measuredBurnKcal: measuredBurnKcal ?? this.measuredBurnKcal,
+      previousBurnKcal: previousBurnKcal ?? this.previousBurnKcal,
+      burnKcal: burnKcal ?? this.burnKcal,
+      formulaBurnKcal: formulaBurnKcal ?? this.formulaBurnKcal,
+      oldKcal: oldKcal ?? this.oldKcal,
+      oldProteinG: oldProteinG ?? this.oldProteinG,
+      oldCarbG: oldCarbG ?? this.oldCarbG,
+      oldFatG: oldFatG ?? this.oldFatG,
+      kcalTarget: kcalTarget ?? this.kcalTarget,
+      proteinG: proteinG ?? this.proteinG,
+      carbG: carbG ?? this.carbG,
+      fatG: fatG ?? this.fatG,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<String>(goalId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (outcome.present) {
+      map['outcome'] = Variable<String>(
+        $TargetAdjustmentsTable.$converteroutcome.toSql(outcome.value),
+      );
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(
+        $TargetAdjustmentsTable.$converterreasonn.toSql(reason.value),
+      );
+    }
+    if (windowStart.present) {
+      map['window_start'] = Variable<String>(windowStart.value);
+    }
+    if (windowEnd.present) {
+      map['window_end'] = Variable<String>(windowEnd.value);
+    }
+    if (weighIns.present) {
+      map['weigh_ins'] = Variable<int>(weighIns.value);
+    }
+    if (completeDays.present) {
+      map['complete_days'] = Variable<int>(completeDays.value);
+    }
+    if (avgIntakeKcal.present) {
+      map['avg_intake_kcal'] = Variable<double>(avgIntakeKcal.value);
+    }
+    if (trendKgPerWeek.present) {
+      map['trend_kg_per_week'] = Variable<double>(trendKgPerWeek.value);
+    }
+    if (trendWeightKg.present) {
+      map['trend_weight_kg'] = Variable<double>(trendWeightKg.value);
+    }
+    if (measuredBurnKcal.present) {
+      map['measured_burn_kcal'] = Variable<double>(measuredBurnKcal.value);
+    }
+    if (previousBurnKcal.present) {
+      map['previous_burn_kcal'] = Variable<double>(previousBurnKcal.value);
+    }
+    if (burnKcal.present) {
+      map['burn_kcal'] = Variable<double>(burnKcal.value);
+    }
+    if (formulaBurnKcal.present) {
+      map['formula_burn_kcal'] = Variable<double>(formulaBurnKcal.value);
+    }
+    if (oldKcal.present) {
+      map['old_kcal'] = Variable<int>(oldKcal.value);
+    }
+    if (oldProteinG.present) {
+      map['old_protein_g'] = Variable<int>(oldProteinG.value);
+    }
+    if (oldCarbG.present) {
+      map['old_carb_g'] = Variable<int>(oldCarbG.value);
+    }
+    if (oldFatG.present) {
+      map['old_fat_g'] = Variable<int>(oldFatG.value);
+    }
+    if (kcalTarget.present) {
+      map['kcal_target'] = Variable<int>(kcalTarget.value);
+    }
+    if (proteinG.present) {
+      map['protein_g'] = Variable<int>(proteinG.value);
+    }
+    if (carbG.present) {
+      map['carb_g'] = Variable<int>(carbG.value);
+    }
+    if (fatG.present) {
+      map['fat_g'] = Variable<int>(fatG.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TargetAdjustmentsCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('date: $date, ')
+          ..write('outcome: $outcome, ')
+          ..write('reason: $reason, ')
+          ..write('windowStart: $windowStart, ')
+          ..write('windowEnd: $windowEnd, ')
+          ..write('weighIns: $weighIns, ')
+          ..write('completeDays: $completeDays, ')
+          ..write('avgIntakeKcal: $avgIntakeKcal, ')
+          ..write('trendKgPerWeek: $trendKgPerWeek, ')
+          ..write('trendWeightKg: $trendWeightKg, ')
+          ..write('measuredBurnKcal: $measuredBurnKcal, ')
+          ..write('previousBurnKcal: $previousBurnKcal, ')
+          ..write('burnKcal: $burnKcal, ')
+          ..write('formulaBurnKcal: $formulaBurnKcal, ')
+          ..write('oldKcal: $oldKcal, ')
+          ..write('oldProteinG: $oldProteinG, ')
+          ..write('oldCarbG: $oldCarbG, ')
+          ..write('oldFatG: $oldFatG, ')
+          ..write('kcalTarget: $kcalTarget, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('carbG: $carbG, ')
+          ..write('fatG: $fatG, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AdaptivePausesTable extends AdaptivePauses
+    with TableInfo<$AdaptivePausesTable, AdaptivePause> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AdaptivePausesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newId,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    false,
+    check: () => isIsoDate(startDate),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
+    'end_date',
+    aliasedName,
+    true,
+    check: () => isIsoDate(endDate),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PauseReason, String> reason =
+      GeneratedColumn<String>(
+        'reason',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PauseReason>($AdaptivePausesTable.$converterreason);
+  @override
+  List<GeneratedColumn> get $columns => [
+    updatedAt,
+    deleted,
+    id,
+    startDate,
+    endDate,
+    reason,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'adaptive_pauses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AdaptivePause> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AdaptivePause map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AdaptivePause(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_date'],
+      ),
+      reason: $AdaptivePausesTable.$converterreason.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}reason'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $AdaptivePausesTable createAlias(String alias) {
+    return $AdaptivePausesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<PauseReason, String, String> $converterreason =
+      const EnumNameConverter<PauseReason>(PauseReason.values);
+}
+
+class AdaptivePause extends DataClass implements Insertable<AdaptivePause> {
+  final DateTime updatedAt;
+  final bool deleted;
+  final String id;
+  final String startDate;
+  final String? endDate;
+  final PauseReason reason;
+  const AdaptivePause({
+    required this.updatedAt,
+    required this.deleted,
+    required this.id,
+    required this.startDate,
+    this.endDate,
+    required this.reason,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['deleted'] = Variable<bool>(deleted);
+    map['id'] = Variable<String>(id);
+    map['start_date'] = Variable<String>(startDate);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<String>(endDate);
+    }
+    {
+      map['reason'] = Variable<String>(
+        $AdaptivePausesTable.$converterreason.toSql(reason),
+      );
+    }
+    return map;
+  }
+
+  AdaptivePausesCompanion toCompanion(bool nullToAbsent) {
+    return AdaptivePausesCompanion(
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      id: Value(id),
+      startDate: Value(startDate),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      reason: Value(reason),
+    );
+  }
+
+  factory AdaptivePause.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AdaptivePause(
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      id: serializer.fromJson<String>(json['id']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      endDate: serializer.fromJson<String?>(json['endDate']),
+      reason: $AdaptivePausesTable.$converterreason.fromJson(
+        serializer.fromJson<String>(json['reason']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'id': serializer.toJson<String>(id),
+      'startDate': serializer.toJson<String>(startDate),
+      'endDate': serializer.toJson<String?>(endDate),
+      'reason': serializer.toJson<String>(
+        $AdaptivePausesTable.$converterreason.toJson(reason),
+      ),
+    };
+  }
+
+  AdaptivePause copyWith({
+    DateTime? updatedAt,
+    bool? deleted,
+    String? id,
+    String? startDate,
+    Value<String?> endDate = const Value.absent(),
+    PauseReason? reason,
+  }) => AdaptivePause(
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    id: id ?? this.id,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    reason: reason ?? this.reason,
+  );
+  AdaptivePause copyWithCompanion(AdaptivePausesCompanion data) {
+    return AdaptivePause(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      id: data.id.present ? data.id.value : this.id,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      reason: data.reason.present ? data.reason.value : this.reason,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AdaptivePause(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('id: $id, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('reason: $reason')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(updatedAt, deleted, id, startDate, endDate, reason);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdaptivePause &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.id == this.id &&
+          other.startDate == this.startDate &&
+          other.endDate == this.endDate &&
+          other.reason == this.reason);
+}
+
+class AdaptivePausesCompanion extends UpdateCompanion<AdaptivePause> {
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String> id;
+  final Value<String> startDate;
+  final Value<String?> endDate;
+  final Value<PauseReason> reason;
+  final Value<int> rowid;
+  const AdaptivePausesCompanion({
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.id = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AdaptivePausesCompanion.insert({
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.id = const Value.absent(),
+    required String startDate,
+    this.endDate = const Value.absent(),
+    required PauseReason reason,
+    this.rowid = const Value.absent(),
+  }) : startDate = Value(startDate),
+       reason = Value(reason);
+  static Insertable<AdaptivePause> custom({
+    Expression<DateTime>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? id,
+    Expression<String>? startDate,
+    Expression<String>? endDate,
+    Expression<String>? reason,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (id != null) 'id': id,
+      if (startDate != null) 'start_date': startDate,
+      if (endDate != null) 'end_date': endDate,
+      if (reason != null) 'reason': reason,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AdaptivePausesCompanion copyWith({
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String>? id,
+    Value<String>? startDate,
+    Value<String?>? endDate,
+    Value<PauseReason>? reason,
+    Value<int>? rowid,
+  }) {
+    return AdaptivePausesCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      id: id ?? this.id,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      reason: reason ?? this.reason,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<String>(endDate.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(
+        $AdaptivePausesTable.$converterreason.toSql(reason.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AdaptivePausesCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('id: $id, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('reason: $reason, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DayMarksTable extends DayMarks with TableInfo<$DayMarksTable, DayMark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DayMarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    check: () => isIsoDate(date),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _skippedBreakfastMeta = const VerificationMeta(
+    'skippedBreakfast',
+  );
+  @override
+  late final GeneratedColumn<bool> skippedBreakfast = GeneratedColumn<bool>(
+    'skipped_breakfast',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("skipped_breakfast" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _skippedLunchMeta = const VerificationMeta(
+    'skippedLunch',
+  );
+  @override
+  late final GeneratedColumn<bool> skippedLunch = GeneratedColumn<bool>(
+    'skipped_lunch',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("skipped_lunch" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _skippedDinnerMeta = const VerificationMeta(
+    'skippedDinner',
+  );
+  @override
+  late final GeneratedColumn<bool> skippedDinner = GeneratedColumn<bool>(
+    'skipped_dinner',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("skipped_dinner" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _partlyLoggedMeta = const VerificationMeta(
+    'partlyLogged',
+  );
+  @override
+  late final GeneratedColumn<bool> partlyLogged = GeneratedColumn<bool>(
+    'partly_logged',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("partly_logged" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    updatedAt,
+    deleted,
+    date,
+    skippedBreakfast,
+    skippedLunch,
+    skippedDinner,
+    partlyLogged,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'day_marks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DayMark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('skipped_breakfast')) {
+      context.handle(
+        _skippedBreakfastMeta,
+        skippedBreakfast.isAcceptableOrUnknown(
+          data['skipped_breakfast']!,
+          _skippedBreakfastMeta,
+        ),
+      );
+    }
+    if (data.containsKey('skipped_lunch')) {
+      context.handle(
+        _skippedLunchMeta,
+        skippedLunch.isAcceptableOrUnknown(
+          data['skipped_lunch']!,
+          _skippedLunchMeta,
+        ),
+      );
+    }
+    if (data.containsKey('skipped_dinner')) {
+      context.handle(
+        _skippedDinnerMeta,
+        skippedDinner.isAcceptableOrUnknown(
+          data['skipped_dinner']!,
+          _skippedDinnerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('partly_logged')) {
+      context.handle(
+        _partlyLoggedMeta,
+        partlyLogged.isAcceptableOrUnknown(
+          data['partly_logged']!,
+          _partlyLoggedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {date};
+  @override
+  DayMark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DayMark(
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      skippedBreakfast: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}skipped_breakfast'],
+      )!,
+      skippedLunch: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}skipped_lunch'],
+      )!,
+      skippedDinner: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}skipped_dinner'],
+      )!,
+      partlyLogged: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}partly_logged'],
+      )!,
+    );
+  }
+
+  @override
+  $DayMarksTable createAlias(String alias) {
+    return $DayMarksTable(attachedDatabase, alias);
+  }
+}
+
+class DayMark extends DataClass implements Insertable<DayMark> {
+  final DateTime updatedAt;
+  final bool deleted;
+  final String date;
+  final bool skippedBreakfast;
+  final bool skippedLunch;
+  final bool skippedDinner;
+  final bool partlyLogged;
+  const DayMark({
+    required this.updatedAt,
+    required this.deleted,
+    required this.date,
+    required this.skippedBreakfast,
+    required this.skippedLunch,
+    required this.skippedDinner,
+    required this.partlyLogged,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['deleted'] = Variable<bool>(deleted);
+    map['date'] = Variable<String>(date);
+    map['skipped_breakfast'] = Variable<bool>(skippedBreakfast);
+    map['skipped_lunch'] = Variable<bool>(skippedLunch);
+    map['skipped_dinner'] = Variable<bool>(skippedDinner);
+    map['partly_logged'] = Variable<bool>(partlyLogged);
+    return map;
+  }
+
+  DayMarksCompanion toCompanion(bool nullToAbsent) {
+    return DayMarksCompanion(
+      updatedAt: Value(updatedAt),
+      deleted: Value(deleted),
+      date: Value(date),
+      skippedBreakfast: Value(skippedBreakfast),
+      skippedLunch: Value(skippedLunch),
+      skippedDinner: Value(skippedDinner),
+      partlyLogged: Value(partlyLogged),
+    );
+  }
+
+  factory DayMark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DayMark(
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      date: serializer.fromJson<String>(json['date']),
+      skippedBreakfast: serializer.fromJson<bool>(json['skippedBreakfast']),
+      skippedLunch: serializer.fromJson<bool>(json['skippedLunch']),
+      skippedDinner: serializer.fromJson<bool>(json['skippedDinner']),
+      partlyLogged: serializer.fromJson<bool>(json['partlyLogged']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deleted': serializer.toJson<bool>(deleted),
+      'date': serializer.toJson<String>(date),
+      'skippedBreakfast': serializer.toJson<bool>(skippedBreakfast),
+      'skippedLunch': serializer.toJson<bool>(skippedLunch),
+      'skippedDinner': serializer.toJson<bool>(skippedDinner),
+      'partlyLogged': serializer.toJson<bool>(partlyLogged),
+    };
+  }
+
+  DayMark copyWith({
+    DateTime? updatedAt,
+    bool? deleted,
+    String? date,
+    bool? skippedBreakfast,
+    bool? skippedLunch,
+    bool? skippedDinner,
+    bool? partlyLogged,
+  }) => DayMark(
+    updatedAt: updatedAt ?? this.updatedAt,
+    deleted: deleted ?? this.deleted,
+    date: date ?? this.date,
+    skippedBreakfast: skippedBreakfast ?? this.skippedBreakfast,
+    skippedLunch: skippedLunch ?? this.skippedLunch,
+    skippedDinner: skippedDinner ?? this.skippedDinner,
+    partlyLogged: partlyLogged ?? this.partlyLogged,
+  );
+  DayMark copyWithCompanion(DayMarksCompanion data) {
+    return DayMark(
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      date: data.date.present ? data.date.value : this.date,
+      skippedBreakfast: data.skippedBreakfast.present
+          ? data.skippedBreakfast.value
+          : this.skippedBreakfast,
+      skippedLunch: data.skippedLunch.present
+          ? data.skippedLunch.value
+          : this.skippedLunch,
+      skippedDinner: data.skippedDinner.present
+          ? data.skippedDinner.value
+          : this.skippedDinner,
+      partlyLogged: data.partlyLogged.present
+          ? data.partlyLogged.value
+          : this.partlyLogged,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DayMark(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('date: $date, ')
+          ..write('skippedBreakfast: $skippedBreakfast, ')
+          ..write('skippedLunch: $skippedLunch, ')
+          ..write('skippedDinner: $skippedDinner, ')
+          ..write('partlyLogged: $partlyLogged')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    updatedAt,
+    deleted,
+    date,
+    skippedBreakfast,
+    skippedLunch,
+    skippedDinner,
+    partlyLogged,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DayMark &&
+          other.updatedAt == this.updatedAt &&
+          other.deleted == this.deleted &&
+          other.date == this.date &&
+          other.skippedBreakfast == this.skippedBreakfast &&
+          other.skippedLunch == this.skippedLunch &&
+          other.skippedDinner == this.skippedDinner &&
+          other.partlyLogged == this.partlyLogged);
+}
+
+class DayMarksCompanion extends UpdateCompanion<DayMark> {
+  final Value<DateTime> updatedAt;
+  final Value<bool> deleted;
+  final Value<String> date;
+  final Value<bool> skippedBreakfast;
+  final Value<bool> skippedLunch;
+  final Value<bool> skippedDinner;
+  final Value<bool> partlyLogged;
+  final Value<int> rowid;
+  const DayMarksCompanion({
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.date = const Value.absent(),
+    this.skippedBreakfast = const Value.absent(),
+    this.skippedLunch = const Value.absent(),
+    this.skippedDinner = const Value.absent(),
+    this.partlyLogged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DayMarksCompanion.insert({
+    this.updatedAt = const Value.absent(),
+    this.deleted = const Value.absent(),
+    required String date,
+    this.skippedBreakfast = const Value.absent(),
+    this.skippedLunch = const Value.absent(),
+    this.skippedDinner = const Value.absent(),
+    this.partlyLogged = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : date = Value(date);
+  static Insertable<DayMark> custom({
+    Expression<DateTime>? updatedAt,
+    Expression<bool>? deleted,
+    Expression<String>? date,
+    Expression<bool>? skippedBreakfast,
+    Expression<bool>? skippedLunch,
+    Expression<bool>? skippedDinner,
+    Expression<bool>? partlyLogged,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deleted != null) 'deleted': deleted,
+      if (date != null) 'date': date,
+      if (skippedBreakfast != null) 'skipped_breakfast': skippedBreakfast,
+      if (skippedLunch != null) 'skipped_lunch': skippedLunch,
+      if (skippedDinner != null) 'skipped_dinner': skippedDinner,
+      if (partlyLogged != null) 'partly_logged': partlyLogged,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DayMarksCompanion copyWith({
+    Value<DateTime>? updatedAt,
+    Value<bool>? deleted,
+    Value<String>? date,
+    Value<bool>? skippedBreakfast,
+    Value<bool>? skippedLunch,
+    Value<bool>? skippedDinner,
+    Value<bool>? partlyLogged,
+    Value<int>? rowid,
+  }) {
+    return DayMarksCompanion(
+      updatedAt: updatedAt ?? this.updatedAt,
+      deleted: deleted ?? this.deleted,
+      date: date ?? this.date,
+      skippedBreakfast: skippedBreakfast ?? this.skippedBreakfast,
+      skippedLunch: skippedLunch ?? this.skippedLunch,
+      skippedDinner: skippedDinner ?? this.skippedDinner,
+      partlyLogged: partlyLogged ?? this.partlyLogged,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (skippedBreakfast.present) {
+      map['skipped_breakfast'] = Variable<bool>(skippedBreakfast.value);
+    }
+    if (skippedLunch.present) {
+      map['skipped_lunch'] = Variable<bool>(skippedLunch.value);
+    }
+    if (skippedDinner.present) {
+      map['skipped_dinner'] = Variable<bool>(skippedDinner.value);
+    }
+    if (partlyLogged.present) {
+      map['partly_logged'] = Variable<bool>(partlyLogged.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DayMarksCompanion(')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deleted: $deleted, ')
+          ..write('date: $date, ')
+          ..write('skippedBreakfast: $skippedBreakfast, ')
+          ..write('skippedLunch: $skippedLunch, ')
+          ..write('skippedDinner: $skippedDinner, ')
+          ..write('partlyLogged: $partlyLogged, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FoodsTable extends Foods with TableInfo<$FoodsTable, Food> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -14854,6 +17227,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BodyMetricsTable bodyMetrics = $BodyMetricsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
   late final $AppMetaTable appMeta = $AppMetaTable(this);
+  late final $TargetAdjustmentsTable targetAdjustments =
+      $TargetAdjustmentsTable(this);
+  late final $AdaptivePausesTable adaptivePauses = $AdaptivePausesTable(this);
+  late final $DayMarksTable dayMarks = $DayMarksTable(this);
   late final $FoodsTable foods = $FoodsTable(this);
   late final $FoodServingsTable foodServings = $FoodServingsTable(this);
   late final $RecipesTable recipes = $RecipesTable(this);
@@ -14905,6 +17282,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bodyMetrics,
     reminders,
     appMeta,
+    targetAdjustments,
+    adaptivePauses,
+    dayMarks,
     foods,
     foodServings,
     recipes,
@@ -15461,6 +17841,32 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<int> rowid,
 });
 
+final class $$GoalsTableReferences
+    extends BaseReferences<_$AppDatabase, $GoalsTable, Goal> {
+  $$GoalsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TargetAdjustmentsTable, List<TargetAdjustment>>
+  _targetAdjustmentsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.targetAdjustments,
+        aliasName: 'goals__id__target_adjustments__goal_id',
+      );
+
+  $$TargetAdjustmentsTableProcessedTableManager get targetAdjustmentsRefs {
+    final manager = $$TargetAdjustmentsTableTableManager(
+      $_db,
+      $_db.targetAdjustments,
+    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _targetAdjustmentsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
   $$GoalsTableFilterComposer({
     required super.$db,
@@ -15524,6 +17930,31 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
     column: $table.limitOverrideAck,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> targetAdjustmentsRefs(
+    Expression<bool> Function($$TargetAdjustmentsTableFilterComposer f) f,
+  ) {
+    final $$TargetAdjustmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.targetAdjustments,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetAdjustmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.targetAdjustments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$GoalsTableOrderingComposer
@@ -15638,6 +18069,32 @@ class $$GoalsTableAnnotationComposer
     column: $table.limitOverrideAck,
     builder: (column) => column,
   );
+
+  Expression<T> targetAdjustmentsRefs<T extends Object>(
+    Expression<T> Function($$TargetAdjustmentsTableAnnotationComposer a) f,
+  ) {
+    final $$TargetAdjustmentsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.targetAdjustments,
+          getReferencedColumn: (t) => t.goalId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TargetAdjustmentsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.targetAdjustments,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$GoalsTableTableManager
@@ -15651,9 +18108,9 @@ class $$GoalsTableTableManager
           $$GoalsTableAnnotationComposer,
           $$GoalsTableCreateCompanionBuilder,
           $$GoalsTableUpdateCompanionBuilder,
-          (Goal, BaseReferences<_$AppDatabase, $GoalsTable, Goal>),
+          (Goal, $$GoalsTableReferences),
           Goal,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool targetAdjustmentsRefs})
         > {
   $$GoalsTableTableManager(_$AppDatabase db, $GoalsTable table)
     : super(
@@ -15726,15 +18183,42 @@ class $$GoalsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$GoalsTable, Goal>(table),
-                  BaseReferences<_$AppDatabase, $GoalsTable, Goal>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$GoalsTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({targetAdjustmentsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (targetAdjustmentsRefs) db.targetAdjustments,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (targetAdjustmentsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Goal,
+                      $GoalsTable,
+                      TargetAdjustment,
+                      $TargetAdjustmentsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$GoalsTableReferences
+                          ._targetAdjustmentsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$GoalsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).targetAdjustmentsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'goal_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -15749,9 +18233,9 @@ typedef $$GoalsTableProcessedTableManager =
       $$GoalsTableAnnotationComposer,
       $$GoalsTableCreateCompanionBuilder,
       $$GoalsTableUpdateCompanionBuilder,
-      (Goal, BaseReferences<_$AppDatabase, $GoalsTable, Goal>),
+      (Goal, $$GoalsTableReferences),
       Goal,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool targetAdjustmentsRefs})
     >;
 typedef $$BodyMetricsTableCreateCompanionBuilder =
     BodyMetricsCompanion Function({
@@ -16317,6 +18801,1234 @@ typedef $$AppMetaTableProcessedTableManager =
       $$AppMetaTableUpdateCompanionBuilder,
       (AppMetaData, BaseReferences<_$AppDatabase, $AppMetaTable, AppMetaData>),
       AppMetaData,
+      PrefetchHooks Function()
+    >;
+typedef $$TargetAdjustmentsTableCreateCompanionBuilder =
+    TargetAdjustmentsCompanion Function({
+      Value<DateTime> updatedAt,
+      Value<bool> deleted,
+      Value<String> id,
+      required String goalId,
+      required String date,
+      required CheckInOutcome outcome,
+      Value<CheckInReason?> reason,
+      required String windowStart,
+      required String windowEnd,
+      required int weighIns,
+      required int completeDays,
+      Value<double?> avgIntakeKcal,
+      Value<double?> trendKgPerWeek,
+      Value<double?> trendWeightKg,
+      Value<double?> measuredBurnKcal,
+      Value<double?> previousBurnKcal,
+      Value<double?> burnKcal,
+      Value<double?> formulaBurnKcal,
+      required int oldKcal,
+      required int oldProteinG,
+      required int oldCarbG,
+      required int oldFatG,
+      required int kcalTarget,
+      required int proteinG,
+      required int carbG,
+      required int fatG,
+      Value<int> rowid,
+    });
+typedef $$TargetAdjustmentsTableUpdateCompanionBuilder =
+    TargetAdjustmentsCompanion Function({
+      Value<DateTime> updatedAt,
+      Value<bool> deleted,
+      Value<String> id,
+      Value<String> goalId,
+      Value<String> date,
+      Value<CheckInOutcome> outcome,
+      Value<CheckInReason?> reason,
+      Value<String> windowStart,
+      Value<String> windowEnd,
+      Value<int> weighIns,
+      Value<int> completeDays,
+      Value<double?> avgIntakeKcal,
+      Value<double?> trendKgPerWeek,
+      Value<double?> trendWeightKg,
+      Value<double?> measuredBurnKcal,
+      Value<double?> previousBurnKcal,
+      Value<double?> burnKcal,
+      Value<double?> formulaBurnKcal,
+      Value<int> oldKcal,
+      Value<int> oldProteinG,
+      Value<int> oldCarbG,
+      Value<int> oldFatG,
+      Value<int> kcalTarget,
+      Value<int> proteinG,
+      Value<int> carbG,
+      Value<int> fatG,
+      Value<int> rowid,
+    });
+
+final class $$TargetAdjustmentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $TargetAdjustmentsTable,
+          TargetAdjustment
+        > {
+  $$TargetAdjustmentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GoalsTable _goalIdTable(_$AppDatabase db) =>
+      db.goals.createAlias('target_adjustments__goal_id__goals__id');
+
+  $$GoalsTableProcessedTableManager get goalId {
+    final $_column = $_itemColumn<String>('goal_id')!;
+
+    final manager = $$GoalsTableTableManager(
+      $_db,
+      $_db.goals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_goalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TargetAdjustmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $TargetAdjustmentsTable> {
+  $$TargetAdjustmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CheckInOutcome, CheckInOutcome, String>
+  get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CheckInReason?, CheckInReason, String>
+  get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get windowStart => $composableBuilder(
+    column: $table.windowStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get windowEnd => $composableBuilder(
+    column: $table.windowEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weighIns => $composableBuilder(
+    column: $table.weighIns,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completeDays => $composableBuilder(
+    column: $table.completeDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get avgIntakeKcal => $composableBuilder(
+    column: $table.avgIntakeKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get trendKgPerWeek => $composableBuilder(
+    column: $table.trendKgPerWeek,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get trendWeightKg => $composableBuilder(
+    column: $table.trendWeightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get measuredBurnKcal => $composableBuilder(
+    column: $table.measuredBurnKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get previousBurnKcal => $composableBuilder(
+    column: $table.previousBurnKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get burnKcal => $composableBuilder(
+    column: $table.burnKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get formulaBurnKcal => $composableBuilder(
+    column: $table.formulaBurnKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get oldKcal => $composableBuilder(
+    column: $table.oldKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get oldProteinG => $composableBuilder(
+    column: $table.oldProteinG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get oldCarbG => $composableBuilder(
+    column: $table.oldCarbG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get oldFatG => $composableBuilder(
+    column: $table.oldFatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kcalTarget => $composableBuilder(
+    column: $table.kcalTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get carbG => $composableBuilder(
+    column: $table.carbG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GoalsTableFilterComposer get goalId {
+    final $$GoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TargetAdjustmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TargetAdjustmentsTable> {
+  $$TargetAdjustmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get outcome => $composableBuilder(
+    column: $table.outcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get windowStart => $composableBuilder(
+    column: $table.windowStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get windowEnd => $composableBuilder(
+    column: $table.windowEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weighIns => $composableBuilder(
+    column: $table.weighIns,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completeDays => $composableBuilder(
+    column: $table.completeDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get avgIntakeKcal => $composableBuilder(
+    column: $table.avgIntakeKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get trendKgPerWeek => $composableBuilder(
+    column: $table.trendKgPerWeek,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get trendWeightKg => $composableBuilder(
+    column: $table.trendWeightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get measuredBurnKcal => $composableBuilder(
+    column: $table.measuredBurnKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get previousBurnKcal => $composableBuilder(
+    column: $table.previousBurnKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get burnKcal => $composableBuilder(
+    column: $table.burnKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get formulaBurnKcal => $composableBuilder(
+    column: $table.formulaBurnKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get oldKcal => $composableBuilder(
+    column: $table.oldKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get oldProteinG => $composableBuilder(
+    column: $table.oldProteinG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get oldCarbG => $composableBuilder(
+    column: $table.oldCarbG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get oldFatG => $composableBuilder(
+    column: $table.oldFatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kcalTarget => $composableBuilder(
+    column: $table.kcalTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get carbG => $composableBuilder(
+    column: $table.carbG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fatG => $composableBuilder(
+    column: $table.fatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GoalsTableOrderingComposer get goalId {
+    final $$GoalsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableOrderingComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TargetAdjustmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TargetAdjustmentsTable> {
+  $$TargetAdjustmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CheckInOutcome, String> get outcome =>
+      $composableBuilder(column: $table.outcome, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CheckInReason?, String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get windowStart => $composableBuilder(
+    column: $table.windowStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get windowEnd =>
+      $composableBuilder(column: $table.windowEnd, builder: (column) => column);
+
+  GeneratedColumn<int> get weighIns =>
+      $composableBuilder(column: $table.weighIns, builder: (column) => column);
+
+  GeneratedColumn<int> get completeDays => $composableBuilder(
+    column: $table.completeDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get avgIntakeKcal => $composableBuilder(
+    column: $table.avgIntakeKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get trendKgPerWeek => $composableBuilder(
+    column: $table.trendKgPerWeek,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get trendWeightKg => $composableBuilder(
+    column: $table.trendWeightKg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get measuredBurnKcal => $composableBuilder(
+    column: $table.measuredBurnKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get previousBurnKcal => $composableBuilder(
+    column: $table.previousBurnKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get burnKcal =>
+      $composableBuilder(column: $table.burnKcal, builder: (column) => column);
+
+  GeneratedColumn<double> get formulaBurnKcal => $composableBuilder(
+    column: $table.formulaBurnKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get oldKcal =>
+      $composableBuilder(column: $table.oldKcal, builder: (column) => column);
+
+  GeneratedColumn<int> get oldProteinG => $composableBuilder(
+    column: $table.oldProteinG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get oldCarbG =>
+      $composableBuilder(column: $table.oldCarbG, builder: (column) => column);
+
+  GeneratedColumn<int> get oldFatG =>
+      $composableBuilder(column: $table.oldFatG, builder: (column) => column);
+
+  GeneratedColumn<int> get kcalTarget => $composableBuilder(
+    column: $table.kcalTarget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get proteinG =>
+      $composableBuilder(column: $table.proteinG, builder: (column) => column);
+
+  GeneratedColumn<int> get carbG =>
+      $composableBuilder(column: $table.carbG, builder: (column) => column);
+
+  GeneratedColumn<int> get fatG =>
+      $composableBuilder(column: $table.fatG, builder: (column) => column);
+
+  $$GoalsTableAnnotationComposer get goalId {
+    final $$GoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TargetAdjustmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TargetAdjustmentsTable,
+          TargetAdjustment,
+          $$TargetAdjustmentsTableFilterComposer,
+          $$TargetAdjustmentsTableOrderingComposer,
+          $$TargetAdjustmentsTableAnnotationComposer,
+          $$TargetAdjustmentsTableCreateCompanionBuilder,
+          $$TargetAdjustmentsTableUpdateCompanionBuilder,
+          (TargetAdjustment, $$TargetAdjustmentsTableReferences),
+          TargetAdjustment,
+          PrefetchHooks Function({bool goalId})
+        > {
+  $$TargetAdjustmentsTableTableManager(
+    _$AppDatabase db,
+    $TargetAdjustmentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TargetAdjustmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TargetAdjustmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TargetAdjustmentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> goalId = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<CheckInOutcome> outcome = const Value.absent(),
+                Value<CheckInReason?> reason = const Value.absent(),
+                Value<String> windowStart = const Value.absent(),
+                Value<String> windowEnd = const Value.absent(),
+                Value<int> weighIns = const Value.absent(),
+                Value<int> completeDays = const Value.absent(),
+                Value<double?> avgIntakeKcal = const Value.absent(),
+                Value<double?> trendKgPerWeek = const Value.absent(),
+                Value<double?> trendWeightKg = const Value.absent(),
+                Value<double?> measuredBurnKcal = const Value.absent(),
+                Value<double?> previousBurnKcal = const Value.absent(),
+                Value<double?> burnKcal = const Value.absent(),
+                Value<double?> formulaBurnKcal = const Value.absent(),
+                Value<int> oldKcal = const Value.absent(),
+                Value<int> oldProteinG = const Value.absent(),
+                Value<int> oldCarbG = const Value.absent(),
+                Value<int> oldFatG = const Value.absent(),
+                Value<int> kcalTarget = const Value.absent(),
+                Value<int> proteinG = const Value.absent(),
+                Value<int> carbG = const Value.absent(),
+                Value<int> fatG = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TargetAdjustmentsCompanion(
+                updatedAt: updatedAt,
+                deleted: deleted,
+                id: id,
+                goalId: goalId,
+                date: date,
+                outcome: outcome,
+                reason: reason,
+                windowStart: windowStart,
+                windowEnd: windowEnd,
+                weighIns: weighIns,
+                completeDays: completeDays,
+                avgIntakeKcal: avgIntakeKcal,
+                trendKgPerWeek: trendKgPerWeek,
+                trendWeightKg: trendWeightKg,
+                measuredBurnKcal: measuredBurnKcal,
+                previousBurnKcal: previousBurnKcal,
+                burnKcal: burnKcal,
+                formulaBurnKcal: formulaBurnKcal,
+                oldKcal: oldKcal,
+                oldProteinG: oldProteinG,
+                oldCarbG: oldCarbG,
+                oldFatG: oldFatG,
+                kcalTarget: kcalTarget,
+                proteinG: proteinG,
+                carbG: carbG,
+                fatG: fatG,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                required String goalId,
+                required String date,
+                required CheckInOutcome outcome,
+                Value<CheckInReason?> reason = const Value.absent(),
+                required String windowStart,
+                required String windowEnd,
+                required int weighIns,
+                required int completeDays,
+                Value<double?> avgIntakeKcal = const Value.absent(),
+                Value<double?> trendKgPerWeek = const Value.absent(),
+                Value<double?> trendWeightKg = const Value.absent(),
+                Value<double?> measuredBurnKcal = const Value.absent(),
+                Value<double?> previousBurnKcal = const Value.absent(),
+                Value<double?> burnKcal = const Value.absent(),
+                Value<double?> formulaBurnKcal = const Value.absent(),
+                required int oldKcal,
+                required int oldProteinG,
+                required int oldCarbG,
+                required int oldFatG,
+                required int kcalTarget,
+                required int proteinG,
+                required int carbG,
+                required int fatG,
+                Value<int> rowid = const Value.absent(),
+              }) => TargetAdjustmentsCompanion.insert(
+                updatedAt: updatedAt,
+                deleted: deleted,
+                id: id,
+                goalId: goalId,
+                date: date,
+                outcome: outcome,
+                reason: reason,
+                windowStart: windowStart,
+                windowEnd: windowEnd,
+                weighIns: weighIns,
+                completeDays: completeDays,
+                avgIntakeKcal: avgIntakeKcal,
+                trendKgPerWeek: trendKgPerWeek,
+                trendWeightKg: trendWeightKg,
+                measuredBurnKcal: measuredBurnKcal,
+                previousBurnKcal: previousBurnKcal,
+                burnKcal: burnKcal,
+                formulaBurnKcal: formulaBurnKcal,
+                oldKcal: oldKcal,
+                oldProteinG: oldProteinG,
+                oldCarbG: oldCarbG,
+                oldFatG: oldFatG,
+                kcalTarget: kcalTarget,
+                proteinG: proteinG,
+                carbG: carbG,
+                fatG: fatG,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TargetAdjustmentsTable, TargetAdjustment>(table),
+                  $$TargetAdjustmentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({goalId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (goalId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.goalId,
+                        referencedTable: $$TargetAdjustmentsTableReferences
+                            ._goalIdTable(db),
+                        referencedColumn: $$TargetAdjustmentsTableReferences
+                            ._goalIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TargetAdjustmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TargetAdjustmentsTable,
+      TargetAdjustment,
+      $$TargetAdjustmentsTableFilterComposer,
+      $$TargetAdjustmentsTableOrderingComposer,
+      $$TargetAdjustmentsTableAnnotationComposer,
+      $$TargetAdjustmentsTableCreateCompanionBuilder,
+      $$TargetAdjustmentsTableUpdateCompanionBuilder,
+      (TargetAdjustment, $$TargetAdjustmentsTableReferences),
+      TargetAdjustment,
+      PrefetchHooks Function({bool goalId})
+    >;
+typedef $$AdaptivePausesTableCreateCompanionBuilder =
+    AdaptivePausesCompanion Function({
+      Value<DateTime> updatedAt,
+      Value<bool> deleted,
+      Value<String> id,
+      required String startDate,
+      Value<String?> endDate,
+      required PauseReason reason,
+      Value<int> rowid,
+    });
+typedef $$AdaptivePausesTableUpdateCompanionBuilder =
+    AdaptivePausesCompanion Function({
+      Value<DateTime> updatedAt,
+      Value<bool> deleted,
+      Value<String> id,
+      Value<String> startDate,
+      Value<String?> endDate,
+      Value<PauseReason> reason,
+      Value<int> rowid,
+    });
+
+class $$AdaptivePausesTableFilterComposer
+    extends Composer<_$AppDatabase, $AdaptivePausesTable> {
+  $$AdaptivePausesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PauseReason, PauseReason, String> get reason =>
+      $composableBuilder(
+        column: $table.reason,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$AdaptivePausesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AdaptivePausesTable> {
+  $$AdaptivePausesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AdaptivePausesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AdaptivePausesTable> {
+  $$AdaptivePausesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<String> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PauseReason, String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+}
+
+class $$AdaptivePausesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AdaptivePausesTable,
+          AdaptivePause,
+          $$AdaptivePausesTableFilterComposer,
+          $$AdaptivePausesTableOrderingComposer,
+          $$AdaptivePausesTableAnnotationComposer,
+          $$AdaptivePausesTableCreateCompanionBuilder,
+          $$AdaptivePausesTableUpdateCompanionBuilder,
+          (
+            AdaptivePause,
+            BaseReferences<_$AppDatabase, $AdaptivePausesTable, AdaptivePause>,
+          ),
+          AdaptivePause,
+          PrefetchHooks Function()
+        > {
+  $$AdaptivePausesTableTableManager(
+    _$AppDatabase db,
+    $AdaptivePausesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AdaptivePausesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AdaptivePausesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AdaptivePausesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> startDate = const Value.absent(),
+                Value<String?> endDate = const Value.absent(),
+                Value<PauseReason> reason = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AdaptivePausesCompanion(
+                updatedAt: updatedAt,
+                deleted: deleted,
+                id: id,
+                startDate: startDate,
+                endDate: endDate,
+                reason: reason,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                required String startDate,
+                Value<String?> endDate = const Value.absent(),
+                required PauseReason reason,
+                Value<int> rowid = const Value.absent(),
+              }) => AdaptivePausesCompanion.insert(
+                updatedAt: updatedAt,
+                deleted: deleted,
+                id: id,
+                startDate: startDate,
+                endDate: endDate,
+                reason: reason,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AdaptivePausesTable, AdaptivePause>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AdaptivePausesTable,
+                    AdaptivePause
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AdaptivePausesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AdaptivePausesTable,
+      AdaptivePause,
+      $$AdaptivePausesTableFilterComposer,
+      $$AdaptivePausesTableOrderingComposer,
+      $$AdaptivePausesTableAnnotationComposer,
+      $$AdaptivePausesTableCreateCompanionBuilder,
+      $$AdaptivePausesTableUpdateCompanionBuilder,
+      (
+        AdaptivePause,
+        BaseReferences<_$AppDatabase, $AdaptivePausesTable, AdaptivePause>,
+      ),
+      AdaptivePause,
+      PrefetchHooks Function()
+    >;
+typedef $$DayMarksTableCreateCompanionBuilder = DayMarksCompanion Function({
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  required String date,
+  Value<bool> skippedBreakfast,
+  Value<bool> skippedLunch,
+  Value<bool> skippedDinner,
+  Value<bool> partlyLogged,
+  Value<int> rowid,
+});
+typedef $$DayMarksTableUpdateCompanionBuilder = DayMarksCompanion Function({
+  Value<DateTime> updatedAt,
+  Value<bool> deleted,
+  Value<String> date,
+  Value<bool> skippedBreakfast,
+  Value<bool> skippedLunch,
+  Value<bool> skippedDinner,
+  Value<bool> partlyLogged,
+  Value<int> rowid,
+});
+
+class $$DayMarksTableFilterComposer
+    extends Composer<_$AppDatabase, $DayMarksTable> {
+  $$DayMarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get skippedBreakfast => $composableBuilder(
+    column: $table.skippedBreakfast,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get skippedLunch => $composableBuilder(
+    column: $table.skippedLunch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get skippedDinner => $composableBuilder(
+    column: $table.skippedDinner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get partlyLogged => $composableBuilder(
+    column: $table.partlyLogged,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DayMarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $DayMarksTable> {
+  $$DayMarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get skippedBreakfast => $composableBuilder(
+    column: $table.skippedBreakfast,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get skippedLunch => $composableBuilder(
+    column: $table.skippedLunch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get skippedDinner => $composableBuilder(
+    column: $table.skippedDinner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get partlyLogged => $composableBuilder(
+    column: $table.partlyLogged,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DayMarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DayMarksTable> {
+  $$DayMarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<bool> get skippedBreakfast => $composableBuilder(
+    column: $table.skippedBreakfast,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get skippedLunch => $composableBuilder(
+    column: $table.skippedLunch,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get skippedDinner => $composableBuilder(
+    column: $table.skippedDinner,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get partlyLogged => $composableBuilder(
+    column: $table.partlyLogged,
+    builder: (column) => column,
+  );
+}
+
+class $$DayMarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DayMarksTable,
+          DayMark,
+          $$DayMarksTableFilterComposer,
+          $$DayMarksTableOrderingComposer,
+          $$DayMarksTableAnnotationComposer,
+          $$DayMarksTableCreateCompanionBuilder,
+          $$DayMarksTableUpdateCompanionBuilder,
+          (DayMark, BaseReferences<_$AppDatabase, $DayMarksTable, DayMark>),
+          DayMark,
+          PrefetchHooks Function()
+        > {
+  $$DayMarksTableTableManager(_$AppDatabase db, $DayMarksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DayMarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DayMarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DayMarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<bool> skippedBreakfast = const Value.absent(),
+                Value<bool> skippedLunch = const Value.absent(),
+                Value<bool> skippedDinner = const Value.absent(),
+                Value<bool> partlyLogged = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DayMarksCompanion(
+                updatedAt: updatedAt,
+                deleted: deleted,
+                date: date,
+                skippedBreakfast: skippedBreakfast,
+                skippedLunch: skippedLunch,
+                skippedDinner: skippedDinner,
+                partlyLogged: partlyLogged,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                required String date,
+                Value<bool> skippedBreakfast = const Value.absent(),
+                Value<bool> skippedLunch = const Value.absent(),
+                Value<bool> skippedDinner = const Value.absent(),
+                Value<bool> partlyLogged = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DayMarksCompanion.insert(
+                updatedAt: updatedAt,
+                deleted: deleted,
+                date: date,
+                skippedBreakfast: skippedBreakfast,
+                skippedLunch: skippedLunch,
+                skippedDinner: skippedDinner,
+                partlyLogged: partlyLogged,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DayMarksTable, DayMark>(table),
+                  BaseReferences<_$AppDatabase, $DayMarksTable, DayMark>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DayMarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DayMarksTable,
+      DayMark,
+      $$DayMarksTableFilterComposer,
+      $$DayMarksTableOrderingComposer,
+      $$DayMarksTableAnnotationComposer,
+      $$DayMarksTableCreateCompanionBuilder,
+      $$DayMarksTableUpdateCompanionBuilder,
+      (DayMark, BaseReferences<_$AppDatabase, $DayMarksTable, DayMark>),
+      DayMark,
       PrefetchHooks Function()
     >;
 typedef $$FoodsTableCreateCompanionBuilder = FoodsCompanion Function({
@@ -26606,6 +30318,12 @@ class $AppDatabaseManager {
       $$RemindersTableTableManager(_db, _db.reminders);
   $$AppMetaTableTableManager get appMeta =>
       $$AppMetaTableTableManager(_db, _db.appMeta);
+  $$TargetAdjustmentsTableTableManager get targetAdjustments =>
+      $$TargetAdjustmentsTableTableManager(_db, _db.targetAdjustments);
+  $$AdaptivePausesTableTableManager get adaptivePauses =>
+      $$AdaptivePausesTableTableManager(_db, _db.adaptivePauses);
+  $$DayMarksTableTableManager get dayMarks =>
+      $$DayMarksTableTableManager(_db, _db.dayMarks);
   $$FoodsTableTableManager get foods =>
       $$FoodsTableTableManager(_db, _db.foods);
   $$FoodServingsTableTableManager get foodServings =>

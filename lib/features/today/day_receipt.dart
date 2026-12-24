@@ -29,6 +29,8 @@ class DayReceipt extends StatelessWidget {
     required this.isToday,
     this.weekOf,
     this.onAddPrices,
+    this.adjustedOn,
+    this.onAdjusted,
   });
 
   final Macros eaten;
@@ -47,6 +49,11 @@ class DayReceipt extends StatelessWidget {
 
   /// Opens a meal with unpriced foods; null when there's none.
   final VoidCallback? onAddPrices;
+
+  /// The day ('YYYY-MM-DD') of the weekly check-in the target came from;
+  /// null for the goal's own. [onAdjusted] opens it.
+  final String? adjustedOn;
+  final VoidCallback? onAdjusted;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +79,18 @@ class DayReceipt extends StatelessWidget {
               DayKind.rest => 'Target · Lighter',
               DayKind.flat => 'Target',
             }, kcal(targets.kcal)),
+            if (adjustedOn case final date?)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: onAdjusted,
+                  child: Text('Adjusted ${shortDate(date)}'),
+                ),
+              ),
           ],
         ),
         MacroBar(

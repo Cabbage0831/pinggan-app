@@ -28,6 +28,10 @@ part 'database.g.dart';
     BodyMetrics,
     Reminders,
     AppMeta,
+    // Adaptive targets (item 16)
+    TargetAdjustments,
+    AdaptivePauses,
+    DayMarks,
     // Food and logging
     Foods,
     FoodServings,
@@ -63,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pinggan'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +89,12 @@ class AppDatabase extends _$AppDatabase {
       // 6: moving training days to other weekdays restarts the rolling
       // calendar.
       if (from < 6) await m.addColumn(splits, splits.queueStart);
+      // 7: weekly check-ins, pauses and day marks (item 16).
+      if (from < 7) {
+        await m.createTable(targetAdjustments);
+        await m.createTable(adaptivePauses);
+        await m.createTable(dayMarks);
+      }
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, per connection.

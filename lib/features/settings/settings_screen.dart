@@ -14,6 +14,7 @@ import '../../app/theme_mode.dart';
 import '../../app/version.dart';
 import '../../data/backup.dart';
 import '../../data/backup_restorer.dart';
+import '../../data/adaptive_queries.dart';
 import '../../data/database.dart';
 import '../../data/plan_queries.dart';
 import '../../data/meal_scan_queries.dart';
@@ -22,9 +23,11 @@ import '../../data/queries.dart';
 import '../../data/settings_queries.dart';
 import '../../domain/pricing.dart';
 import '../../domain/reminders.dart';
+import '../../domain/adaptive.dart';
 import '../../domain/splits.dart';
-import '../../domain/targets.dart';
 import '../../theme/app_theme.dart';
+import '../adaptive/adaptive_settings.dart';
+import '../adaptive/check_in_history_screen.dart';
 import '../common/load_state.dart';
 import '../common/widgets.dart';
 import '../log_food/log_food_screen.dart';
@@ -63,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
     final profile = profileState.value;
     final goalState = ref.watch(activeGoalProvider);
     final goal = goalState.value;
-    final weight = ref.watch(latestWeightProvider).value;
+    final targets = ref.watch(targetsInForceProvider(null))?.targets;
     final myFoods = ref.watch(_myFoodsCountProvider).value ?? 0;
     final myPrices = ref.watch(personalPricesProvider).value?.length ?? 0;
     final range = ref.watch(setsRangeProvider).value ?? defaultSetsRange;
@@ -81,10 +84,19 @@ class SettingsScreen extends ConsumerWidget {
     final shop = shopCode == null
         ? null
         : ref.watch(_shopProvider(shopCode)).value;
-    if (profile == null || goal == null) {
+    final mode = ref.watch(adaptiveModeProvider).value ?? AdaptiveMode.ask;
+    final checkInDay = ref.watch(checkInDayProvider).value ?? DateTime.monday;
+    final pause = currentPause(ref.watch(pausesProvider).value ?? const []);
+    final checkIns = ref.watch(checkInsProvider).value ?? const [];
+    if (profile == null || goal == null || targets == null) {
       return LoadingOrFailed(
         'Your settings',
-        states: [profileState, goalState],
+        states: [
+          profileState,
+          goalState,
+          ref.watch(goalsProvider),
+          ref.watch(checkInsProvider),
+        ],
       );
     }
     final db = ref.read(databaseProvider);
@@ -99,24 +111,8 @@ class SettingsScreen extends ConsumerWidget {
         _Section('Goal', [
           _Row(
             goalLabel(goal.type, goal.rateKgPerWeek),
-            value: kcal(goal.kcalTarget),
-            onTap: weight == null
-                ? null
-                : () => open(
-                    GoalScreen(
-                      body: BodyInput(
-                        sex: profile.sex,
-                        age: clock.now().year - profile.birthYear,
-                        heightCm: profile.heightCm,
-                        weightKg: weight.weightKg,
-                        activity: profile.activityLevel,
-                        trainingDays: profile.trainingDaysPerWeek,
-                      ),
-                      state: profile.state,
-                      district: profile.district,
-                      editing: true,
-                    ),
-                  ),
+            value: kcal(targets.kcal),
+            onTap: goalEditor(context, ref),
           ),
           _Row(
             'About You',
@@ -136,6 +132,41 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (v) => db.setMoreOnTrainingDays(v),
           ),
         ]),
+        _Section(
+          'Adaptive Targets',
+          [
+            _Row(
+              'Weekly Check-In',
+              value: adaptiveModeLabel(mode),
+              onTap: () => pickAdaptiveMode(context, db, mode),
+            ),
+            if (mode != AdaptiveMode.off) ...[
+              _Row(
+                'Check-In Day',
+                value: weekdayName(checkInDay),
+                onTap: () => pickCheckInDay(context, db, checkInDay),
+              ),
+              _Row(
+                pause == null ? 'Pause' : 'Resume',
+                value: pause == null
+                    ? null
+                    : 'Paused since ${shortDate(pause.startDate)}',
+                onTap: () => pause == null
+                    ? pauseAdaptiveTargets(context, db)
+                    : db.resumeAdaptive(isoDay(clock.now())),
+              ),
+            ],
+            if (checkIns.isNotEmpty)
+              _Row(
+                'Check-In History',
+                value: '${checkIns.length}',
+                onTap: () => open(const CheckInHistoryScreen()),
+              ),
+          ],
+          footer:
+              'Each week Pinggan compares what you ate with your weight '
+              'trend, and offers a target that keeps you on your pace.',
+        ),
         _Section('Food', [
           _Row(
             'My Foods',
@@ -363,6 +394,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _deleteAll(context, ref),
           ),
         ]),
+        if (ref.watch(devToolsProvider)) const _Section('Dev', [FakeDataRow()]),
         // Version, data credits and licences live on their own page.
         _Section('About', [
           _Row(

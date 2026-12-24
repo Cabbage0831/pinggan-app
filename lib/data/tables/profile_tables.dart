@@ -86,6 +86,76 @@ class BodyMetrics extends Table with SyncColumns {
   ];
 }
 
+/// Weekly check-ins (item 16): what was worked out, and the targets before
+/// and after. A goal's targets on a day are the latest [CheckInOutcome.accepted]
+/// or [CheckInOutcome.auto] row on or before it, or the goal's own when
+/// there's none, so past days keep the target they had. Added in schema 7.
+class TargetAdjustments extends Table with SyncColumns {
+  TextColumn get id => text().clientDefault(newId)();
+  TextColumn get goalId => text().references(Goals, #id)();
+
+  /// The day it was answered; new targets apply from this day.
+  TextColumn get date => text().check(isIsoDate(date))();
+  TextColumn get outcome => textEnum<CheckInOutcome>()();
+  TextColumn get reason => textEnum<CheckInReason>().nullable()();
+
+  TextColumn get windowStart => text().check(isIsoDate(windowStart))();
+  TextColumn get windowEnd => text().check(isIsoDate(windowEnd))();
+  IntColumn get weighIns => integer().check(weighIns.isBiggerOrEqualValue(0))();
+  IntColumn get completeDays =>
+      integer().check(completeDays.isBiggerOrEqualValue(0))();
+
+  /// The working; all null when there wasn't enough data.
+  RealColumn get avgIntakeKcal => real().nullable()();
+  RealColumn get trendKgPerWeek => real().nullable()();
+  RealColumn get trendWeightKg => real().nullable()();
+  RealColumn get measuredBurnKcal => real().nullable()();
+  RealColumn get previousBurnKcal => real().nullable()();
+  RealColumn get burnKcal => real().nullable()();
+  RealColumn get formulaBurnKcal => real().nullable()();
+
+  IntColumn get oldKcal => integer().check(oldKcal.isBiggerThanValue(0))();
+  IntColumn get oldProteinG =>
+      integer().check(oldProteinG.isBiggerOrEqualValue(0))();
+  IntColumn get oldCarbG => integer().check(oldCarbG.isBiggerOrEqualValue(0))();
+  IntColumn get oldFatG => integer().check(oldFatG.isBiggerOrEqualValue(0))();
+  IntColumn get kcalTarget =>
+      integer().check(kcalTarget.isBiggerThanValue(0))();
+  IntColumn get proteinG => integer().check(proteinG.isBiggerOrEqualValue(0))();
+  IntColumn get carbG => integer().check(carbG.isBiggerOrEqualValue(0))();
+  IntColumn get fatG => integer().check(fatG.isBiggerOrEqualValue(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Breaks from adaptive targets (injury, travel, …). [endDate] is the last
+/// paused day; null while it's still on. Added in schema 7.
+class AdaptivePauses extends Table with SyncColumns {
+  TextColumn get id => text().clientDefault(newId)();
+  TextColumn get startDate => text().check(isIsoDate(startDate))();
+  TextColumn get endDate => text().nullable().check(isIsoDate(endDate))();
+  TextColumn get reason => textEnum<PauseReason>()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What the user said about a day's log, for adaptive targets: main meals
+/// skipped on purpose, or a day that wasn't all logged. Added in schema 7.
+class DayMarks extends Table with SyncColumns {
+  TextColumn get date => text().check(isIsoDate(date))();
+  BoolColumn get skippedBreakfast =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get skippedLunch => boolean().withDefault(const Constant(false))();
+  BoolColumn get skippedDinner =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get partlyLogged => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {date};
+}
+
 /// Small app settings and bookkeeping, e.g. which version of the bundled
 /// food list is loaded. Not synced.
 class AppMeta extends Table {

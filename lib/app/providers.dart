@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../data/adaptive_queries.dart';
 import '../data/backup_restorer.dart';
 import '../data/database.dart';
 import '../data/label_photo_picker.dart';
@@ -29,6 +30,7 @@ import '../data/seed/shop_locations.dart';
 import '../data/session_queries.dart';
 import '../data/settings_queries.dart';
 import '../data/workout_queries.dart';
+import '../domain/adaptive.dart';
 import '../domain/getting_started.dart';
 import '../domain/meal_planner.dart';
 import '../domain/pricing.dart';
@@ -37,6 +39,7 @@ import '../domain/splits.dart';
 import '../domain/targets.dart';
 import 'config.dart';
 import 'gemini_key.dart';
+import 'version.dart';
 
 /// The app's database. Set in main() (and in tests) with an override.
 final databaseProvider = Provider<AppDatabase>(
@@ -349,7 +352,7 @@ final pricesUpdatedProvider = StreamProvider<String?>((ref) {
       .map((m) => m?.value);
 });
 
-// --- Meal plans and targets by day (item 14) ------------------------------
+// --- Targets by day (items 14 and 16) --------------------------------------
 
 /// Weekdays (1 = Monday) with a training day in the split.
 final trainingWeekdaysProvider = Provider<Set<int>>((ref) {
@@ -360,22 +363,281 @@ final trainingWeekdaysProvider = Provider<Set<int>>((ref) {
   };
 });
 
-/// The targets for a weekday: the goal's, or raised and lowered by
-/// training day with "More on Training Days" on (C3). Null before a goal.
+/// Every goal, current and past.
+final goalsProvider = StreamProvider<List<Goal>>(
+  (ref) => ref.watch(databaseProvider).watchGoals(),
+);
+
+/// Every weekly check-in, newest first.
+final checkInsProvider = StreamProvider<List<TargetAdjustment>>(
+  (ref) => ref.watch(databaseProvider).watchCheckIns(),
+);
+
+/// The goal and targets on a day ('YYYY-MM-DD'), or now when null: the
+/// goal's, or the last check-in's (item 16). Null while loading and before
+/// a goal.
+final targetsInForceProvider = Provider.family<TargetsInForce?, String?>((
+  ref,
+  day,
+) {
+  final goals = ref.watch(goalsProvider).value;
+  final checkIns = ref.watch(checkInsProvider).value;
+  return goals == null || checkIns == null
+      ? null
+      : targetsOn(day, goals, checkIns);
+});
+
+/// [t] for a weekday: as it is, or raised and lowered by training day with
+/// "More on Training Days" on (C3).
+DayTargets _forWeekday(Ref ref, DayTargets t, int weekday) => targetsForDay(
+  kcal: t.kcal,
+  proteinG: t.proteinG,
+  carbG: t.carbG,
+  fatG: t.fatG,
+  weekday: weekday,
+  trainingWeekdays: ref.watch(trainingWeekdaysProvider),
+  moreOnTrainingDays:
+      ref.watch(profileProvider).value?.moreOnTrainingDays ?? false,
+);
+
+/// Today's targets for a weekday, for planning. Null before a goal.
 final dayTargetsProvider = Provider.family<DayTargets?, int>((ref, weekday) {
-  final goal = ref.watch(activeGoalProvider).value;
-  if (goal == null) return null;
-  return targetsForDay(
-    kcal: goal.kcalTarget,
-    proteinG: goal.proteinG,
-    carbG: goal.carbG,
-    fatG: goal.fatG,
-    weekday: weekday,
-    trainingWeekdays: ref.watch(trainingWeekdaysProvider),
-    moreOnTrainingDays:
-        ref.watch(profileProvider).value?.moreOnTrainingDays ?? false,
+  final now = ref.watch(targetsInForceProvider(null));
+  return now == null ? null : _forWeekday(ref, now.targets, weekday);
+});
+
+/// The targets that applied on a day ('YYYY-MM-DD').
+final dayTargetsOnProvider = Provider.family<DayTargets?, String>((ref, day) {
+  final then = ref.watch(targetsInForceProvider(day));
+  return then == null
+      ? null
+      : _forWeekday(ref, then.targets, DateTime.parse(day).weekday);
+});
+
+// --- Adaptive targets (item 16) --------------------------------------------
+
+final adaptiveModeProvider = StreamProvider<AdaptiveMode>(
+  (ref) => ref.watch(databaseProvider).watchAdaptiveMode(),
+);
+
+/// The check-in's weekday, 1 = Monday.
+final checkInDayProvider = StreamProvider<int>(
+  (ref) => ref.watch(databaseProvider).watchCheckInDay(),
+);
+
+final pausesProvider = StreamProvider<List<AdaptivePause>>(
+  (ref) => ref.watch(databaseProvider).watchPauses(),
+);
+
+/// Skipped meals and "Didn't Log Everything", first day to last.
+final dayMarksProvider = StreamProvider.family<List<DayMark>, (String, String)>(
+  (ref, range) => ref.watch(databaseProvider).watchDayMarks(range.$1, range.$2),
+);
+
+final _lastLoggedDayProvider = StreamProvider.family<String?, String>(
+  (ref, today) => ref.watch(databaseProvider).watchLastLoggedDay(today),
+);
+
+final _metaProvider = StreamProvider.family<String?, String>(
+  (ref, key) => ref.watch(databaseProvider).watchMeta(key),
+);
+
+/// The burn learned from check-ins, as of a day; null before the first one
+/// and with adaptive targets off.
+final learnedBurnProvider = Provider.family<double?, String>((ref, today) {
+  final mode = ref.watch(adaptiveModeProvider).value;
+  return mode == null || mode == AdaptiveMode.off
+      ? null
+      : learnedBurn(ref.watch(checkInsProvider).value ?? const [], today);
+});
+
+/// The check-in as it stands on a day ('YYYY-MM-DD', today), whether or
+/// not it's due. Null while loading.
+final checkInProvider = Provider.autoDispose.family<CheckIn?, String>((
+  ref,
+  today,
+) {
+  final now = ref.watch(targetsInForceProvider(null));
+  final profile = ref.watch(profileProvider).value;
+  final pauses = ref.watch(pausesProvider).value;
+  final checkIns = ref.watch(checkInsProvider).value;
+  if (now == null || profile == null || pauses == null || checkIns == null) {
+    return null;
+  }
+  final from = windowStart(
+    today: today,
+    goalStart: now.goal.startDate,
+    resumed: resumedOn(pauses),
+  );
+  final range = (from, today);
+  final weights = ref.watch(weightsBetweenProvider(range)).value;
+  final entries = ref.watch(entriesBetweenProvider(range)).value;
+  final marks = ref.watch(dayMarksProvider(range)).value;
+  if (weights == null || entries == null || marks == null) return null;
+  return workOutCheckIn(
+    CheckInInput(
+      today: today,
+      from: from,
+      weighIns: [for (final w in weights) (date: w.date, kg: w.weightKg)],
+      days: intakeDays(entries, marks, from: from, to: today),
+      body: BodyInput(
+        sex: profile.sex,
+        age: DateTime.parse(today).year - profile.birthYear,
+        heightCm: profile.heightCm,
+        weightKg: weights.lastOrNull?.weightKg ?? 0,
+        activity: profile.activityLevel,
+        trainingDays: profile.trainingDaysPerWeek,
+      ),
+      goal: GoalInput(
+        type: now.goal.type,
+        rateKgPerWeek: now.goal.rateKgPerWeek,
+        overrideAck: now.goal.limitOverrideAck,
+      ),
+      current: now.targets,
+      previousBurn: learnedBurn(checkIns, today),
+    ),
   );
 });
+
+/// Whether this week's check-in still waits for an answer.
+final checkInDueProvider = Provider.autoDispose.family<bool, String>((
+  ref,
+  today,
+) {
+  final mode = ref.watch(adaptiveModeProvider).value;
+  final weekday = ref.watch(checkInDayProvider).value;
+  final now = ref.watch(targetsInForceProvider(null));
+  final pauses = ref.watch(pausesProvider).value;
+  final checkIns = ref.watch(checkInsProvider).value;
+  if (mode == null ||
+      mode == AdaptiveMode.off ||
+      weekday == null ||
+      now == null ||
+      pauses == null ||
+      checkIns == null) {
+    return false;
+  }
+  return checkInDue(
+    today: today,
+    weekday: weekday,
+    goalStart: now.goal.startDate,
+    lastCheckIn: checkIns
+        .where((a) => a.goalId == now.goal.id)
+        .firstOrNull
+        ?.date,
+    resumed: resumedOn(pauses),
+    paused: currentPause(pauses) != null,
+  );
+});
+
+/// In Automatic mode, applies this week's check-in once it's due and has
+/// enough data. An odd estimate is left for the user to look at.
+final autoCheckInProvider = FutureProvider.autoDispose.family<void, String>((
+  ref,
+  today,
+) async {
+  if (ref.watch(adaptiveModeProvider).value != AdaptiveMode.automatic) return;
+  if (!ref.watch(checkInDueProvider(today))) return;
+  final c = ref.watch(checkInProvider(today));
+  final goal = ref.watch(targetsInForceProvider(null))?.goal;
+  if (goal == null || c?.estimate == null) return;
+  if (c!.reason == CheckInReason.oddEstimate) return;
+  await ref
+      .watch(databaseProvider)
+      .recordCheckIn(
+        c,
+        goalId: goal.id,
+        today: today,
+        outcome: CheckInOutcome.auto,
+      );
+});
+
+/// Whether Settings shows the tools for testing the app ([isDevBuild]).
+final devToolsProvider = Provider<bool>((ref) => isDevBuild);
+
+/// What Today says about adaptive targets, one thing at a time.
+sealed class AdaptiveNote {
+  const AdaptiveNote();
+}
+
+/// The check-in can be answered.
+class CheckInReady extends AdaptiveNote {
+  const CheckInReady();
+}
+
+/// The check-in is due, but there's too little data.
+class CheckInWaiting extends AdaptiveNote {
+  const CheckInWaiting(this.checkIn);
+  final CheckIn checkIn;
+}
+
+/// Automatic mode changed the targets.
+class TargetsUpdated extends AdaptiveNote {
+  const TargetsUpdated(this.adjustment);
+  final TargetAdjustment adjustment;
+}
+
+/// Nothing logged since [since].
+class SuggestPause extends AdaptiveNote {
+  const SuggestPause(this.since);
+  final String since;
+}
+
+/// Paused, asked about once a week on the check-in day.
+class StillPaused extends AdaptiveNote {
+  const StillPaused(this.pause);
+  final AdaptivePause pause;
+}
+
+final adaptiveNoteProvider = Provider.autoDispose.family<AdaptiveNote?, String>(
+  (ref, today) {
+    final mode = ref.watch(adaptiveModeProvider).value;
+    if (mode == null || mode == AdaptiveMode.off) return null;
+
+    if (ref.watch(checkInDueProvider(today))) {
+      final c = ref.watch(checkInProvider(today));
+      if (c == null) return null;
+      if (c.estimate == null) return CheckInWaiting(c);
+      // Otherwise Automatic is about to apply it.
+      if (mode == AdaptiveMode.ask || c.reason == CheckInReason.oddEstimate) {
+        return const CheckInReady();
+      }
+      return null;
+    }
+
+    final pauses = ref.watch(pausesProvider).value ?? const [];
+    final pause = currentPause(pauses);
+    if (pause != null) {
+      final weekday = ref.watch(checkInDayProvider).value;
+      return weekday == DateTime.parse(today).weekday &&
+              pause.startDate.compareTo(today) < 0
+          ? StillPaused(pause)
+          : null;
+    }
+
+    final a = ref.watch(targetsInForceProvider(null))?.adjustment;
+    if (a != null &&
+        a.outcome == CheckInOutcome.auto &&
+        (a.kcalTarget != a.oldKcal || a.proteinG != a.oldProteinG) &&
+        daysBetween(a.date, today) < 7) {
+      final seen = ref.watch(_metaProvider(seenUpdateKey));
+      if (seen.hasValue && seen.value != a.id) return TargetsUpdated(a);
+    }
+
+    final since = emptySince(
+      ref.watch(_lastLoggedDayProvider(today)).value,
+      today,
+      resumed: resumedOn(pauses),
+    );
+    if (since != null) {
+      final seen = ref.watch(_metaProvider(seenPauseNudgeKey));
+      if (seen.hasValue && seen.value != since) return SuggestPause(since);
+    }
+    return null;
+  },
+);
+
+// --- Meal plans ------------------------------------------------------------
 
 /// Saved meal plans, newest first.
 final plansProvider = StreamProvider<List<MealPlan>>(

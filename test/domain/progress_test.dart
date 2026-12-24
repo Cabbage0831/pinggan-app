@@ -43,6 +43,16 @@ MealPayment payment(String id, String date, double rm) => MealPayment(
 );
 
 void main() {
+  test('a jump of over 2 kg overnight is unusual', () {
+    const monday = (date: '2026-12-14', kg: 75.0);
+    expect(unusualWeighIn((date: '2026-12-15', kg: 77.3), monday), isTrue);
+    expect(unusualWeighIn((date: '2026-12-15', kg: 72.8), monday), isTrue);
+    expect(unusualWeighIn((date: '2026-12-15', kg: 76.9), monday), isFalse);
+    // Two days apart it could be real, and the first has nothing before it.
+    expect(unusualWeighIn((date: '2026-12-16', kg: 77.3), monday), isFalse);
+    expect(unusualWeighIn(monday, null), isFalse);
+  });
+
   group('kgPerWeek', () {
     test('needs two weigh-ins a week apart', () {
       expect(kgPerWeek([(date: '2026-11-01', kg: 80)]), isNull);

@@ -49,6 +49,10 @@ Malaysian shops, and lock the useful features behind a subscription.
   linear-programming solver (simplex) picks foods and amounts for a 7-day plan
   that meets calories and protein for the least money. It gives more calories on
   training days and turns the plan into a shopping list grouped by shop.
+- **It learns what you really burn.** Every week it compares what you ate with
+  what your weight trend did, and offers a new calorie target that keeps you on
+  your planned rate, with the working shown and the cost in RM a day. It runs on
+  the phone, for free ([how it works and how well](docs/adaptive-targets.md)).
 - **It's a strength-training log as well.** You get splits, sessions, a rest timer
   and progressive-overload suggestions with deloads, next to your food.
 - **It has AI scanning that costs nothing.** You can photograph a nutrition label,
@@ -91,10 +95,12 @@ flowchart LR
 | **Gemini behind a Cloudflare Worker** | The API key never ships in the APK. Per-user Google sign-in was tested first, but it needed a paid Gemini plan | One shared free quota, so scans use Flash-Lite first (about 500 a day, against Flash's 20) and the app caps them at 20 a phone per day |
 | **Optional bring-your-own Gemini key** | Each user's own free quota (Flash first), kept in the Android Keystore; heavy users stop competing for the shared one | Two ways to reach Gemini, kept behind one `GeminiTransport` so the prompts exist once ([ADR 0005](docs/adr/0005-lite-first-scans-own-key.md)) |
 | **Simplex solver written in Dart** | The planner runs offline in milliseconds, with no paid optimisation API | It's a plain LP with rounding afterwards, not a full integer solver |
+| **Adaptive targets move halfway to each month's measurement**, by at most 200 kcal a week | One bad month can't swing the target; checked against simulated people whose real burn is known | Takes a few weeks to settle ([ADR 0006](docs/adr/0006-adaptive-targets.md)) |
 | **Business logic in `lib/domain`, out of widgets** | Pure functions are fast to unit-test, and screens only render state | More files than a widget-only app |
 
 Longer write-ups live in [`docs/adr/`](docs/adr/): design tokens and golden
-tests, dev APK builds, dark mode, motion, and how scans reach Gemini.
+tests, dev APK builds, dark mode, motion, how scans reach Gemini, and adaptive
+targets.
 
 ## Tech stack
 
@@ -107,7 +113,7 @@ tests, dev APK builds, dark mode, motion, and how scans reach Gemini.
   with the user's own key
 - **Cloud (all free tiers):** GitHub Actions, GitHub Pages, Cloudflare Workers,
   Google Drive API
-- **Quality:** 630+ unit, widget and golden tests, `flutter analyze` with
+- **Quality:** 750+ unit, widget and golden tests, `flutter analyze` with
   zero issues, `dart format` enforced, accessibility checks (48 dp targets,
   200% text-size goldens, reduced motion)
 

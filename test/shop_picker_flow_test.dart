@@ -106,6 +106,8 @@ void main() {
     await tester.tap(find.text('Settings').last);
     await waitFor(find.text('Favourite Shop'));
     await settle();
+    await tester.ensureVisible(find.text('Favourite Shop'));
+    await settle();
     await tester.tap(find.text('Favourite Shop'));
     await waitFor(find.text('MYDIN USJ'));
     await settle();
@@ -139,6 +141,8 @@ void main() {
     var profile = await tester.runAsync(() => db.watchProfile().first);
     expect(profile!.favouritePremiseCode, 3302);
 
+    await tester.ensureVisible(find.text('Favourite Shop'));
+    await settle();
     await tester.tap(find.text('Favourite Shop'));
     await waitFor(find.text('Shop Not Listed?'));
     await settle();
@@ -162,6 +166,8 @@ void main() {
     await settle();
 
     // A shop PriceCatcher doesn't visit, with a KL branch's prices.
+    await tester.ensureVisible(find.text('Favourite Shop'));
+    await settle();
     await tester.tap(find.text('Favourite Shop'));
     await waitFor(find.text('Shop Not Listed?'));
     await settle();

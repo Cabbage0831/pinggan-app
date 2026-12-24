@@ -173,6 +173,8 @@ void main() {
       await settle(5);
       await tester.drag(find.text('Meals').first, const Offset(0, 3000));
       await settle(5);
+      await tester.ensureVisible(find.text('Plan').first);
+      await settle(3);
       await tester.tap(find.text('Plan').first);
       await settle(5);
       final plan = find.widgetWithText(OutlinedButton, 'Plan My Week').first;
@@ -322,6 +324,8 @@ void main() {
       await settle(5);
       await tester.drag(find.text('Meals').first, const Offset(0, 3000));
       await settle(5);
+      await tester.ensureVisible(find.text('Plan').first);
+      await settle(3);
       await tester.tap(find.text('Plan').first);
       await settle(5);
       final plan = find.widgetWithText(OutlinedButton, 'Plan My Week').first;
@@ -404,6 +408,8 @@ void main() {
       await settle(40);
       await tester.drag(find.text('Meals').first, const Offset(0, 3000));
       await settle(5);
+      await tester.ensureVisible(find.text('Plan').first);
+      await settle(3);
       await tester.tap(find.text('Plan').first);
       await settle(5);
       final plan = find.widgetWithText(OutlinedButton, 'Plan My Week').first;
