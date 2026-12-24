@@ -114,11 +114,13 @@ TargetAdjustment _adjustment(
   String goal = 'g',
   CheckInOutcome outcome = CheckInOutcome.accepted,
   double? burn = 2400,
+  CheckInReason? reason,
 }) => TargetAdjustment(
   id: date,
   goalId: goal,
   date: date,
   outcome: outcome,
+  reason: reason,
   windowStart: '2026-11-01',
   windowEnd: '2026-11-28',
   weighIns: 10,
@@ -419,6 +421,20 @@ void main() {
     expect(emptySince(null, _today), isNull);
   });
 
+  test('a break that was paused is not suggested again', () {
+    String? since(String today) =>
+        emptySince('2026-12-08', today, resumed: '2026-12-14');
+    expect(since('2026-12-14'), isNull);
+    expect(since('2026-12-17'), isNull);
+    // Four more empty days are a new break, from the day they resumed.
+    expect(since('2026-12-18'), '2026-12-14');
+    // An old pause changes nothing.
+    expect(
+      emptySince('2026-12-08', '2026-12-14', resumed: '2026-12-01'),
+      '2026-12-09',
+    );
+  });
+
   group('the targets on a day', () {
     final goals = [
       _goal('old', '2026-10-01', 2600),
@@ -477,6 +493,24 @@ void main() {
         ], _today),
         2300,
       );
+    });
+
+    test('leaves out one that looked wrong, unless it was used', () {
+      double? after(CheckInOutcome outcome, CheckInReason reason) =>
+          learnedBurn([
+            _adjustment('2026-12-07', 1900, burn: 2300),
+            _adjustment(
+              '2026-12-13',
+              1900,
+              burn: 1500,
+              outcome: outcome,
+              reason: reason,
+            ),
+          ], _today);
+      expect(after(CheckInOutcome.kept, CheckInReason.oddEstimate), 2300);
+      expect(after(CheckInOutcome.undone, CheckInReason.oddEstimate), 2300);
+      expect(after(CheckInOutcome.accepted, CheckInReason.oddEstimate), 1500);
+      expect(after(CheckInOutcome.kept, CheckInReason.stepLimit), 1500);
     });
 
     test('unless it is old', () {

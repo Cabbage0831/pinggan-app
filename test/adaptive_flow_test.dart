@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,6 +86,16 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Settings'),
+      ),
+    );
+    await settle(tester);
+  }
+
   /// Today's header may have scrolled away.
   Future<void> previousDay(WidgetTester tester) async {
     await tester.drag(
@@ -132,6 +143,7 @@ void main() {
       expect(find.text('2,100 → 1,930 kcal'), findsOneWidget);
       await tap(tester, find.text('Undo'));
       expect(find.text('Undone, back to 2,100 kcal'), findsOneWidget);
+      expect(find.text('Undone Target'), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await settle(tester);
       expect(find.text('2,100 kcal'), findsOneWidget);
@@ -150,6 +162,57 @@ void main() {
       expect((await checkIns(tester)).single.outcome, CheckInOutcome.kept);
       expect(find.text('Weekly Check-In Ready'), findsNothing);
       expect(find.text('2,100 kcal'), findsOneWidget);
+      // The history doesn't say the target fits: a change was turned down.
+      await openSettings(tester);
+      await tap(tester, find.text('Check-In History'));
+      await tap(tester, find.text('Kept 2,100 kcal'));
+      expect(find.text('Target Kept'), findsOneWidget);
+      expect(find.text('Your Target Still Fits'), findsNothing);
+    });
+  });
+
+  testWidgets('at the calorie floor, a slower goal is one tap away', (
+    tester,
+  ) async {
+    await run(
+      tester,
+      seed: () async {
+        await db.customStatement(
+          'UPDATE goals SET rate_kg_per_week = 0.75, kcal_target = 1550',
+        );
+        await db.customStatement('UPDATE meal_entries SET kcal = kcal * 0.8');
+      },
+      () async {
+        await tap(tester, find.text('Check In'));
+        expect(find.text('1,500 kcal'), findsOneWidget);
+        expect(find.textContaining('as low as Pinggan goes'), findsOneWidget);
+        await tap(tester, find.text('Change Goal'));
+        expect(find.text('Your Goal'), findsOneWidget);
+      },
+    );
+  });
+
+  testWidgets('meal names keep their line at double-size text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await run(tester, () async {
+      // A narrow phone: 360 dp.
+      tester.view.physicalSize = const Size(990, 2340);
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('Breakfast'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final name = tester.renderObject<RenderParagraph>(find.text('Breakfast'));
+      expect(name.size.height, lessThan(name.preferredLineHeight * 1.5));
     });
   });
 
@@ -287,6 +350,7 @@ void main() {
         expect(find.text('Adaptive Targets Paused'), findsOneWidget);
         await tap(tester, find.text('Resume'));
         expect(find.text('Adaptive Targets Paused'), findsNothing);
+        expect(find.text('Taking a Break?'), findsNothing);
       },
     );
   });
@@ -295,13 +359,7 @@ void main() {
     await run(tester, () async {
       await tap(tester, find.text('Check In'));
       await tap(tester, find.text('Use New Target'));
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Settings'),
-        ),
-      );
-      await settle(tester);
+      await openSettings(tester);
       // The goal row shows the target in use.
       expect(find.text('1,930 kcal'), findsOneWidget);
       await tap(tester, find.text('Check-In Day'));
@@ -329,13 +387,7 @@ void main() {
       await tap(tester, find.text('Check In'));
       await tap(tester, find.text('Use New Target'));
       final burn = (await checkIns(tester)).single.burnKcal!;
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Settings'),
-        ),
-      );
-      await settle(tester);
+      await openSettings(tester);
       await tap(tester, find.text('Cut · −0.5 kg/week').hitTestable());
       await tap(tester, find.text('Maintain'));
       await tap(tester, find.text('Save Goal'));
@@ -345,6 +397,34 @@ void main() {
         )..where((g) => g.type.equalsValue(GoalType.maintain))).getSingle(),
       );
       expect(goal!.kcalTarget, (burn / 10).round() * 10);
+    });
+  });
+
+  testWidgets('with adaptive targets off, a new goal uses the formula', (
+    tester,
+  ) async {
+    await run(tester, () async {
+      const learned = 'What you burn comes from your weekly check-ins.';
+      Future<void> openGoal() async {
+        await tap(tester, find.text('Cut · −0.5 kg/week').hitTestable());
+        await tester.scrollUntilVisible(
+          find.textContaining(RegExp('$learned|Estimates to start from')),
+          200,
+          scrollable: find.byType(Scrollable).hitTestable().first,
+        );
+      }
+
+      await tap(tester, find.text('Check In'));
+      await tap(tester, find.text('Use New Target'));
+      await openSettings(tester);
+      await openGoal();
+      expect(find.text(learned), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+      await tester.runAsync(() => db.saveAdaptiveMode(AdaptiveMode.off));
+      await settle(tester);
+      await openGoal();
+      expect(find.text(learned), findsNothing);
     });
   });
 }

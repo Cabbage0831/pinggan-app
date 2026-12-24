@@ -567,8 +567,6 @@ class _IntakeCard extends StatelessWidget {
     final lines = [for (final t in targets) n.targetOf(t).toDouble()];
     final target = lines.last;
     final steps = lines.any((v) => v != target);
-    final top =
-        [...lines, for (final d in week) n.of(d)].reduce(math.max) * 1.15;
     final word = cycling && (n == Nutrient.kcal || n == Nutrient.carbs)
         ? 'Avg Target'
         : 'Target';
@@ -576,6 +574,17 @@ class _IntakeCard extends StatelessWidget {
         '$word ${n == Nutrient.kcal ? groupDigits(target) : grams(target)}';
     final targetStyle = chartAxisStyle(context)
         .copyWith(color: context.colors.text);
+    final scaler = MediaQuery.textScalerOf(context);
+    final letters = chartScaled(context, 22);
+    var top = [...lines, for (final d in week) n.of(d)].reduce(math.max) * 1.15;
+    if (steps) {
+      // Room for the label above the highest step, however large the text.
+      final label = _StepLinePainter.layOut(targetLabel, targetStyle, scaler);
+      final plot = _chartHeight - letters;
+      final room = label.height + _StepLinePainter.labelGap;
+      label.dispose();
+      top = math.max(top, lines.reduce(math.max) * plot / (plot - room));
+    }
     final proteinAvg = n == Nutrient.kcal
         ? weekAverage(week, today, Nutrient.protein)
         : null;
@@ -616,7 +625,7 @@ class _IntakeCard extends StatelessWidget {
                   ),
           excludeSemantics: true,
           child: SizedBox(
-            height: 132,
+            height: _chartHeight,
             // The bars grow from zero when the chart appears (t: 0 → 1);
             // after that fl_chart glides them to new values (nutrient,
             // week) with the same timing as every other bar.
@@ -625,11 +634,11 @@ class _IntakeCard extends StatelessWidget {
                   ? _StepLinePainter(
                       values: lines,
                       max: top,
-                      bottom: chartScaled(context, 22),
+                      bottom: letters,
                       color: context.colors.text,
                       label: targetLabel,
                       style: targetStyle,
-                      scaler: MediaQuery.textScalerOf(context),
+                      scaler: scaler,
                     )
                   : null,
               child: AnimatedFill(
@@ -694,7 +703,7 @@ class _IntakeCard extends StatelessWidget {
                         bottomTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: chartScaled(context, 22),
+                            reservedSize: letters,
                             getTitlesWidget: (v, meta) {
                               final i = v.toInt();
                               final isToday = week[i].date == today;
@@ -770,6 +779,8 @@ class _IntakeCard extends StatelessWidget {
     );
   }
 
+  static const _chartHeight = 132.0;
+
   static const _dayNames = [
     'Monday',
     'Tuesday',
@@ -807,6 +818,16 @@ class _StepLinePainter extends CustomPainter {
   final TextStyle style;
   final TextScaler scaler;
 
+  /// Between the label and the line under it.
+  static const labelGap = 4.0;
+
+  static TextPainter layOut(String label, TextStyle style, TextScaler scaler) =>
+      TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+
   @override
   void paint(Canvas canvas, Size size) {
     final height = size.height - bottom;
@@ -824,11 +845,7 @@ class _StepLinePainter extends CustomPainter {
         );
       }
     }
-    final text = TextPainter(
-      text: TextSpan(text: label, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
+    final text = layOut(label, style, scaler);
     // Above the highest step it sits over, so no line runs through it.
     final under = ((size.width - text.width) / day).floor().clamp(
       0,
@@ -837,7 +854,7 @@ class _StepLinePainter extends CustomPainter {
     final highest = values.skip(under).reduce(math.max);
     text.paint(
       canvas,
-      Offset(size.width - text.width, y(highest) - text.height - 4),
+      Offset(size.width - text.width, y(highest) - text.height - labelGap),
     );
     text.dispose();
   }

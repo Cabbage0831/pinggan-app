@@ -28,7 +28,8 @@ Targets came from a formula once, at onboarding, and stayed put. A formula can b
 5. **Ask by default.** Automatic is opt-in, has Undo, and still asks when the measurement
    is over 30% away from the formula.
 6. **A new goal keeps the learned burn.** Changing from a cut to a bulk doesn't change
-   what the body burns. Estimates over 90 days old are dropped.
+   what the body burns. Estimates over 90 days old are dropped, and so is one more
+   than 30% off the formula, unless the user went with it.
 7. **The maths is pure functions**, tested on simulated people whose burn is known.
 
 ## Options not taken

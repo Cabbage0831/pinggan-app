@@ -605,7 +605,8 @@ final adaptiveNoteProvider = Provider.autoDispose.family<AdaptiveNote?, String>(
       return null;
     }
 
-    final pause = currentPause(ref.watch(pausesProvider).value ?? const []);
+    final pauses = ref.watch(pausesProvider).value ?? const [];
+    final pause = currentPause(pauses);
     if (pause != null) {
       final weekday = ref.watch(checkInDayProvider).value;
       return weekday == DateTime.parse(today).weekday &&
@@ -626,6 +627,7 @@ final adaptiveNoteProvider = Provider.autoDispose.family<AdaptiveNote?, String>(
     final since = emptySince(
       ref.watch(_lastLoggedDayProvider(today)).value,
       today,
+      resumed: resumedOn(pauses),
     );
     if (since != null) {
       final seen = ref.watch(_metaProvider(seenPauseNudgeKey));

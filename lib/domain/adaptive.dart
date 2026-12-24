@@ -125,11 +125,17 @@ DayTargets oldTargetsOf(TargetAdjustment a) => DayTargets(
   fatG: a.oldFatG,
 );
 
-/// The check-ins that gave an estimate, oldest first. Skipped weeks are
-/// left out: the user said they weren't normal.
+/// The check-ins that gave an estimate worth keeping, oldest first.
+/// Skipped weeks are left out: the user said they weren't normal. So are
+/// estimates that looked wrong, unless the user went with them anyway.
 List<TargetAdjustment> burnHistory(Iterable<TargetAdjustment> adjustments) =>
     adjustments
-        .where((a) => a.burnKcal != null && a.outcome != CheckInOutcome.skipped)
+        .where(
+          (a) =>
+              a.burnKcal != null &&
+              a.outcome != CheckInOutcome.skipped &&
+              (a.reason != CheckInReason.oddEstimate || applies(a)),
+        )
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
 
@@ -238,11 +244,14 @@ bool checkInDue({
 
 /// The first of the days with nothing logged, when there have been at
 /// least [pauseNudgeDays] of them since [lastLogged]; null otherwise.
-/// Today doesn't count: it isn't over.
-String? emptySince(String? lastLogged, String today) =>
-    lastLogged != null && daysBetween(lastLogged, today) > pauseNudgeDays
-    ? addDays(lastLogged, 1)
-    : null;
+/// Today doesn't count: it isn't over. Nor do days up to [resumed], the
+/// day after the last pause: that break is already dealt with.
+String? emptySince(String? lastLogged, String today, {String? resumed}) {
+  if (lastLogged == null) return null;
+  final next = addDays(lastLogged, 1);
+  final since = resumed != null && resumed.compareTo(next) > 0 ? resumed : next;
+  return daysBetween(since, today) >= pauseNudgeDays ? since : null;
+}
 
 // --- The check-in ----------------------------------------------------------
 

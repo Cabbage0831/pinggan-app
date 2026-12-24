@@ -15,9 +15,11 @@ String checkInDate(String iso) =>
 /// "2,100 → 1,900 kcal", or what was done instead.
 String checkInResult(TargetAdjustment a) => switch (a.outcome) {
   CheckInOutcome.accepted || CheckInOutcome.auto =>
-    a.kcalTarget == a.oldKcal
-        ? 'Stayed at ${kcal(a.kcalTarget)}'
-        : '${groupDigits(a.oldKcal)} → ${kcal(a.kcalTarget)}',
+    a.kcalTarget != a.oldKcal
+        ? '${groupDigits(a.oldKcal)} → ${kcal(a.kcalTarget)}'
+        : a.proteinG != a.oldProteinG
+        ? 'Protein ${a.oldProteinG} → ${grams(a.proteinG)}'
+        : 'Stayed at ${kcal(a.kcalTarget)}',
   CheckInOutcome.kept => 'Kept ${kcal(a.oldKcal)}',
   CheckInOutcome.skipped => 'Skipped',
   CheckInOutcome.undone => 'Undone, back to ${kcal(a.oldKcal)}',

@@ -130,7 +130,7 @@ extension AdaptiveQueries on AppDatabase {
   });
 
   /// Goes back to the targets before check-in [id]. Its burn estimate
-  /// stays: the measuring wasn't wrong.
+  /// stays, unless it looked wrong: see [burnHistory].
   Future<void> undoCheckIn(String id) =>
       (update(targetAdjustments)..where((a) => a.id.equals(id))).write(
         TargetAdjustmentsCompanion(

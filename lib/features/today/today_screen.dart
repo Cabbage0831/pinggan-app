@@ -461,35 +461,48 @@ class _MealRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     if (entries.isEmpty) {
+      final name = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(slotName(slot), style: text.titleSmall),
+          Text(
+            skipped && onSkip != null ? 'Skipped' : 'Not logged yet',
+            style: text.bodySmall,
+          ),
+        ],
+      );
+      final buttons = [
+        if (onSkip case final onSkip?)
+          TextButton(
+            onPressed: () => onSkip(!skipped),
+            child: Text(
+              skipped ? 'Undo' : 'Skip',
+              semanticsLabel:
+                  '${skipped ? 'Undo skipping' : 'Skip'} '
+                  '${slotName(slot)}',
+            ),
+          ),
+        OutlinedButton(onPressed: onAdd, child: const Text('Add Food')),
+      ];
+      // Large text leaves no room for the name beside two buttons.
+      final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
+        child: stacked
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(slotName(slot), style: text.titleSmall),
-                  Text(
-                    skipped && onSkip != null ? 'Skipped' : 'Not logged yet',
-                    style: text.bodySmall,
-                  ),
+                  name,
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 8, children: buttons.reversed.toList()),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: name),
+                  ...buttons,
                 ],
               ),
-            ),
-            if (onSkip case final onSkip?)
-              TextButton(
-                onPressed: () => onSkip(!skipped),
-                child: Text(
-                  skipped ? 'Undo' : 'Skip',
-                  semanticsLabel:
-                      '${skipped ? 'Undo skipping' : 'Skip'} '
-                      '${slotName(slot)}',
-                ),
-              ),
-            OutlinedButton(onPressed: onAdd, child: const Text('Add Food')),
-          ],
-        ),
       );
     }
     final names = entries.map((e) => shortFoodName(e.name)).toSet();

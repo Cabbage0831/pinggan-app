@@ -30,6 +30,8 @@ class BurnCard extends StatelessWidget {
     final last = history.last;
     final burn = last.burnKcal!;
     final formula = last.formulaBurnKcal;
+    // A line needs two different days.
+    final charted = history.first.date != last.date;
     return SectionCard(
       gap: 10,
       children: [
@@ -42,7 +44,7 @@ class BurnCard extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        if (history.length > 1)
+        if (charted)
           Semantics(
             label:
                 'Estimated burn went from ${kcal(history.first.burnKcal!)} '
@@ -56,8 +58,7 @@ class BurnCard extends StatelessWidget {
         Text(
           [
             if (formula != null) burnAgainstFormula(burn, formula),
-            if (history.length > 1 && formula != null)
-              'The dashed line is that guess.',
+            if (charted && formula != null) 'The dashed line is that guess.',
           ].join(' '),
           style: text.bodySmall,
         ),

@@ -79,10 +79,13 @@ class AdaptiveNoteCard extends ConsumerWidget {
       TargetsUpdated(:final adjustment) => _Note(
         icon: Icons.insights,
         title: 'Target Updated',
-        body:
-            '${kcal(adjustment.kcalTarget)} a day, was '
-            '${kcal(adjustment.oldKcal)}. Protein '
-            '${grams(adjustment.proteinG)}.',
+        body: adjustment.kcalTarget == adjustment.oldKcal
+            ? 'Protein ${grams(adjustment.proteinG)} a day, was '
+                  '${grams(adjustment.oldProteinG)}. Calories stay at '
+                  '${kcal(adjustment.kcalTarget)}.'
+            : '${kcal(adjustment.kcalTarget)} a day, was '
+                  '${kcal(adjustment.oldKcal)}. Protein '
+                  '${grams(adjustment.proteinG)}.',
         onClose: () => db.writeMeta(seenUpdateKey, adjustment.id),
         actions: [
           OutlinedButton(

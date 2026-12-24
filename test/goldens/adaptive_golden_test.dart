@@ -127,6 +127,29 @@ void main() {
         // The week's target line steps down on Thursday.
         await tester.ensureVisible(find.text('This Week'));
         await shot('calories_target_step');
+        if (!dark) {
+          platform.textScaleFactorTestValue = 2;
+          await settle(5);
+          await tester.ensureVisible(find.text('This Week'));
+          await shot('calories_target_step_large_text');
+          expect(tester.takeException(), isNull);
+          await tester.tap(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text('Home'),
+            ),
+          );
+          await settle(5);
+          await tester.scrollUntilVisible(
+            find.text('Snack'),
+            300,
+            scrollable: find.byType(Scrollable).hitTestable().first,
+          );
+          await tester.ensureVisible(find.text('Breakfast'));
+          await shot('today_skip_large_text');
+          expect(tester.takeException(), isNull);
+          platform.clearTextScaleFactorTestValue();
+        }
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(db.close);

@@ -180,7 +180,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
             ),
             const SizedBox(height: 12),
           ],
-          _TargetCard(checkIn: c, live: live),
+          _TargetCard(checkIn: c, outcome: past?.outcome),
           const SizedBox(height: 12),
           if (e != null) ...[
             _WhyCard(
@@ -310,9 +310,20 @@ class _PastHeader extends StatelessWidget {
 
 /// The headline: the target and the macros that go with it.
 class _TargetCard extends StatelessWidget {
-  const _TargetCard({required this.checkIn, required this.live});
+  const _TargetCard({required this.checkIn, required this.outcome});
   final CheckIn checkIn;
-  final bool live;
+
+  /// Null while it waits for an answer.
+  final CheckInOutcome? outcome;
+
+  String get _title => switch (outcome) {
+    _ when checkIn.estimate == null => 'Your Target Stays',
+    CheckInOutcome.kept || CheckInOutcome.skipped => 'Target Kept',
+    CheckInOutcome.undone => 'Undone Target',
+    _ when !checkIn.changes => 'Your Target Still Fits',
+    null => 'New Daily Target',
+    CheckInOutcome.accepted || CheckInOutcome.auto => 'Daily Target',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -341,16 +352,7 @@ class _TargetCard extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              checkIn.estimate == null
-                  ? 'Your Target Stays'
-                  : checkIn.changes
-                  ? live
-                        ? 'New Daily Target'
-                        : 'Daily Target'
-                  : 'Your Target Still Fits',
-              style: muted,
-            ),
+            Text(_title, style: muted),
             Text(
               kcal(next.kcal),
               style: text.displaySmall?.copyWith(

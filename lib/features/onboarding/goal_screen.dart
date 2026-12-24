@@ -405,35 +405,36 @@ class _Warnings extends StatelessWidget {
         warnings.contains(TargetWarning.lossRateTooFast) ||
         warnings.contains(TargetWarning.belowCalorieFloor);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.colors.userPriceBg,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          for (final l in lines)
-            Text(
-              l,
-              style: text.bodyMedium?.copyWith(
-                color: context.colors.userPriceText,
+    // Material, not a plain box, so the checkbox row's ripple shows.
+    return Material(
+      color: context.colors.userPriceBg,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            for (final l in lines)
+              Text(
+                l,
+                style: text.bodyMedium?.copyWith(
+                  color: context.colors.userPriceText,
+                ),
               ),
-            ),
-          if (canOverride)
-            CheckboxListTile(
-              value: confirmed,
-              onChanged: (v) => onConfirm(v ?? false),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                'I understand the risk. Use my choice anyway.',
-                style: text.bodyMedium,
+            if (canOverride)
+              CheckboxListTile(
+                value: confirmed,
+                onChanged: (v) => onConfirm(v ?? false),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  'I understand the risk. Use my choice anyway.',
+                  style: text.bodyMedium,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
