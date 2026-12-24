@@ -154,6 +154,9 @@ void main() {
     expect(find.text('Petaling, Selangor'), findsOneWidget);
 
     // Weekly budget.
+    await scrollTo(find.text('Weekly Food Budget'));
+    await tester.ensureVisible(find.text('Weekly Food Budget'));
+    await settle();
     await tester.tap(find.text('Weekly Food Budget'));
     await settle();
     await tester.enterText(find.byType(TextField), '150');

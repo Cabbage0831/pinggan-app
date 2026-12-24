@@ -742,6 +742,14 @@ class _IntakeCard extends StatelessWidget {
                                           width: 0,
                                         ),
                                   borderRadius: BorderRadius.circular(5),
+                                )
+                              else
+                                // Nothing to see, but it keeps the days
+                                // evenly spaced.
+                                BarChartRodData(
+                                  toY: 0,
+                                  width: 28,
+                                  color: Colors.transparent,
                                 ),
                             ],
                           ),

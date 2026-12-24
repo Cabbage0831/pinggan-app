@@ -449,6 +449,10 @@ class _WhyCardState extends State<_WhyCard> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(48, 48),
+            ),
             onPressed: () => setState(() => _open = !_open),
             child: Text(_open ? 'Hide the Working' : 'How Did We Get This?'),
           ),

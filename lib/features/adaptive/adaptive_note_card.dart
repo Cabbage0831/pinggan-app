@@ -62,6 +62,10 @@ class AdaptiveNoteCard extends ConsumerWidget {
             'and dinner logged or skipped.',
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(48, 48),
+            ),
             onPressed: () => db.recordCheckIn(
               checkIn,
               goalId: ref.read(targetsInForceProvider(null))!.goal.id,
