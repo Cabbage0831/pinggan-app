@@ -1,9 +1,16 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notifications.dart';
 import '../../app/providers.dart';
 import '../../app/reminders.dart';
+import '../../data/queries.dart';
+import '../../domain/reminders.dart';
 import '../../theme/app_theme.dart';
+import '../common/log_weight.dart';
 import '../log_food/log_food_screen.dart';
 import '../progress/progress_screen.dart';
 import '../settings/settings_screen.dart';
@@ -72,8 +79,57 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   /// mid-slide) leaves [_sliding] to the newer one.
   int _slideRun = 0;
 
+  late final AppLifecycleListener _lifecycle;
+
+  /// The day reminders were last booked on.
+  String _bookedOn = isoDay(clock.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _resumed);
+    // A tap from before this screen existed; build listens for later ones.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openTap());
+  }
+
+  /// Back to the front: notifications may have been turned on or off in the
+  /// phone's settings, and on a new day the reminders move on by a day.
+  void _resumed() {
+    ref.invalidate(notificationsEnabledProvider);
+    final today = isoDay(clock.now());
+    if (today == _bookedOn) return;
+    _bookedOn = today;
+    ref.invalidate(reminderSyncProvider);
+  }
+
+  /// Opens what a tapped reminder is about, if one is waiting.
+  void _openTap() {
+    if (!mounted) return;
+    switch (ref.read(notificationTapProvider.notifier).take()) {
+      case ReminderTap.weighIn:
+        // Over whatever is showing, so nothing half filled in is lost.
+        unawaited(showLogWeight(context, ref));
+      case ReminderTap.workout:
+        unawaited(_openWorkoutTab());
+      case null:
+    }
+  }
+
+  /// Shows the Workout tab, closing the screens over it. One with unsaved
+  /// changes asks first, and stays if the user keeps editing.
+  Future<void> _openWorkoutTab() async {
+    ref.read(homeTabProvider.notifier).show(HomeShell.workoutTab);
+    final navigator = Navigator.of(context);
+    navigator.popUntil(
+      (r) => r.isFirst || r.popDisposition == RoutePopDisposition.doNotPop,
+    );
+    // Once, not in a loop: maybePop says true when a screen refuses.
+    if (navigator.canPop()) await navigator.maybePop();
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _pages.dispose();
     super.dispose();
   }
@@ -139,6 +195,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final tab = ref.watch(homeTabProvider);
     ref.listen(homeTabProvider, (_, next) => _slideTo(next));
+    ref.listen(launchTapProvider, (_, _) {});
+    ref.listen(notificationTapProvider, (_, tap) {
+      if (tap != null) _openTap();
+    });
     // Look for new price files in the background (build item 5).
     ref.listen(priceSyncProvider, (_, _) {});
     // The daily Google Drive backup, if it's on and due.

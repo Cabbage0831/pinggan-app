@@ -8,13 +8,21 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/plan_queries.dart';
 import 'package:pinggan_app/data/queries.dart';
+import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/data/workout_queries.dart';
 import 'package:pinggan_app/domain/nutrition.dart';
+import 'package:pinggan_app/domain/reminders.dart';
 
 import '../support/seed_profile.dart';
 
-/// Takes away what schema 7 (item 16) added, to build an older database.
+/// Takes away what schema 8 (item 12) added, to build an older database.
+Future<void> dropSchema8(AppDatabase db) =>
+    db.customStatement('ALTER TABLE reminders DROP COLUMN weekday');
+
+/// Takes away what schemas 7 (item 16) and 8 added, to build an older
+/// database.
 Future<void> dropSchema7(AppDatabase db) async {
+  await dropSchema8(db);
   await db.customStatement('DROP TABLE target_adjustments');
   await db.customStatement('DROP TABLE adaptive_pauses');
   await db.customStatement('DROP TABLE day_marks');
@@ -218,4 +226,44 @@ void main() {
       hasLength(1),
     );
   });
+
+  for (final (version, drop) in [(6, dropSchema7), (7, dropSchema8)]) {
+    test('a schema $version database upgrades: reminders by weekday', () async {
+      final dir = await Directory.systemTemp.createTemp('pinggan_migration');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/pinggan.sqlite');
+
+      final old = AppDatabase(NativeDatabase(file));
+      await old.saveReminder(
+        ReminderKind.workout,
+        null,
+        minuteOfDay: 1080,
+        enabled: true,
+      );
+      await drop(old);
+      await old.customStatement('PRAGMA user_version = $version');
+      await old.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      ReminderSetting of(List<Reminder> rows, ReminderKind kind) =>
+          reminderSettings(rows).firstWhere((r) => r.kind == kind);
+      var rows = await db.watchReminders().first;
+      final workout = of(rows, ReminderKind.workout);
+      expect((workout.minuteOfDay, workout.enabled), (1080, true));
+      expect(of(rows, ReminderKind.workoutFollowUp).enabled, isTrue);
+      expect(of(rows, ReminderKind.weighIn).enabled, isFalse);
+
+      await db.saveReminder(
+        ReminderKind.workout,
+        null,
+        weekday: 3,
+        minuteOfDay: 540,
+        enabled: true,
+      );
+      rows = await db.watchReminders().first;
+      expect(of(rows, ReminderKind.workout).dayMinutes, {3: 540});
+      expect(of(rows, ReminderKind.workout).minuteOfDay, 1080);
+    });
+  }
 }

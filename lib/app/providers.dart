@@ -155,6 +155,16 @@ final finishedSessionsProvider =
           ref.watch(databaseProvider).watchFinishedSessions(range.$1, range.$2),
     );
 
+/// Every session started, finished or not (see [reminderSyncProvider]).
+final allSessionsProvider = StreamProvider<List<DoneSession>>(
+  (ref) => ref.watch(databaseProvider).watchAllSessions(),
+);
+
+/// Every weigh-in, newest first.
+final allWeightsProvider = StreamProvider<List<BodyMetric>>(
+  (ref) => ref.watch(databaseProvider).watchAllWeights(),
+);
+
 /// The sets-per-muscle range (FR-SPLIT-5), 10–20 until changed.
 final setsRangeProvider = StreamProvider<SetsRange>(
   (ref) => ref.watch(databaseProvider).watchSetsRange(),

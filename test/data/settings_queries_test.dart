@@ -190,4 +190,28 @@ void main() {
       (ReminderKind.meal, MealSlot.lunch, true),
     ]);
   });
+
+  test('a reminder keeps one row for each weekday that differs', () async {
+    Future<void> save(int? weekday, int minute, {bool on = true}) =>
+        db.saveReminder(
+          ReminderKind.workout,
+          null,
+          weekday: weekday,
+          minuteOfDay: minute,
+          enabled: on,
+        );
+    Future<Set<(int?, int?, bool)>> rows() async => {
+      for (final r in await db.watchReminders().first)
+        (r.weekday, r.minuteOfDay, r.enabled),
+    };
+    await save(null, 1080);
+    await save(1, 600);
+    await save(3, 660);
+    await save(1, 540);
+    await save(null, 1020, on: false);
+    expect(await rows(), {(null, 1020, false), (1, 540, true), (3, 660, true)});
+    await db.clearReminderDay(ReminderKind.workout, 1);
+    expect(await rows(), {(null, 1020, false), (3, 660, true)});
+    await expectLater(save(8, 600), throwsA(isA<Exception>()));
+  });
 }

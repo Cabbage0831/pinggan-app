@@ -96,11 +96,12 @@ flowchart LR
 | **Optional bring-your-own Gemini key** | Each user's own free quota (Flash first), kept in the Android Keystore; heavy users stop competing for the shared one | Two ways to reach Gemini, kept behind one `GeminiTransport` so the prompts exist once ([ADR 0005](docs/adr/0005-lite-first-scans-own-key.md)) |
 | **Simplex solver written in Dart** | The planner runs offline in milliseconds, with no paid optimisation API | It's a plain LP with rounding afterwards, not a full integer solver |
 | **Adaptive targets move halfway to each month's measurement**, by at most 200 kcal a week | One bad month can't swing the target; checked against simulated people whose real burn is known | Takes a few weeks to settle ([ADR 0006](docs/adr/0006-adaptive-targets.md)) |
+| **Reminders are booked 14 days ahead and rebuilt when anything is logged** | They skip what's already done, with no server or background job | They stop after two weeks without opening the app, and the last one says so ([ADR 0007](docs/adr/0007-reminders.md)) |
 | **Business logic in `lib/domain`, out of widgets** | Pure functions are fast to unit-test, and screens only render state | More files than a widget-only app |
 
 Longer write-ups live in [`docs/adr/`](docs/adr/): design tokens and golden
-tests, dev APK builds, dark mode, motion, how scans reach Gemini, and adaptive
-targets.
+tests, dev APK builds, dark mode, motion, how scans reach Gemini, adaptive
+targets, and reminders.
 
 ## Tech stack
 

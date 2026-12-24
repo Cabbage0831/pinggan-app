@@ -2097,8 +2097,27 @@ class $RemindersTable extends Reminders
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _weekdayMeta = const VerificationMeta(
+    'weekday',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, kind, slot, minuteOfDay, enabled];
+  late final GeneratedColumn<int> weekday = GeneratedColumn<int>(
+    'weekday',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(weekday).isBetweenValues(1, 7),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    slot,
+    minuteOfDay,
+    enabled,
+    weekday,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2127,6 +2146,12 @@ class $RemindersTable extends Reminders
       context.handle(
         _enabledMeta,
         enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('weekday')) {
+      context.handle(
+        _weekdayMeta,
+        weekday.isAcceptableOrUnknown(data['weekday']!, _weekdayMeta),
       );
     }
     return context;
@@ -2166,6 +2191,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.bool,
         data['${effectivePrefix}enabled'],
       )!,
+      weekday: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekday'],
+      ),
     );
   }
 
@@ -2190,12 +2219,18 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final MealSlot? slot;
   final int? minuteOfDay;
   final bool enabled;
+
+  /// Null for the reminder itself: its switch and usual time. 1 (Monday)
+  /// to 7 for one day that differs: another workout time, or a weigh-in day
+  /// turned off. Added in schema 8.
+  final int? weekday;
   const Reminder({
     required this.id,
     required this.kind,
     this.slot,
     this.minuteOfDay,
     required this.enabled,
+    this.weekday,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2215,6 +2250,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       map['minute_of_day'] = Variable<int>(minuteOfDay);
     }
     map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || weekday != null) {
+      map['weekday'] = Variable<int>(weekday);
+    }
     return map;
   }
 
@@ -2227,6 +2265,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ? const Value.absent()
           : Value(minuteOfDay),
       enabled: Value(enabled),
+      weekday: weekday == null && nullToAbsent
+          ? const Value.absent()
+          : Value(weekday),
     );
   }
 
@@ -2245,6 +2286,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       ),
       minuteOfDay: serializer.fromJson<int?>(json['minuteOfDay']),
       enabled: serializer.fromJson<bool>(json['enabled']),
+      weekday: serializer.fromJson<int?>(json['weekday']),
     );
   }
   @override
@@ -2260,6 +2302,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       ),
       'minuteOfDay': serializer.toJson<int?>(minuteOfDay),
       'enabled': serializer.toJson<bool>(enabled),
+      'weekday': serializer.toJson<int?>(weekday),
     };
   }
 
@@ -2269,12 +2312,14 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     Value<MealSlot?> slot = const Value.absent(),
     Value<int?> minuteOfDay = const Value.absent(),
     bool? enabled,
+    Value<int?> weekday = const Value.absent(),
   }) => Reminder(
     id: id ?? this.id,
     kind: kind ?? this.kind,
     slot: slot.present ? slot.value : this.slot,
     minuteOfDay: minuteOfDay.present ? minuteOfDay.value : this.minuteOfDay,
     enabled: enabled ?? this.enabled,
+    weekday: weekday.present ? weekday.value : this.weekday,
   );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -2285,6 +2330,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ? data.minuteOfDay.value
           : this.minuteOfDay,
       enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      weekday: data.weekday.present ? data.weekday.value : this.weekday,
     );
   }
 
@@ -2295,13 +2341,15 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('kind: $kind, ')
           ..write('slot: $slot, ')
           ..write('minuteOfDay: $minuteOfDay, ')
-          ..write('enabled: $enabled')
+          ..write('enabled: $enabled, ')
+          ..write('weekday: $weekday')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kind, slot, minuteOfDay, enabled);
+  int get hashCode =>
+      Object.hash(id, kind, slot, minuteOfDay, enabled, weekday);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2310,7 +2358,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.kind == this.kind &&
           other.slot == this.slot &&
           other.minuteOfDay == this.minuteOfDay &&
-          other.enabled == this.enabled);
+          other.enabled == this.enabled &&
+          other.weekday == this.weekday);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -2319,12 +2368,14 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<MealSlot?> slot;
   final Value<int?> minuteOfDay;
   final Value<bool> enabled;
+  final Value<int?> weekday;
   const RemindersCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
     this.slot = const Value.absent(),
     this.minuteOfDay = const Value.absent(),
     this.enabled = const Value.absent(),
+    this.weekday = const Value.absent(),
   });
   RemindersCompanion.insert({
     this.id = const Value.absent(),
@@ -2332,6 +2383,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.slot = const Value.absent(),
     this.minuteOfDay = const Value.absent(),
     this.enabled = const Value.absent(),
+    this.weekday = const Value.absent(),
   }) : kind = Value(kind);
   static Insertable<Reminder> custom({
     Expression<int>? id,
@@ -2339,6 +2391,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? slot,
     Expression<int>? minuteOfDay,
     Expression<bool>? enabled,
+    Expression<int>? weekday,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2346,6 +2399,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (slot != null) 'slot': slot,
       if (minuteOfDay != null) 'minute_of_day': minuteOfDay,
       if (enabled != null) 'enabled': enabled,
+      if (weekday != null) 'weekday': weekday,
     });
   }
 
@@ -2355,6 +2409,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<MealSlot?>? slot,
     Value<int?>? minuteOfDay,
     Value<bool>? enabled,
+    Value<int?>? weekday,
   }) {
     return RemindersCompanion(
       id: id ?? this.id,
@@ -2362,6 +2417,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       slot: slot ?? this.slot,
       minuteOfDay: minuteOfDay ?? this.minuteOfDay,
       enabled: enabled ?? this.enabled,
+      weekday: weekday ?? this.weekday,
     );
   }
 
@@ -2387,6 +2443,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (enabled.present) {
       map['enabled'] = Variable<bool>(enabled.value);
     }
+    if (weekday.present) {
+      map['weekday'] = Variable<int>(weekday.value);
+    }
     return map;
   }
 
@@ -2397,7 +2456,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('kind: $kind, ')
           ..write('slot: $slot, ')
           ..write('minuteOfDay: $minuteOfDay, ')
-          ..write('enabled: $enabled')
+          ..write('enabled: $enabled, ')
+          ..write('weekday: $weekday')
           ..write(')'))
         .toString();
   }
@@ -18473,6 +18533,7 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<MealSlot?> slot,
   Value<int?> minuteOfDay,
   Value<bool> enabled,
+  Value<int?> weekday,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<int> id,
@@ -18480,6 +18541,7 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<MealSlot?> slot,
   Value<int?> minuteOfDay,
   Value<bool> enabled,
+  Value<int?> weekday,
 });
 
 class $$RemindersTableFilterComposer
@@ -18517,6 +18579,11 @@ class $$RemindersTableFilterComposer
     column: $table.enabled,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$RemindersTableOrderingComposer
@@ -18552,6 +18619,11 @@ class $$RemindersTableOrderingComposer
     column: $table.enabled,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RemindersTableAnnotationComposer
@@ -18579,6 +18651,9 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<bool> get enabled =>
       $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<int> get weekday =>
+      $composableBuilder(column: $table.weekday, builder: (column) => column);
 }
 
 class $$RemindersTableTableManager
@@ -18614,12 +18689,14 @@ class $$RemindersTableTableManager
                 Value<MealSlot?> slot = const Value.absent(),
                 Value<int?> minuteOfDay = const Value.absent(),
                 Value<bool> enabled = const Value.absent(),
+                Value<int?> weekday = const Value.absent(),
               }) => RemindersCompanion(
                 id: id,
                 kind: kind,
                 slot: slot,
                 minuteOfDay: minuteOfDay,
                 enabled: enabled,
+                weekday: weekday,
               ),
           createCompanionCallback:
               ({
@@ -18628,12 +18705,14 @@ class $$RemindersTableTableManager
                 Value<MealSlot?> slot = const Value.absent(),
                 Value<int?> minuteOfDay = const Value.absent(),
                 Value<bool> enabled = const Value.absent(),
+                Value<int?> weekday = const Value.absent(),
               }) => RemindersCompanion.insert(
                 id: id,
                 kind: kind,
                 slot: slot,
                 minuteOfDay: minuteOfDay,
                 enabled: enabled,
+                weekday: weekday,
               ),
           withReferenceMapper: (p0) => p0
               .map(

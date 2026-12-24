@@ -6,81 +6,292 @@ import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/domain/reminders.dart';
 import 'package:pinggan_app/domain/splits.dart';
 
+Reminder _row(
+  ReminderKind kind, {
+  MealSlot? slot,
+  int? weekday,
+  int minute = 0,
+  bool enabled = true,
+}) => Reminder(
+  id: 1,
+  kind: kind,
+  slot: slot,
+  weekday: weekday,
+  minuteOfDay: minute,
+  enabled: enabled,
+);
+
 void main() {
-  test('reminders start off, at the default times', () {
-    final s = reminderSettings(const []);
-    expect(s.map((r) => (r.kind, r.slot, r.minuteOfDay, r.enabled)), [
-      (ReminderKind.meal, MealSlot.breakfast, 480, false),
-      (ReminderKind.meal, MealSlot.lunch, 780, false),
-      (ReminderKind.meal, MealSlot.dinner, 1170, false),
-      (ReminderKind.workout, null, 1080, false),
-      (ReminderKind.budget, null, 0, false),
-    ]);
+  group('settings', () {
+    test('start off, at the default times', () {
+      final s = reminderSettings(const []);
+      expect(s.map((r) => (r.kind, r.slot, r.minuteOfDay, r.enabled)), [
+        (ReminderKind.meal, MealSlot.breakfast, 480, false),
+        (ReminderKind.meal, MealSlot.lunch, 780, false),
+        (ReminderKind.meal, MealSlot.dinner, 1170, false),
+        (ReminderKind.weighIn, null, 450, false),
+        (ReminderKind.workout, null, 1080, false),
+        (ReminderKind.workoutFollowUp, null, 0, false),
+        (ReminderKind.budget, null, 0, false),
+      ]);
+    });
+
+    ReminderSetting of(ReminderKind kind, List<Reminder> rows) =>
+        reminderSettings(rows).firstWhere((r) => r.kind == kind);
+
+    test('stored rows win over the defaults', () {
+      final s = reminderSettings([
+        _row(ReminderKind.meal, slot: MealSlot.lunch, minute: 750),
+      ]);
+      expect((s[1].minuteOfDay, s[1].enabled), (750, true));
+      expect(s[0].enabled, isFalse);
+    });
+
+    test('a row for one weekday is never taken for the reminder', () {
+      final w = of(ReminderKind.workout, [
+        _row(ReminderKind.workout, weekday: 3, minute: 600),
+        _row(ReminderKind.workout, minute: 1080, enabled: false),
+      ]);
+      expect((w.minuteOfDay, w.enabled), (1080, false));
+      expect((w.minuteOn(3), w.minuteOn(4)), (600, 1080));
+
+      final weigh = of(ReminderKind.weighIn, [
+        _row(ReminderKind.weighIn, minute: 450),
+        _row(ReminderKind.weighIn, weekday: 7, minute: 450, enabled: false),
+      ]);
+      expect(weigh.enabled, isTrue);
+      expect(weigh.offDays, {7});
+    });
+
+    test('the follow-up is on with the workout reminder until turned off', () {
+      final workout = _row(ReminderKind.workout, minute: 1080);
+      final off = _row(ReminderKind.workoutFollowUp, enabled: false);
+      final on = _row(ReminderKind.workoutFollowUp);
+      const kind = ReminderKind.workoutFollowUp;
+      expect(of(kind, [workout]).enabled, isTrue);
+      expect(of(kind, [workout, off]).enabled, isFalse);
+      expect(of(kind, [on]).enabled, isFalse);
+    });
+
+    test('workout times are an hour after the reminder', () {
+      expect(workoutMinute(1080), 19 * 60);
+      // Could be set before schema 8; never "24:30".
+      expect(minuteLabel(workoutMinute(23 * 60 + 30)), '23:59');
+      expect(workoutReminderMinute(19 * 60), 1080);
+      expect(workoutReminderMinute(60), 0);
+      expect(workoutReminderMinute(59), isNull);
+    });
   });
 
-  test('stored rows win over the defaults', () {
-    final s = reminderSettings([
-      const Reminder(
-        id: 1,
-        kind: ReminderKind.meal,
-        slot: MealSlot.lunch,
-        minuteOfDay: 750,
-        enabled: true,
-      ),
-    ]);
-    expect(s[1].minuteOfDay, 750);
-    expect(s[1].enabled, isTrue);
-    expect(s[0].enabled, isFalse);
-  });
+  group('bookings', () {
+    // A Monday, at noon.
+    final monday = DateTime(2026, 12, 21, 12);
 
-  group('plans', () {
-    final split = SplitDraft(
-      name: 'Upper/Lower',
+    SplitDraft split({bool rolling = false}) => SplitDraft(
+      name: 'Push/Pull/Legs',
+      startDate: '2026-12-21',
+      rollMissedDays: rolling,
       days: [
-        DayDraft(name: 'Upper', weekday: 1),
-        DayDraft(name: 'Lower', weekday: 2),
-        DayDraft(name: 'Rest', weekday: 3, isRest: true),
+        DayDraft(id: 'push', name: 'Push', weekday: 1),
+        DayDraft(id: 'pull', name: 'Pull', weekday: 3),
+        DayDraft(id: 'legs', name: 'Legs', weekday: 5),
+        DayDraft(name: 'Rest', weekday: 7, isRest: true),
         DayDraft(name: 'Spare'),
       ],
     );
-    ReminderSetting on(ReminderKind k, [MealSlot? slot, int m = 600]) =>
-        (kind: k, slot: slot, minuteOfDay: m, enabled: true);
 
-    test('one a day per meal reminder that is on', () {
-      final plans = reminderPlans([
-        on(ReminderKind.meal, MealSlot.breakfast, 480),
-        (
-          kind: ReminderKind.meal,
+    ReminderBookings book(
+      List<Reminder> rows, {
+      SplitDraft? on,
+      List<DoneSession> sessions = const [],
+      Set<String> weighIns = const {},
+      bool quiet = false,
+      DateTime? now,
+    }) => reminderBookings(
+      settings: reminderSettings(rows),
+      split: on,
+      sessions: sessions,
+      weighIns: weighIns,
+      quiet: quiet,
+      now: now ?? monday,
+    );
+
+    List<ReminderPlan> block(ReminderBookings b, int first) => [
+      for (final p in b.plans)
+        if (p.id >= first && p.id < first + bookedDays) p,
+    ];
+
+    final weighIn = _row(ReminderKind.weighIn, minute: 450);
+    final workout = _row(ReminderKind.workout, minute: 1080);
+
+    test('meals repeat daily, on or not by their switch', () {
+      final b = book([
+        _row(ReminderKind.meal, slot: MealSlot.breakfast, minute: 480),
+        _row(
+          ReminderKind.meal,
           slot: MealSlot.dinner,
-          minuteOfDay: 1170,
+          minute: 1170,
           enabled: false,
         ),
-      ], split);
-      expect(plans, [
-        const ReminderPlan(
-          id: reminderIdFirst,
-          title: 'Log your breakfast',
-          body: 'Add what you ate so today\'s totals stay right.',
-          minuteOfDay: 480,
-        ),
+      ], on: split());
+      final p = b.plans.single;
+      expect((p.id, p.title, p.daily), (2000, 'Log your breakfast', true));
+      expect(p.at, DateTime(2026, 12, 22, 8));
+    });
+
+    test('nothing on books nothing, nor do budget alerts', () {
+      final b = book([_row(ReminderKind.budget)], on: split());
+      expect(b.plans, isEmpty);
+      expect(b.keepShowing, isEmpty);
+    });
+
+    test('weigh-ins: each day not logged, over the month end', () {
+      final b = book([weighIn], now: DateTime(2026, 12, 21, 6));
+      final days = block(b, weighInReminderIds);
+      expect(days, hasLength(14));
+      expect(days.first.at, DateTime(2026, 12, 21, 7, 30));
+      expect(days.last.at, DateTime(2027, 1, 3, 7, 30));
+      expect(days.map((p) => p.id).toSet(), hasLength(14));
+      expect(days.every((p) => p.tap == ReminderTap.weighIn), isTrue);
+    });
+
+    test('weighing in takes today out, and off the screen', () {
+      final id = reminderIdOn(weighInReminderIds, monday);
+      // 7:30 has passed. It may be showing, and isn't booked again.
+      final before = book([weighIn]);
+      expect(before.keepShowing, contains(id));
+      expect(before.plans.map((p) => p.id), isNot(contains(id)));
+      final after = book([weighIn], weighIns: {'2026-12-21'});
+      expect(after.keepShowing, isEmpty);
+      expect(block(after, weighInReminderIds), hasLength(13));
+    });
+
+    test('weigh-in days turned off are left out', () {
+      final b = book([
+        weighIn,
+        for (final w in [2, 4, 6, 7])
+          _row(ReminderKind.weighIn, weekday: w, enabled: false),
+      ], now: DateTime(2026, 12, 21, 6));
+      expect(block(b, weighInReminderIds).map((p) => p.at.weekday), [
+        1, 3, 5, 1, 3, 5, //
       ]);
     });
 
-    test('workout: training weekdays only', () {
-      final plans = reminderPlans([
-        on(ReminderKind.workout, null, 1080),
-      ], split);
-      expect(plans.map((p) => (p.weekday, p.title, p.minuteOfDay)), [
-        (1, 'Workout today: Upper', 1080),
-        (2, 'Workout today: Lower', 1080),
+    test('workouts: training days, with the follow-up 3 h later', () {
+      final b = book([workout], on: split());
+      expect(block(b, workoutReminderIds).map((p) => (p.at, p.title)).take(3), [
+        (DateTime(2026, 12, 21, 18), 'Workout today: Push'),
+        (DateTime(2026, 12, 23, 18), 'Workout today: Pull'),
+        (DateTime(2026, 12, 25, 18), 'Workout today: Legs'),
       ]);
-      expect(plans.map((p) => p.id).toSet().length, 2);
-      expect(plans.every((p) => p.id <= reminderIdLast), isTrue);
-      expect(reminderPlans([on(ReminderKind.workout)], null), isEmpty);
+      final late = block(b, followUpReminderIds);
+      expect(late, hasLength(6));
+      expect(late.first.at, DateTime(2026, 12, 21, 21));
+      expect(late.first.title, 'Still time for Push today');
+      expect(late.first.body, isNot(contains('moves')));
+      expect(
+        b.plans.every((p) => p.id >= 2000 && p.id < budgetAlertId),
+        isTrue,
+      );
+      expect(b.plans.map((p) => p.id).toSet(), hasLength(b.plans.length));
     });
 
-    test('budget alerts are not scheduled', () {
-      expect(reminderPlans([on(ReminderKind.budget)], split), isEmpty);
+    test('no split, or none of it on the calendar: nothing', () {
+      expect(book([workout]).plans, isEmpty);
+      final loose = SplitDraft(
+        name: 'x',
+        days: [DayDraft(name: 'Push')],
+      );
+      expect(book([workout], on: loose).plans, isEmpty);
+    });
+
+    test('a day can have its own time', () {
+      final b = book([
+        workout,
+        _row(ReminderKind.workout, weekday: 3, minute: 540),
+      ], on: split());
+      expect(block(b, workoutReminderIds).map((p) => p.at.hour).take(3), [
+        18,
+        9,
+        18,
+      ]);
+      expect(block(b, followUpReminderIds)[1].at.hour, 12);
+    });
+
+    test('follow-ups come by 23:00 or not at all', () {
+      ReminderBookings at(int minute) =>
+          book([_row(ReminderKind.workout, minute: minute)], on: split());
+      expect(block(at(20 * 60), followUpReminderIds), hasLength(6));
+      expect(block(at(20 * 60 + 1), followUpReminderIds), isEmpty);
+      expect(block(at(23 * 60 + 30), workoutReminderIds), hasLength(6));
+    });
+
+    test('the follow-up can be turned off alone', () {
+      final b = book([
+        workout,
+        _row(ReminderKind.workoutFollowUp, enabled: false),
+      ], on: split());
+      expect(block(b, workoutReminderIds), hasLength(6));
+      expect(block(b, followUpReminderIds), isEmpty);
+    });
+
+    test('a started workout is done for today', () {
+      final b = book(
+        [workout],
+        on: split(),
+        sessions: [(date: '2026-12-21', dayId: 'push')],
+      );
+      expect(block(b, workoutReminderIds).first.title, 'Workout today: Pull');
+      expect(block(b, followUpReminderIds).first.at.day, 23);
+      expect(b.keepShowing, isEmpty);
+    });
+
+    test('rolling: the same workout waits until it is started', () {
+      List<String> titles(List<DoneSession> sessions) => [
+        for (final p in block(
+          book([workout], on: split(rolling: true), sessions: sessions),
+          workoutReminderIds,
+        ).take(2))
+          p.title,
+      ];
+      expect(titles([]), ['Workout today: Push', 'Workout today: Push']);
+      expect(titles([(date: '2026-12-21', dayId: 'push')]), [
+        'Workout today: Pull',
+        'Workout today: Pull',
+      ]);
+      final late = block(
+        book([workout], on: split(rolling: true)),
+        followUpReminderIds,
+      );
+      expect(late.first.body, contains('moves to your next training day'));
+    });
+
+    test('a break holds back weigh-ins and workouts, not meals', () {
+      final b = book(
+        [
+          weighIn,
+          workout,
+          _row(ReminderKind.meal, slot: MealSlot.lunch, minute: 780),
+        ],
+        on: split(),
+        quiet: true,
+      );
+      expect(b.plans.single.title, 'Log your lunch');
+      expect(b.keepShowing, isEmpty);
+    });
+
+    test('the last notice comes the day after the last booking', () {
+      final last = book([weighIn]).plans.last;
+      expect((last.id, last.at), (pausedNoticeId, DateTime(2027, 1, 4, 7, 30)));
+    });
+
+    test('a date keeps its ID whichever day it is booked on', () {
+      final date = DateTime(2026, 12, 25);
+      int idOn(DateTime now) => block(
+        book([weighIn], now: now),
+        weighInReminderIds,
+      ).firstWhere((p) => p.at.day == date.day && p.at.month == 12).id;
+      expect(idOn(monday), idOn(DateTime(2026, 12, 24, 12)));
     });
   });
 
@@ -92,18 +303,9 @@ void main() {
   });
 
   test('next occurrence', () {
-    final now = DateTime(2026, 11, 23, 12, 0); // a Monday
-    expect(nextOccurrence(now, 13 * 60), DateTime(2026, 11, 23, 13, 0));
-    expect(nextOccurrence(now, 12 * 60), DateTime(2026, 11, 24, 12, 0));
-    expect(nextOccurrence(now, 8 * 60), DateTime(2026, 11, 24, 8, 0));
-    expect(
-      nextOccurrence(now, 18 * 60, weekday: DateTime.thursday),
-      DateTime(2026, 11, 26, 18, 0),
-    );
-    expect(
-      nextOccurrence(now, 8 * 60, weekday: DateTime.monday),
-      DateTime(2026, 11, 30, 8, 0),
-    );
+    final now = DateTime(2026, 11, 30, 12, 0);
+    expect(nextOccurrence(now, 13 * 60), DateTime(2026, 11, 30, 13, 0));
+    expect(nextOccurrence(now, 12 * 60), DateTime(2026, 12, 1, 12, 0));
   });
 
   test('minute labels', () {
