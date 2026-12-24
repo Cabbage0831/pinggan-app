@@ -35,6 +35,7 @@ part 'database.g.dart';
     // Food and logging
     Foods,
     FoodServings,
+    FoodBarcodes,
     Recipes,
     RecipeItems,
     SavedMeals,
@@ -67,7 +68,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'pinggan'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -97,6 +98,8 @@ class AppDatabase extends _$AppDatabase {
       }
       // 8: reminders can differ by weekday (item 12).
       if (from < 8) await m.addColumn(reminders, reminders.weekday);
+      // 9: foods can be found by barcode (FR-LOG-13).
+      if (from < 9) await m.createTable(foodBarcodes);
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, per connection.

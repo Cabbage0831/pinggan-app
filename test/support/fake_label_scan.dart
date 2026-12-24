@@ -29,16 +29,19 @@ class FakeLabelScanner implements LabelScanner {
   }
 }
 
-/// "Takes" a tiny JPEG, or nothing when [cancel] is set.
+/// "Takes" a tiny JPEG, or nothing when [cancel] is set, or throws
+/// [error].
 class FakeLabelPhotoPicker implements LabelPhotoPicker {
-  FakeLabelPhotoPicker({this.cancel = false});
+  FakeLabelPhotoPicker({this.cancel = false, this.error});
 
   final bool cancel;
+  final Exception? error;
   bool? lastCamera;
 
   @override
   Future<Uint8List?> pick({required bool camera}) async {
     lastCamera = camera;
+    if (error case final e?) throw e;
     return cancel ? null : Uint8List.fromList([0xFF, 0xD8, 0xFF, 0]);
   }
 }

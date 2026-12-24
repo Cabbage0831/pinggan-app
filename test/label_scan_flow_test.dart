@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -291,6 +292,24 @@ void main() {
     );
     await tester.tap(find.text('Take Photo'));
     await tester.pumpAndSettle();
+    expect(scanner.scans, 0);
+    await close(tester);
+  });
+
+  testWidgets('camera refused: says how to allow it, sends nothing', (
+    tester,
+  ) async {
+    final scanner = FakeLabelScanner(result: _oatBar);
+    await open(
+      tester,
+      scanner: scanner,
+      picker: FakeLabelPhotoPicker(
+        error: PlatformException(code: 'camera_access_denied'),
+      ),
+    );
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('allowed to use the camera'), findsOneWidget);
     expect(scanner.scans, 0);
     await close(tester);
   });

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +41,7 @@ void main() {
     WidgetTester tester,
     FakeMealScanner scanner, {
     Future<void> Function(AppDatabase db)? seed,
+    FakeLabelPhotoPicker? picker,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -58,7 +60,9 @@ void main() {
           databaseProvider.overrideWithValue(db),
           httpClientProvider.overrideWithValue(FakePriceServer().client),
           mealScannerProvider.overrideWithValue(scanner),
-          mealPhotoPickerProvider.overrideWithValue(FakeLabelPhotoPicker()),
+          mealPhotoPickerProvider.overrideWithValue(
+            picker ?? FakeLabelPhotoPicker(),
+          ),
           mealPhotoStoreProvider.overrideWithValue(photos),
         ],
         child: MaterialApp(
@@ -102,6 +106,22 @@ void main() {
     await tester.tap(find.text('Ate Out'));
     await tester.pumpAndSettle();
     expect(find.text('Snap a New One'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('camera refused: says how to allow it', (tester) async {
+    await open(
+      tester,
+      FakeMealScanner(),
+      picker: FakeLabelPhotoPicker(
+        error: PlatformException(code: 'camera_access_denied'),
+      ),
+    );
+    await tester.tap(find.text('Snap Meal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take Photo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('allowed to use the camera'), findsOneWidget);
     await close(tester);
   });
 

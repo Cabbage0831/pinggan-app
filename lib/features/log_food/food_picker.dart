@@ -19,18 +19,33 @@ enum FoodShow { all, myFoods, recent, bestValue, savedMeals }
 /// The search box for a [FoodPicker]. It is separate so a screen can place
 /// it where it likes, e.g. in Log Food's tinted header band.
 class FoodSearchField extends StatelessWidget {
-  const FoodSearchField({super.key, required this.controller, this.focusNode});
+  const FoodSearchField({
+    super.key,
+    required this.controller,
+    this.focusNode,
+    this.onScanBarcode,
+  });
   final TextEditingController controller;
   final FocusNode? focusNode;
+
+  /// The barcode button at the end of the box. Null hides it.
+  final VoidCallback? onScanBarcode;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
     focusNode: focusNode,
     textInputAction: TextInputAction.search,
-    decoration: const InputDecoration(
+    decoration: InputDecoration(
       hintText: 'Search foods',
-      prefixIcon: Icon(Icons.search),
+      prefixIcon: const Icon(Icons.search),
+      suffixIcon: onScanBarcode == null
+          ? null
+          : IconButton(
+              tooltip: 'Scan barcode',
+              onPressed: onScanBarcode,
+              icon: const Icon(barcodeIcon),
+            ),
     ),
   );
 }

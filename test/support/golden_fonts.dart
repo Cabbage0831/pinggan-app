@@ -32,4 +32,10 @@ Future<void> loadAppFonts() async {
   await load('MaterialIcons', [
     p.join(artifacts, 'material_fonts', 'MaterialIcons-Regular.otf'),
   ]);
+  // The barcode icon, which Material doesn't have.
+  final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
+    ..addFont(
+      rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'),
+    );
+  await cupertino.load();
 }

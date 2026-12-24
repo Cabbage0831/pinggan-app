@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinggan_app/data/adaptive_queries.dart';
+import 'package:pinggan_app/data/barcode_queries.dart';
 import 'package:pinggan_app/data/database.dart';
 import 'package:pinggan_app/data/food_queries.dart';
 import 'package:pinggan_app/data/plan_queries.dart';
@@ -15,11 +16,18 @@ import 'package:pinggan_app/domain/reminders.dart';
 
 import '../support/seed_profile.dart';
 
-/// Takes away what schema 8 (item 12) added, to build an older database.
-Future<void> dropSchema8(AppDatabase db) =>
-    db.customStatement('ALTER TABLE reminders DROP COLUMN weekday');
+/// Takes away what schema 9 (barcodes) added, to build an older database.
+Future<void> dropSchema9(AppDatabase db) =>
+    db.customStatement('DROP TABLE food_barcodes');
 
-/// Takes away what schemas 7 (item 16) and 8 added, to build an older
+/// Takes away what schemas 8 (item 12) and 9 added, to build an older
+/// database.
+Future<void> dropSchema8(AppDatabase db) async {
+  await dropSchema9(db);
+  await db.customStatement('ALTER TABLE reminders DROP COLUMN weekday');
+}
+
+/// Takes away what schemas 7 (item 16) to 9 added, to build an older
 /// database.
 Future<void> dropSchema7(AppDatabase db) async {
   await dropSchema8(db);
@@ -28,13 +36,13 @@ Future<void> dropSchema7(AppDatabase db) async {
   await db.customStatement('DROP TABLE day_marks');
 }
 
-/// Takes away what schemas 6 and 7 added, to build an older database.
+/// Takes away what schemas 6 to 9 added, to build an older database.
 Future<void> dropSchema6(AppDatabase db) async {
   await dropSchema7(db);
   await db.customStatement('ALTER TABLE splits DROP COLUMN queue_start');
 }
 
-/// Takes away what schemas 5 (item 14) to 7 added, to build an older
+/// Takes away what schemas 5 (item 14) to 9 added, to build an older
 /// database.
 Future<void> dropSchema5(AppDatabase db) async {
   await dropSchema6(db);
@@ -266,4 +274,25 @@ void main() {
       expect(of(rows, ReminderKind.workout).minuteOfDay, 1080);
     });
   }
+
+  test('a schema 8 database upgrades: foods can have barcodes', () async {
+    final dir = await Directory.systemTemp.createTemp('pinggan_migration');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/pinggan.sqlite');
+
+    final old = AppDatabase(NativeDatabase(file));
+    final food = await old.addLabelFood(
+      name: 'Oat Bar',
+      values: const Per100g(kcal: 400, proteinG: 20, carbG: 50, fatG: 13),
+    );
+    await dropSchema9(old);
+    await old.customStatement('PRAGMA user_version = 8');
+    await old.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    expect(await db.foodByBarcode('9556001000002'), isNull);
+    await db.linkBarcode('9556001000002', food.id);
+    expect((await db.foodByBarcode('9556001000002'))!.name, 'Oat Bar');
+  });
 }

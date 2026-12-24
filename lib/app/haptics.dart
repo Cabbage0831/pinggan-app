@@ -15,8 +15,8 @@ enum Buzz {
   /// Rest over, while the session screen is open.
   restOver,
 
-  /// A label or meal scan came back: you've usually looked away while it
-  /// worked.
+  /// A barcode was read, or a label or meal scan came back: you've usually
+  /// looked away while it worked.
   scanDone,
 
   /// A meal plan saved and followed.

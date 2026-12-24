@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
+import '../../data/barcode_queries.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
+import '../../data/label_photo_picker.dart';
 import '../../data/label_scanner.dart';
 import '../../data/scan_quota.dart';
 import '../../domain/label_scan.dart';
@@ -16,13 +18,17 @@ import '../../theme/app_theme.dart';
 import '../common/skeleton.dart';
 import '../common/widgets.dart';
 import '../settings/gemini_key_screen.dart';
+import 'scan_barcode_screen.dart';
 
 /// Add a packaged food from its nutrition label (FR-LOG-10). Pops with the
 /// saved Food. Scan (FR-LOG-12, roadmap item 10) fills the form in from a
 /// photo of the label, read by Gemini; it never saves by itself. The scan
 /// card comes first, since most people will scan (SCAN_REDESIGN_PLAN.md).
 class AddFromLabelScreen extends ConsumerStatefulWidget {
-  const AddFromLabelScreen({super.key});
+  const AddFromLabelScreen({super.key, this.barcode});
+
+  /// The pack's barcode, when it was scanned first (FR-LOG-13).
+  final String? barcode;
 
   @override
   ConsumerState<AddFromLabelScreen> createState() => _AddFromLabelScreenState();
@@ -52,6 +58,12 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
   bool _kj = false;
   bool _saving = false;
 
+  /// The pack's barcode, saved with the food so a scan opens it.
+  late String? _barcode = widget.barcode;
+
+  /// Another food [_barcode] opens now: saving moves it here.
+  Food? _barcodeOwner;
+
   /// Boxes the last scan filled, with what it put there. A box drops out
   /// once its text is changed, so the "From photo" mark goes.
   final Map<String, String> _fromPhoto = {};
@@ -69,6 +81,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.barcode case final code?) unawaited(_findOwner(code));
     for (final MapEntry(:key, value: c) in _c.entries) {
       c.addListener(() {
         if (!_filling && _fromPhoto[key] != null && _fromPhoto[key] != c.text) {
@@ -160,6 +173,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
             servingGrams: keepServing ? servingGrams : null,
             packGrams: _n('pack'),
             priceRm: _n('price'),
+            barcode: _barcode,
           );
     } on Object catch (_) {
       if (mounted) {
@@ -169,6 +183,24 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
       return;
     }
     if (mounted) Navigator.of(context).pop(food);
+  }
+
+  Future<void> _scanPackBarcode() async {
+    final code = await scanBarcode(context);
+    if (code == null || !mounted) return;
+    setState(() {
+      _barcode = code;
+      _barcodeOwner = null;
+    });
+    await _findOwner(code);
+  }
+
+  /// Looks up which food [code] opens now.
+  Future<void> _findOwner(String code) async {
+    final owner = await ref.read(databaseProvider).foodByBarcode(code);
+    // Removed, or another one scanned, meanwhile.
+    if (!mounted || _barcode != code) return;
+    setState(() => _barcodeOwner = owner);
   }
 
   /// Scan: ask before replacing typed boxes (Q6), take or pick the photo,
@@ -213,7 +245,7 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
         });
     if (!mounted) return;
     if (pickError != null) {
-      _snack('Couldn\'t open the ${camera ? 'camera' : 'gallery'}.');
+      _snack(photoPickProblem(pickError!, camera: camera));
       return;
     }
     if (photo == null) return;
@@ -553,6 +585,16 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    _BarcodeCard(
+                      barcode: _barcode,
+                      owner: _barcodeOwner,
+                      onScan: _saving ? null : _scanPackBarcode,
+                      onRemove: () => setState(() {
+                        _barcode = null;
+                        _barcodeOwner = null;
+                      }),
+                    ),
+                    const SizedBox(height: 12),
                     if (_implausible case final problem?)
                       Text(
                         problem,
@@ -708,6 +750,59 @@ class _AddFromLabelScreenState extends ConsumerState<AddFromLabelScreen> {
         }
         return null;
       },
+    );
+  }
+}
+
+/// The pack's barcode: scan it here and the next scan on Log Food opens the
+/// food (FR-LOG-13).
+class _BarcodeCard extends StatelessWidget {
+  const _BarcodeCard({
+    required this.barcode,
+    required this.owner,
+    required this.onScan,
+    required this.onRemove,
+  });
+  final String? barcode;
+  final Food? owner;
+
+  /// Null while saving.
+  final VoidCallback? onScan;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final code = barcode;
+    return SectionCard(
+      gap: 8,
+      children: [
+        const CardTitle(barcodeIcon, 'Barcode (Optional)'),
+        if (code == null) ...[
+          Text(
+            'Save it with the food, and next time scan the pack on Log Food '
+            'to log it. Works offline.',
+            style: text.bodySmall,
+          ),
+          OutlinedButton(onPressed: onScan, child: const Text('Scan Barcode')),
+        ] else ...[
+          Row(
+            children: [
+              Expanded(child: Text(code, style: text.titleSmall)),
+              TextButton(
+                onPressed: onScan == null ? null : onRemove,
+                child: const Text('Remove'),
+              ),
+            ],
+          ),
+          Text(
+            owner == null
+                ? 'Scan the pack on Log Food next time to log it.'
+                : 'It opens ${owner!.name} now. Saving moves it to this food.',
+            style: text.bodySmall,
+          ),
+        ],
+      ],
     );
   }
 }

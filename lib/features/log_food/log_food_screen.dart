@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
+import '../../data/barcode_queries.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
 import '../../data/price_queries.dart';
@@ -23,8 +24,10 @@ import 'add_from_label_screen.dart';
 import 'amount_sheet.dart';
 import 'food_picker.dart';
 import 'hide_on_scroll.dart';
+import 'new_barcode_sheet.dart';
+import 'scan_barcode_screen.dart';
 
-/// Log food (FR-LOG-1, 2, 5, 7, 11; costs FR-COST-2 to 8, 13). Used as a tab ([pushed] false) and
+/// Log food (FR-LOG-1, 2, 5, 7, 11, 13; costs FR-COST-2 to 8, 13). Used as a tab ([pushed] false) and
 /// as a page opened from Today or Meal detail for one slot.
 class LogFoodScreen extends ConsumerStatefulWidget {
   const LogFoodScreen({
@@ -120,7 +123,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       );
   }
 
-  Future<void> _pickFood(Food food) async {
+  Future<void> _pickFood(Food food, {VoidCallback? onWrongFood}) async {
     final day = _day;
     final servings = await _db.servingsFor(food.id);
     final book = await _db.loadPriceBook();
@@ -134,6 +137,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       price: book.quoteFor(food),
       mealPaid: paid,
       onSetPrice: () => _askPrice(food, book.quoteFor(food)),
+      onWrongFood: onWrongFood,
     );
     if (amount == null) return;
     await _db.logFood(
@@ -226,10 +230,40 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     _toast('Added ${meal.meal.name} to ${slotName(_slot).toLowerCase()}');
   }
 
-  Future<void> _addFromLabel() async {
-    final food = await Navigator.of(
-      context,
-    ).push<Food>(MaterialPageRoute(builder: (_) => const AddFromLabelScreen()));
+  /// Scan a pack (FR-LOG-13): its food opens at the amount sheet. A new
+  /// barcode asks which food it is first.
+  Future<void> _scanBarcode() async {
+    final code = await scanBarcode(context);
+    if (code == null || !mounted) return;
+    final food = await _db.foodByBarcode(code);
+    if (!mounted) return;
+    if (food == null) return _setUpBarcode(code);
+    var wrong = false;
+    await _pickFood(food, onWrongFood: () => wrong = true);
+    if (wrong && mounted) await _setUpBarcode(code, current: food);
+  }
+
+  /// Gives [code] its food, then goes on to log it.
+  Future<void> _setUpBarcode(String code, {Food? current}) async {
+    final choice = await showNewBarcodeSheet(context, current: current);
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case BarcodeChoice.addFromLabel:
+        await _addFromLabel(barcode: code);
+      case BarcodeChoice.savedFood:
+        final food = await Navigator.of(context).push<Food>(
+          MaterialPageRoute(builder: (_) => const ChooseFoodScreen()),
+        );
+        if (food == null || !mounted) return;
+        await _db.linkBarcode(code, food.id);
+        if (mounted) await _pickFood(food);
+    }
+  }
+
+  Future<void> _addFromLabel({String? barcode}) async {
+    final food = await Navigator.of(context).push<Food>(
+      MaterialPageRoute(builder: (_) => AddFromLabelScreen(barcode: barcode)),
+    );
     if (food == null || !mounted) return;
     // The label may have come with a price: the list shows it.
     ref.invalidate(priceBookProvider);
@@ -346,6 +380,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                       child: FoodSearchField(
                         controller: _search,
                         focusNode: _searchFocus,
+                        onScanBarcode: _scanBarcode,
                       ),
                     ),
                   ),

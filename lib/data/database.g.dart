@@ -6526,6 +6526,279 @@ class FoodServingsCompanion extends UpdateCompanion<FoodServing> {
   }
 }
 
+class $FoodBarcodesTable extends FoodBarcodes
+    with TableInfo<$FoodBarcodesTable, FoodBarcode> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FoodBarcodesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 13,
+      maxTextLength: 13,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _foodIdMeta = const VerificationMeta('foodId');
+  @override
+  late final GeneratedColumn<String> foodId = GeneratedColumn<String>(
+    'food_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES foods (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [barcode, foodId, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'food_barcodes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FoodBarcode> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_barcodeMeta);
+    }
+    if (data.containsKey('food_id')) {
+      context.handle(
+        _foodIdMeta,
+        foodId.isAcceptableOrUnknown(data['food_id']!, _foodIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_foodIdMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {barcode};
+  @override
+  FoodBarcode map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FoodBarcode(
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      )!,
+      foodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_id'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FoodBarcodesTable createAlias(String alias) {
+    return $FoodBarcodesTable(attachedDatabase, alias);
+  }
+}
+
+class FoodBarcode extends DataClass implements Insertable<FoodBarcode> {
+  /// 13 digits, as `productBarcode` writes them.
+  final String barcode;
+  final String foodId;
+  final DateTime updatedAt;
+  const FoodBarcode({
+    required this.barcode,
+    required this.foodId,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['barcode'] = Variable<String>(barcode);
+    map['food_id'] = Variable<String>(foodId);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FoodBarcodesCompanion toCompanion(bool nullToAbsent) {
+    return FoodBarcodesCompanion(
+      barcode: Value(barcode),
+      foodId: Value(foodId),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FoodBarcode.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FoodBarcode(
+      barcode: serializer.fromJson<String>(json['barcode']),
+      foodId: serializer.fromJson<String>(json['foodId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'barcode': serializer.toJson<String>(barcode),
+      'foodId': serializer.toJson<String>(foodId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FoodBarcode copyWith({
+    String? barcode,
+    String? foodId,
+    DateTime? updatedAt,
+  }) => FoodBarcode(
+    barcode: barcode ?? this.barcode,
+    foodId: foodId ?? this.foodId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FoodBarcode copyWithCompanion(FoodBarcodesCompanion data) {
+    return FoodBarcode(
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      foodId: data.foodId.present ? data.foodId.value : this.foodId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodBarcode(')
+          ..write('barcode: $barcode, ')
+          ..write('foodId: $foodId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(barcode, foodId, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FoodBarcode &&
+          other.barcode == this.barcode &&
+          other.foodId == this.foodId &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FoodBarcodesCompanion extends UpdateCompanion<FoodBarcode> {
+  final Value<String> barcode;
+  final Value<String> foodId;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FoodBarcodesCompanion({
+    this.barcode = const Value.absent(),
+    this.foodId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FoodBarcodesCompanion.insert({
+    required String barcode,
+    required String foodId,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : barcode = Value(barcode),
+       foodId = Value(foodId);
+  static Insertable<FoodBarcode> custom({
+    Expression<String>? barcode,
+    Expression<String>? foodId,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (barcode != null) 'barcode': barcode,
+      if (foodId != null) 'food_id': foodId,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FoodBarcodesCompanion copyWith({
+    Value<String>? barcode,
+    Value<String>? foodId,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FoodBarcodesCompanion(
+      barcode: barcode ?? this.barcode,
+      foodId: foodId ?? this.foodId,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (foodId.present) {
+      map['food_id'] = Variable<String>(foodId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodBarcodesCompanion(')
+          ..write('barcode: $barcode, ')
+          ..write('foodId: $foodId, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -17293,6 +17566,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DayMarksTable dayMarks = $DayMarksTable(this);
   late final $FoodsTable foods = $FoodsTable(this);
   late final $FoodServingsTable foodServings = $FoodServingsTable(this);
+  late final $FoodBarcodesTable foodBarcodes = $FoodBarcodesTable(this);
   late final $RecipesTable recipes = $RecipesTable(this);
   late final $RecipeItemsTable recipeItems = $RecipeItemsTable(this);
   late final $SavedMealsTable savedMeals = $SavedMealsTable(this);
@@ -17347,6 +17621,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dayMarks,
     foods,
     foodServings,
+    foodBarcodes,
     recipes,
     recipeItems,
     savedMeals,
@@ -17381,6 +17656,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('food_servings', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'foods',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('food_barcodes', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -20179,6 +20461,24 @@ final class $$FoodsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$FoodBarcodesTable, List<FoodBarcode>>
+  _foodBarcodesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.foodBarcodes,
+    aliasName: 'foods__id__food_barcodes__food_id',
+  );
+
+  $$FoodBarcodesTableProcessedTableManager get foodBarcodesRefs {
+    final manager = $$FoodBarcodesTableTableManager(
+      $_db,
+      $_db.foodBarcodes,
+    ).filter((f) => f.foodId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_foodBarcodesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$RecipeItemsTable, List<RecipeItem>>
   _recipeItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.recipeItems,
@@ -20433,6 +20733,31 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
           }) => $$FoodServingsTableFilterComposer(
             $db: $db,
             $table: $db.foodServings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> foodBarcodesRefs(
+    Expression<bool> Function($$FoodBarcodesTableFilterComposer f) f,
+  ) {
+    final $$FoodBarcodesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodBarcodes,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodBarcodesTableFilterComposer(
+            $db: $db,
+            $table: $db.foodBarcodes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -20836,6 +21161,31 @@ class $$FoodsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> foodBarcodesRefs<T extends Object>(
+    Expression<T> Function($$FoodBarcodesTableAnnotationComposer a) f,
+  ) {
+    final $$FoodBarcodesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodBarcodes,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodBarcodesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foodBarcodes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> recipeItemsRefs<T extends Object>(
     Expression<T> Function($$RecipeItemsTableAnnotationComposer a) f,
   ) {
@@ -21027,6 +21377,7 @@ class $$FoodsTableTableManager
           Food,
           PrefetchHooks Function({
             bool foodServingsRefs,
+            bool foodBarcodesRefs,
             bool recipeItemsRefs,
             bool savedMealItemsRefs,
             bool mealEntriesRefs,
@@ -21150,6 +21501,7 @@ class $$FoodsTableTableManager
           prefetchHooksCallback:
               ({
                 foodServingsRefs = false,
+                foodBarcodesRefs = false,
                 recipeItemsRefs = false,
                 savedMealItemsRefs = false,
                 mealEntriesRefs = false,
@@ -21162,6 +21514,7 @@ class $$FoodsTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (foodServingsRefs) db.foodServings,
+                    if (foodBarcodesRefs) db.foodBarcodes,
                     if (recipeItemsRefs) db.recipeItems,
                     if (savedMealItemsRefs) db.savedMealItems,
                     if (mealEntriesRefs) db.mealEntries,
@@ -21189,6 +21542,26 @@ class $$FoodsTableTableManager
                                 table,
                                 p0,
                               ).foodServingsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'food_id',
+                          typedResults: items,
+                        ),
+                      if (foodBarcodesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Food,
+                          $FoodsTable,
+                          FoodBarcode,
+                          $FoodBarcodesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FoodsTableReferences
+                              ._foodBarcodesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FoodsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).foodBarcodesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'food_id',
                           typedResults: items,
@@ -21355,6 +21728,7 @@ typedef $$FoodsTableProcessedTableManager =
       Food,
       PrefetchHooks Function({
         bool foodServingsRefs,
+        bool foodBarcodesRefs,
         bool recipeItemsRefs,
         bool savedMealItemsRefs,
         bool mealEntriesRefs,
@@ -21652,6 +22026,283 @@ typedef $$FoodServingsTableProcessedTableManager =
       $$FoodServingsTableUpdateCompanionBuilder,
       (FoodServing, $$FoodServingsTableReferences),
       FoodServing,
+      PrefetchHooks Function({bool foodId})
+    >;
+typedef $$FoodBarcodesTableCreateCompanionBuilder =
+    FoodBarcodesCompanion Function({
+      required String barcode,
+      required String foodId,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FoodBarcodesTableUpdateCompanionBuilder =
+    FoodBarcodesCompanion Function({
+      Value<String> barcode,
+      Value<String> foodId,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$FoodBarcodesTableReferences
+    extends BaseReferences<_$AppDatabase, $FoodBarcodesTable, FoodBarcode> {
+  $$FoodBarcodesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FoodsTable _foodIdTable(_$AppDatabase db) =>
+      db.foods.createAlias('food_barcodes__food_id__foods__id');
+
+  $$FoodsTableProcessedTableManager get foodId {
+    final $_column = $_itemColumn<String>('food_id')!;
+
+    final manager = $$FoodsTableTableManager(
+      $_db,
+      $_db.foods,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_foodIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FoodBarcodesTableFilterComposer
+    extends Composer<_$AppDatabase, $FoodBarcodesTable> {
+  $$FoodBarcodesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FoodsTableFilterComposer get foodId {
+    final $$FoodsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableFilterComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodBarcodesTableOrderingComposer
+    extends Composer<_$AppDatabase, $FoodBarcodesTable> {
+  $$FoodBarcodesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FoodsTableOrderingComposer get foodId {
+    final $$FoodsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableOrderingComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodBarcodesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FoodBarcodesTable> {
+  $$FoodBarcodesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$FoodsTableAnnotationComposer get foodId {
+    final $$FoodsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodBarcodesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FoodBarcodesTable,
+          FoodBarcode,
+          $$FoodBarcodesTableFilterComposer,
+          $$FoodBarcodesTableOrderingComposer,
+          $$FoodBarcodesTableAnnotationComposer,
+          $$FoodBarcodesTableCreateCompanionBuilder,
+          $$FoodBarcodesTableUpdateCompanionBuilder,
+          (FoodBarcode, $$FoodBarcodesTableReferences),
+          FoodBarcode,
+          PrefetchHooks Function({bool foodId})
+        > {
+  $$FoodBarcodesTableTableManager(_$AppDatabase db, $FoodBarcodesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FoodBarcodesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FoodBarcodesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FoodBarcodesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> barcode = const Value.absent(),
+                Value<String> foodId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FoodBarcodesCompanion(
+                barcode: barcode,
+                foodId: foodId,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String barcode,
+                required String foodId,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FoodBarcodesCompanion.insert(
+                barcode: barcode,
+                foodId: foodId,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FoodBarcodesTable, FoodBarcode>(table),
+                  $$FoodBarcodesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (foodId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.foodId,
+                        referencedTable: $$FoodBarcodesTableReferences
+                            ._foodIdTable(db),
+                        referencedColumn: $$FoodBarcodesTableReferences
+                            ._foodIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FoodBarcodesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FoodBarcodesTable,
+      FoodBarcode,
+      $$FoodBarcodesTableFilterComposer,
+      $$FoodBarcodesTableOrderingComposer,
+      $$FoodBarcodesTableAnnotationComposer,
+      $$FoodBarcodesTableCreateCompanionBuilder,
+      $$FoodBarcodesTableUpdateCompanionBuilder,
+      (FoodBarcode, $$FoodBarcodesTableReferences),
+      FoodBarcode,
       PrefetchHooks Function({bool foodId})
     >;
 typedef $$RecipesTableCreateCompanionBuilder = RecipesCompanion Function({
@@ -30407,6 +31058,8 @@ class $AppDatabaseManager {
       $$FoodsTableTableManager(_db, _db.foods);
   $$FoodServingsTableTableManager get foodServings =>
       $$FoodServingsTableTableManager(_db, _db.foodServings);
+  $$FoodBarcodesTableTableManager get foodBarcodes =>
+      $$FoodBarcodesTableTableManager(_db, _db.foodBarcodes);
   $$RecipesTableTableManager get recipes =>
       $$RecipesTableTableManager(_db, _db.recipes);
   $$RecipeItemsTableTableManager get recipeItems =>

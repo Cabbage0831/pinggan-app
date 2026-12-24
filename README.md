@@ -58,6 +58,8 @@ Malaysian shops, and lock the useful features behind a subscription.
 - **It has AI scanning that costs nothing.** You can photograph a nutrition label,
   or a plate of food, and Gemini fills in the numbers for you to review. It runs on
   free-tier quota through a proxy (see below).
+- **It logs packs you know by barcode, offline.** Scan a pack once and tie it to its
+  food; after that the barcode opens the food, ready to log, with no signal needed.
 - **It's built for local food.** There are 297 foods, including local ones like
   kembung, tempeh and teh tarik, and search understands Malay names and typos
   ("ayam" finds chicken).
@@ -97,11 +99,12 @@ flowchart LR
 | **Simplex solver written in Dart** | The planner runs offline in milliseconds, with no paid optimisation API | It's a plain LP with rounding afterwards, not a full integer solver |
 | **Adaptive targets move halfway to each month's measurement**, by at most 200 kcal a week | One bad month can't swing the target; checked against simulated people whose real burn is known | Takes a few weeks to settle ([ADR 0006](docs/adr/0006-adaptive-targets.md)) |
 | **Reminders are booked 14 days ahead and rebuilt when anything is logged** | They skip what's already done, with no server or background job | They stop after two weeks without opening the app, and the last one says so ([ADR 0007](docs/adr/0007-reminders.md)) |
+| **Barcodes are read on the phone and matched only to the user's own foods** | Works in a shop with no signal, and never shows a stranger's wrong numbers | Each product has to be set up once, and the built-in reader makes the app bigger ([ADR 0008](docs/adr/0008-barcode-scanning.md)) |
 | **Business logic in `lib/domain`, out of widgets** | Pure functions are fast to unit-test, and screens only render state | More files than a widget-only app |
 
 Longer write-ups live in [`docs/adr/`](docs/adr/): design tokens and golden
 tests, dev APK builds, dark mode, motion, how scans reach Gemini, adaptive
-targets, and reminders.
+targets, reminders, and barcode scanning.
 
 ## Tech stack
 
