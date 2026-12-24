@@ -9,6 +9,7 @@ import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../data/food_queries.dart';
+import '../../data/label_photo_picker.dart';
 import '../../data/meal_scan_queries.dart';
 import '../../data/meal_scanner.dart';
 import '../../data/price_queries.dart';
@@ -40,12 +41,9 @@ Future<String?> snapMeal(
   Uint8List? photo;
   try {
     photo = await ref.read(mealPhotoPickerProvider).pick(camera: start.camera);
-  } on Object catch (_) {
+  } on Object catch (e) {
     if (context.mounted) {
-      _snack(
-        context,
-        'Couldn\'t open the ${start.camera ? 'camera' : 'gallery'}.',
-      );
+      _snack(context, photoPickProblem(e, camera: start.camera));
     }
     return null;
   }

@@ -5,6 +5,7 @@ import '../domain/food_search.dart';
 import '../domain/food_value.dart';
 import '../domain/nutrition.dart';
 import '../domain/pricing.dart';
+import 'barcode_queries.dart';
 import 'database.dart';
 import 'meal_scan_queries.dart';
 import 'price_queries.dart';
@@ -431,7 +432,8 @@ extension FoodQueries on AppDatabase {
   });
 
   /// Saves a packaged food copied from its label (FR-LOG-10), with its
-  /// serving and, when given, the price paid as a standing price.
+  /// serving and, when given, the price paid as a standing price and the
+  /// [barcode] that opens it from then on.
   Future<Food> addLabelFood({
     required String name,
     String? brand,
@@ -440,6 +442,7 @@ extension FoodQueries on AppDatabase {
     double? servingGrams,
     double? packGrams,
     double? priceRm,
+    String? barcode,
   }) => transaction(() async {
     final food = await into(foods).insertReturning(
       FoodsCompanion.insert(
@@ -465,6 +468,7 @@ extension FoodQueries on AppDatabase {
         ),
       );
     }
+    if (barcode != null) await linkBarcode(barcode, food.id);
     if (packGrams != null && priceRm != null) {
       await into(priceOverrides).insertOnConflictUpdate(
         PriceOverridesCompanion.insert(

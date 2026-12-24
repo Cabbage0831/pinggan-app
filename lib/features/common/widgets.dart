@@ -73,6 +73,14 @@ bool isPriceCatcher(PriceLevel level) => switch (level) {
 /// FR-COST-4: shown with every PriceCatcher price.
 const priceCatcherCredit = 'Source: DOSM PriceCatcher';
 
+/// A barcode in a camera frame. Material has no barcode icon, so it comes
+/// from the cupertino_icons font the app already ships.
+const barcodeIcon = IconData(
+  0xf587,
+  fontFamily: 'CupertinoIcons',
+  fontPackage: 'cupertino_icons',
+);
+
 /// White rounded card with the design's border and padding.
 class SectionCard extends StatelessWidget {
   const SectionCard({

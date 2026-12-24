@@ -81,6 +81,19 @@ class FoodServings extends Table {
   ];
 }
 
+/// Barcodes the user has scanned, each opening one food (FR-LOG-13). A food
+/// can have several, e.g. a single bar and its box. Added in schema 9.
+class FoodBarcodes extends Table {
+  /// 13 digits, as `productBarcode` writes them.
+  TextColumn get barcode => text().withLength(min: 13, max: 13)();
+  TextColumn get foodId =>
+      text().references(Foods, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {barcode};
+}
+
 /// Recipes from ingredients (FR-LOG-6).
 class Recipes extends Table with SyncColumns {
   TextColumn get id => text().clientDefault(newId)();

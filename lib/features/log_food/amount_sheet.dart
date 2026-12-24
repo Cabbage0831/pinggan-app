@@ -16,7 +16,8 @@ typedef Amount = ({double grams, bool cooked});
 /// their own and returns the new price (FR-COST-7, 8). With [mealPaid] the
 /// item is costed from the price paid for its meal instead (FR-COST-14).
 /// With [showCost] false there's no cost at all (a food added to a snapped
-/// meal, whose price is the meal's).
+/// meal, whose price is the meal's). [onWrongFood] adds a "Wrong Food?"
+/// button that closes the sheet first (a food opened by its barcode).
 Future<Amount?> showAmountSheet(
   BuildContext context, {
   required Food food,
@@ -28,6 +29,7 @@ Future<Amount?> showAmountSheet(
   Future<PriceQuote?> Function()? onSetPrice,
   bool mealPaid = false,
   bool showCost = true,
+  VoidCallback? onWrongFood,
 }) => showModalBottomSheet<Amount>(
   context: context,
   isScrollControlled: true,
@@ -43,6 +45,7 @@ Future<Amount?> showAmountSheet(
     onSetPrice: onSetPrice,
     mealPaid: mealPaid,
     showCost: showCost,
+    onWrongFood: onWrongFood,
   ),
 );
 
@@ -57,6 +60,7 @@ class _AmountSheet extends StatefulWidget {
     this.onSetPrice,
     this.mealPaid = false,
     this.showCost = true,
+    this.onWrongFood,
   });
   final Food food;
   final List<FoodServing> servings;
@@ -67,6 +71,7 @@ class _AmountSheet extends StatefulWidget {
   final Future<PriceQuote?> Function()? onSetPrice;
   final bool mealPaid;
   final bool showCost;
+  final VoidCallback? onWrongFood;
 
   @override
   State<_AmountSheet> createState() => _AmountSheetState();
@@ -173,6 +178,15 @@ class _AmountSheetState extends State<_AmountSheet> {
                         source,
                         style: text.bodySmall?.copyWith(fontSize: 12),
                       ),
+                      if (widget.onWrongFood case final wrong?)
+                        TextButton(
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            wrong();
+                          },
+                          child: const Text('Wrong Food?'),
+                        ),
                     ],
                   ),
                 ),
