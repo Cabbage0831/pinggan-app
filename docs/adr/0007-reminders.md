@@ -39,10 +39,11 @@ reminders should come when there's still something to do, and open it.
    nothing.
 10. **Onboarding saves on its last step, Reminders.** The app opens as soon as there's a
     profile, so the goal step can't save it.
-11. **High importance, on a new channel** (`reminders_popup`). At the default importance
-    a reminder didn't light up the screen (seen on a Galaxy S24 Ultra). Android never lets
-    an app raise a channel's importance, so the old `reminders` channel is deleted. Its
-    settings, such as muting it, don't carry over.
+11. **High importance and a double buzz, on a new channel** (`reminders_double_buzz`). At
+    the default importance a reminder didn't light up the screen (seen on a Galaxy S24
+    Ultra). Android never lets an app raise a channel's importance or change its
+    vibration, so each change needs a new channel, and the old ones are deleted. Their
+    settings, such as muting one, don't carry over.
 
 ## Options not taken
 

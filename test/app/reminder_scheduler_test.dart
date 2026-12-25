@@ -71,12 +71,12 @@ void main() {
         final alert = phone.alertOf(id);
         expect(alert['importance'], Importance.high.value);
         expect(alert['enableVibration'], isTrue);
-        expect(alert['vibrationPattern'], isNotEmpty);
-        // Android keeps the first importance a channel was made with, so
-        // the old one can't be reused.
-        expect(alert['channelId'], isNot('reminders'));
+        expect(alert['vibrationPattern'], [0, 275, 200, 275]);
+        // Android keeps the importance and vibration a channel was made
+        // with, so an old one can't be reused.
+        expect(alert['channelId'], isNot(isIn(phone.deletedChannels)));
       }
-      expect(phone.deletedChannels, {'reminders'});
+      expect(phone.deletedChannels, {'reminders', 'reminders_popup'});
       expect(phone.calls.last, 'deleteNotificationChannel');
     });
 
