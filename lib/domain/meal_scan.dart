@@ -107,37 +107,30 @@ class MealScan {
     this.items = const [],
     this.confidence = ScanConfidence.medium,
     this.notes,
-    this.model,
   });
 
   /// Reads the JSON the meal prompt asks for. Items with no name, no weight
   /// and no calories are dropped; numbers below zero count as zero.
-  factory MealScan.fromJson(Map<String, dynamic> j, {String? model}) =>
-      MealScan(
-        isFood: j['isFood'] != false,
-        dishName: _text(j['dishName']) ?? '',
-        items: [
-          for (final i in (j['items'] as List?) ?? const [])
-            if (i is Map<String, dynamic>) MealScanItem.fromJson(i),
-        ].where((i) => i.grams > 0 || i.macros.kcal > 0).toList(),
-        confidence: switch ('${j['confidence']}'.toLowerCase()) {
-          'high' => ScanConfidence.high,
-          'low' => ScanConfidence.low,
-          _ => ScanConfidence.medium,
-        },
-        notes: _text(j['notes']),
-        model: model,
-      );
+  factory MealScan.fromJson(Map<String, dynamic> j) => MealScan(
+    isFood: j['isFood'] != false,
+    dishName: _text(j['dishName']) ?? '',
+    items: [
+      for (final i in (j['items'] as List?) ?? const [])
+        if (i is Map<String, dynamic>) MealScanItem.fromJson(i),
+    ].where((i) => i.grams > 0 || i.macros.kcal > 0).toList(),
+    confidence: switch ('${j['confidence']}'.toLowerCase()) {
+      'high' => ScanConfidence.high,
+      'low' => ScanConfidence.low,
+      _ => ScanConfidence.medium,
+    },
+    notes: _text(j['notes']),
+  );
 
   final bool isFood;
   final String dishName;
   final List<MealScanItem> items;
   final ScanConfidence confidence;
   final String? notes;
-
-  /// The Gemini model that answered, when it's known,
-  /// e.g. "gemini-3.5-flash-lite".
-  final String? model;
 
   /// The whole plate: the items added up (the app doesn't trust Gemini's own
   /// total, so editing an item changes it).

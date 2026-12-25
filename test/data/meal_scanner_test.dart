@@ -78,7 +78,6 @@ void main() {
 
       expect(scan.dishName, 'Chicken rice');
       expect(scan.total.kcal, 600);
-      expect(scan.model, 'gemini-3.6-flash');
     },
   );
 

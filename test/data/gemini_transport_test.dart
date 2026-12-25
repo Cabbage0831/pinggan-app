@@ -131,28 +131,39 @@ void main() {
     });
 
     /// A transport whose [silent] models take the request and never answer.
-    (OwnKeyTransport, List<String>) withSilent(Set<String> silent) {
+    /// [aborted] gets the models whose request was stopped.
+    (OwnKeyTransport, List<String>) withSilent(
+      Set<String> silent, {
+      int limitMs = 20,
+      int laterStatus = 200,
+      List<String>? aborted,
+    }) {
       final asked = <String>[];
-      final client = MockClient((req) {
+      final client = MockClient.streaming((req, _) async {
         final model = req.url.pathSegments.last.split(':').first;
         asked.add(model);
-        return silent.contains(model)
-            ? Completer<http.Response>().future
-            : Future.value(http.Response('answer', 200));
+        if (silent.contains(model)) {
+          await (req as http.Abortable).abortTrigger;
+          aborted?.add(model);
+          throw http.RequestAbortedException(req.url);
+        }
+        return http.StreamedResponse(Stream.value([]), laterStatus);
       });
       final transport = OwnKeyTransport(
         client: client,
         apiKey: 'AQ.mine',
         timeout: const Duration(milliseconds: 200),
-        modelLimit: const Duration(milliseconds: 20),
+        modelLimit: Duration(milliseconds: limitMs),
       );
       return (transport, asked);
     }
 
     test('a model that never answers leaves time for the next one', () async {
-      final (t, asked) = withSilent({geminiFlashLite});
+      final aborted = <String>[];
+      final (t, asked) = withSilent({geminiFlashLite}, aborted: aborted);
       expect((await t.send(ScanRoute.meal, '')).model, geminiFlash);
       expect(asked, [geminiFlashLite, geminiFlash]);
+      expect(aborted, [geminiFlashLite]);
     });
 
     test('no model answering is a timeout', () async {
@@ -162,6 +173,24 @@ void main() {
         failsWith(GeminiFailure.timeout),
       );
       expect(asked, hasLength(2));
+    });
+
+    test('a silent model, then a busy one, is busy', () async {
+      final (t, _) = withSilent({geminiFlashLite}, laterStatus: 429);
+      await expectLater(
+        t.send(ScanRoute.meal, ''),
+        failsWith(GeminiFailure.busy),
+      );
+    });
+
+    test('no model is asked once the whole scan is out of time', () async {
+      final (t, asked) = withSilent({geminiFlashLite}, limitMs: 400);
+      await expectLater(
+        t.send(ScanRoute.meal, ''),
+        failsWith(GeminiFailure.timeout),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked, [geminiFlashLite]);
     });
 
     test('both used up is busy', () async {

@@ -159,23 +159,16 @@ class OwnKeyTransport implements GeminiTransport {
   }
 
   Future<GeminiReply> _firstAnswer(String body) async {
+    final watch = Stopwatch()..start();
     var last = '';
-    for (final model in models) {
-      final request = client.post(
-        Uri.https(
-          'generativelanguage.googleapis.com',
-          '/v1beta/models/$model:generateContent',
-        ),
-        // In a header, so the key is never part of a URL.
-        headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
-        body: body,
-      );
+    for (final (i, model) in models.indexed) {
+      final left = timeout - watch.elapsed;
+      final isLastChance = i == models.length - 1 || left <= modelLimit;
       final http.Response res;
       try {
-        res = model == models.last
-            ? await request
-            : await request.timeout(modelLimit);
+        res = await _ask(model, body, isLastChance ? left : modelLimit);
       } on TimeoutException {
+        if (isLastChance) rethrow;
         last = '$model took over ${modelLimit.inSeconds} s';
         continue;
       }
@@ -196,6 +189,35 @@ class OwnKeyTransport implements GeminiTransport {
       }
     }
     throw GeminiException(GeminiFailure.busy, last);
+  }
+
+  /// Throws [TimeoutException] after [limit], and stops the request, so a
+  /// photo still uploading doesn't slow the next model's down.
+  Future<http.Response> _ask(String model, String body, Duration limit) async {
+    final done = Completer<void>();
+    final request =
+        http.AbortableRequest(
+            'POST',
+            Uri.https(
+              'generativelanguage.googleapis.com',
+              '/v1beta/models/$model:generateContent',
+            ),
+            abortTrigger: done.future,
+          )
+          // In a header, so the key is never part of a URL.
+          ..headers.addAll({
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          })
+          ..body = body;
+    try {
+      return await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(limit);
+    } finally {
+      done.complete();
+    }
   }
 }
 
