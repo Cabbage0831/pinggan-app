@@ -95,7 +95,7 @@ class GeminiMealScanner implements MealScanner {
         GeminiFailure.badRequest => MealScanFailure.unreadable,
       }, e.detail);
     }
-    final scan = parseGeminiMealResponse(reply.body, model: reply.model);
+    final scan = parseGeminiMealResponse(reply.body);
     if (!scan.isFood) {
       throw const MealScanException(MealScanFailure.notFood);
     }
@@ -210,7 +210,7 @@ Map<String, Object> geminiMealRequest(
 
 /// Reads Gemini's generateContent answer. Throws [MealScanException] when
 /// it was blocked or isn't the JSON asked for.
-MealScan parseGeminiMealResponse(String body, {String? model}) {
+MealScan parseGeminiMealResponse(String body) {
   try {
     final json = jsonDecode(body) as Map<String, dynamic>;
     final candidates = json['candidates'] as List?;
@@ -232,10 +232,7 @@ MealScan parseGeminiMealResponse(String body, {String? model}) {
     final unfenced = text.startsWith('```')
         ? text.substring(text.indexOf('\n') + 1, text.lastIndexOf('```'))
         : text;
-    return MealScan.fromJson(
-      jsonDecode(unfenced) as Map<String, dynamic>,
-      model: model,
-    );
+    return MealScan.fromJson(jsonDecode(unfenced) as Map<String, dynamic>);
   } on MealScanException {
     rethrow;
   } catch (e) {

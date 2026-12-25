@@ -117,23 +117,31 @@ class WorkerTransport implements GeminiTransport {
 const geminiFlash = 'gemini-3.6-flash';
 const geminiFlashLite = 'gemini-3.5-flash-lite';
 
-/// Straight to Gemini with the user's own key: Flash first, since its free
-/// quota is all theirs, then Flash-Lite.
+/// How long a model gets when there is another one to try, the photo's upload
+/// included. Flash-Lite took up to 4 s when measured (docs/adr/0009).
+const _modelLimit = Duration(seconds: 20);
+
+/// Straight to Gemini with the user's own key: Flash-Lite first, then Flash
+/// (docs/adr/0009).
 class OwnKeyTransport implements GeminiTransport {
   OwnKeyTransport({
     required this.client,
     required this.apiKey,
-    this.models = const [geminiFlash, geminiFlashLite],
+    this.models = const [geminiFlashLite, geminiFlash],
     this.timeout = _scanTimeout,
+    this.modelLimit = _modelLimit,
   });
 
   final http.Client client;
   final String apiKey;
 
   /// Tried in order: the next one is used when a model is busy, out of
-  /// quota or gone.
+  /// quota, gone, or hasn't answered within [modelLimit].
   final List<String> models;
+
+  /// For the whole scan. The last model gets all that's left of it.
   final Duration timeout;
+  final Duration modelLimit;
 
   /// What a header can carry. Anything else (e.g. the "…" of a key copied
   /// in its shortened form) makes the HTTP client throw before sending.
@@ -151,17 +159,19 @@ class OwnKeyTransport implements GeminiTransport {
   }
 
   Future<GeminiReply> _firstAnswer(String body) async {
+    final watch = Stopwatch()..start();
     var last = '';
-    for (final model in models) {
-      final res = await client.post(
-        Uri.https(
-          'generativelanguage.googleapis.com',
-          '/v1beta/models/$model:generateContent',
-        ),
-        // In a header, so the key is never part of a URL.
-        headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
-        body: body,
-      );
+    for (final (i, model) in models.indexed) {
+      final left = timeout - watch.elapsed;
+      final isLastChance = i == models.length - 1 || left <= modelLimit;
+      final http.Response res;
+      try {
+        res = await _ask(model, body, isLastChance ? left : modelLimit);
+      } on TimeoutException {
+        if (isLastChance) rethrow;
+        last = '$model took over ${modelLimit.inSeconds} s';
+        continue;
+      }
       switch (res.statusCode) {
         case 200:
           return (body: res.body, model: model);
@@ -179,6 +189,35 @@ class OwnKeyTransport implements GeminiTransport {
       }
     }
     throw GeminiException(GeminiFailure.busy, last);
+  }
+
+  /// Throws [TimeoutException] after [limit], and stops the request, so a
+  /// photo still uploading doesn't slow the next model's down.
+  Future<http.Response> _ask(String model, String body, Duration limit) async {
+    final done = Completer<void>();
+    final request =
+        http.AbortableRequest(
+            'POST',
+            Uri.https(
+              'generativelanguage.googleapis.com',
+              '/v1beta/models/$model:generateContent',
+            ),
+            abortTrigger: done.future,
+          )
+          // In a header, so the key is never part of a URL.
+          ..headers.addAll({
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          })
+          ..body = body;
+    try {
+      return await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(limit);
+    } finally {
+      done.complete();
+    }
   }
 }
 

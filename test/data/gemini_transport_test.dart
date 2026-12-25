@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -87,8 +89,8 @@ void main() {
   group('OwnKeyTransport', () {
     /// Answers each model with its status, and records what was asked.
     (OwnKeyTransport, List<http.Request>) own(
-      int flash, [
-      int lite = 200,
+      int lite, [
+      int flash = 200,
       String body = 'answer',
     ]) {
       final sent = <http.Request>[];
@@ -102,27 +104,93 @@ void main() {
       return (OwnKeyTransport(client: client, apiKey: 'AQ.mine'), sent);
     }
 
-    test('asks Flash first, straight from Google, for both kinds', () async {
-      for (final route in ScanRoute.values) {
-        final (t, sent) = own(200);
-        expect((await t.send(route, 'photo')).model, geminiFlash);
-        final req = sent.single;
-        expect(
-          '${req.url}',
-          'https://generativelanguage.googleapis.com/v1beta/models/'
-              '$geminiFlash:generateContent',
-        );
-        expect(req.headers['x-goog-api-key'], 'AQ.mine');
-        expect(req.body, 'photo');
+    test(
+      'asks Flash-Lite first, straight from Google, for both kinds',
+      () async {
+        for (final route in ScanRoute.values) {
+          final (t, sent) = own(200);
+          expect((await t.send(route, 'photo')).model, geminiFlashLite);
+          final req = sent.single;
+          expect(
+            '${req.url}',
+            'https://generativelanguage.googleapis.com/v1beta/models/'
+                '$geminiFlashLite:generateContent',
+          );
+          expect(req.headers['x-goog-api-key'], 'AQ.mine');
+          expect(req.body, 'photo');
+        }
+      },
+    );
+
+    test('falls back to Flash when Flash-Lite is used up or gone', () async {
+      for (final code in [429, 500, 503, 404]) {
+        final (t, sent) = own(code);
+        expect((await t.send(ScanRoute.meal, '')).model, geminiFlash);
+        expect(sent, hasLength(2));
       }
     });
 
-    test('falls back to Flash-Lite when Flash is used up or gone', () async {
-      for (final code in [429, 500, 503, 404]) {
-        final (t, sent) = own(code);
-        expect((await t.send(ScanRoute.meal, '')).model, geminiFlashLite);
-        expect(sent, hasLength(2));
-      }
+    /// A transport whose [silent] models take the request and never answer.
+    /// [aborted] gets the models whose request was stopped.
+    (OwnKeyTransport, List<String>) withSilent(
+      Set<String> silent, {
+      int limitMs = 20,
+      int laterStatus = 200,
+      List<String>? aborted,
+    }) {
+      final asked = <String>[];
+      final client = MockClient.streaming((req, _) async {
+        final model = req.url.pathSegments.last.split(':').first;
+        asked.add(model);
+        if (silent.contains(model)) {
+          await (req as http.Abortable).abortTrigger;
+          aborted?.add(model);
+          throw http.RequestAbortedException(req.url);
+        }
+        return http.StreamedResponse(Stream.value([]), laterStatus);
+      });
+      final transport = OwnKeyTransport(
+        client: client,
+        apiKey: 'AQ.mine',
+        timeout: const Duration(milliseconds: 200),
+        modelLimit: Duration(milliseconds: limitMs),
+      );
+      return (transport, asked);
+    }
+
+    test('a model that never answers leaves time for the next one', () async {
+      final aborted = <String>[];
+      final (t, asked) = withSilent({geminiFlashLite}, aborted: aborted);
+      expect((await t.send(ScanRoute.meal, '')).model, geminiFlash);
+      expect(asked, [geminiFlashLite, geminiFlash]);
+      expect(aborted, [geminiFlashLite]);
+    });
+
+    test('no model answering is a timeout', () async {
+      final (t, asked) = withSilent({geminiFlashLite, geminiFlash});
+      await expectLater(
+        t.send(ScanRoute.meal, ''),
+        failsWith(GeminiFailure.timeout),
+      );
+      expect(asked, hasLength(2));
+    });
+
+    test('a silent model, then a busy one, is busy', () async {
+      final (t, _) = withSilent({geminiFlashLite}, laterStatus: 429);
+      await expectLater(
+        t.send(ScanRoute.meal, ''),
+        failsWith(GeminiFailure.busy),
+      );
+    });
+
+    test('no model is asked once the whole scan is out of time', () async {
+      final (t, asked) = withSilent({geminiFlashLite}, limitMs: 400);
+      await expectLater(
+        t.send(ScanRoute.meal, ''),
+        failsWith(GeminiFailure.timeout),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(asked, [geminiFlashLite]);
     });
 
     test('both used up is busy', () async {
