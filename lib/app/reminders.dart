@@ -48,20 +48,21 @@ class NotificationReminderScheduler implements ReminderScheduler {
   /// screen is off doesn't light it up or pop up.
   static final _reminders = NotificationDetails(
     android: AndroidNotificationDetails(
-      'reminders_popup',
+      'reminders_double_buzz',
       'Reminders',
       channelDescription: 'Meal, weigh-in and workout reminders you turned on.',
       importance: Importance.high,
       priority: Priority.high,
-      // Two long buzzes (off, on, off, on in ms). The phone's own single
-      // one is easy to miss.
-      vibrationPattern: Int64List.fromList([0, 500, 250, 500]),
+      // Two buzzes (off, on, off, on in ms). The phone's own single one is
+      // easy to miss. A phone keeps the pattern a channel was made with, so
+      // a new pattern needs a new ID, with this one added to [_oldChannels].
+      vibrationPattern: Int64List.fromList([0, 275, 200, 275]),
     ),
   );
 
-  /// The channel before [_reminders], at default importance. Android never
-  /// lets an app raise a channel's importance, so it was replaced.
-  static const _oldChannel = 'reminders';
+  /// The channels before [_reminders]. Android never lets an app raise a
+  /// channel's importance or change its vibration, so they were replaced.
+  static const _oldChannels = ['reminders', 'reminders_popup'];
 
   static const _budget = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -100,11 +101,13 @@ class NotificationReminderScheduler implements ReminderScheduler {
     }
     // Last, so that nothing booked still uses it: a reminder that comes on
     // a deleted channel would bring it back.
-    await plugin
+    final android = plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.deleteNotificationChannel(channelId: _oldChannel);
+        >();
+    for (final id in _oldChannels) {
+      await android?.deleteNotificationChannel(channelId: id);
+    }
   });
 
   Future<void> _book(
