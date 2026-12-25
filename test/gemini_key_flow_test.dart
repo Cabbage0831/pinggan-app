@@ -16,7 +16,6 @@ import 'package:pinggan_app/data/queries.dart';
 import 'package:pinggan_app/data/scan_quota.dart';
 import 'package:pinggan_app/data/settings_queries.dart';
 import 'package:pinggan_app/features/log_food/add_from_label_screen.dart';
-import 'package:pinggan_app/features/meals/meal_scan_flow.dart';
 import 'package:pinggan_app/features/settings/gemini_key_screen.dart';
 import 'package:pinggan_app/theme/app_theme.dart';
 
@@ -269,24 +268,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(takePhoto().onPressed, isNotNull);
     expect(find.textContaining('used up'), findsNothing);
-    await close(tester);
-  });
-
-  testWidgets('Lighter Model shows only with your own key', (tester) async {
-    final review = MealScanReviewScreen(
-      scan: nasiLemakScan(model: 'gemini-3.5-flash-lite'),
-      photo: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0]),
-      day: '2026-12-12',
-      slot: MealSlot.lunch,
-      dishes: const [],
-    );
-    await pump(tester, review);
-    expect(find.text('Lighter Model'), findsNothing);
-    await close(tester);
-
-    FlutterSecureStorage.setMockInitialValues({'gemini_api_key': _key});
-    await pump(tester, review);
-    expect(find.text('Lighter Model'), findsOneWidget);
     await close(tester);
   });
 }

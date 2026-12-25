@@ -1,6 +1,6 @@
 # ADR 0005: Flash-Lite on the shared key, Flash on the user's own
 
-- Status: accepted
+- Status: accepted; decision 3 replaced by [ADR 0009](0009-lite-first-everywhere.md)
 - Date: 23 Dec 2026
 - Context: PRs `lite-first-scans` and `own-gemini-key` (plan: project file
   `plans/LITE_FIRST_AND_OWN_KEY_PLAN.md`)

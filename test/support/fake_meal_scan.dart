@@ -60,7 +60,6 @@ class MemoryMealPhotoStore implements MealPhotoStore {
 
 /// Nasi lemak with fried chicken, as Gemini might see it: 785 kcal.
 MealScan nasiLemakScan({
-  String? model,
   String confidence = 'medium',
   double sambalGrams = 30,
 }) => MealScan.fromJson({
@@ -94,4 +93,4 @@ MealScan nasiLemakScan({
   ],
   'confidence': confidence,
   'notes': 'Sambal amount hard to see',
-}, model: model);
+});

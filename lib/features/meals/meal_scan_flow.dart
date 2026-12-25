@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/gemini_key.dart';
 import '../../app/haptics.dart';
 import '../../app/providers.dart';
 import '../../data/database.dart';
@@ -630,12 +629,12 @@ class _MealScanReviewScreenState extends ConsumerState<MealScanReviewScreen> {
 
 /// The accuracy note. How sure Gemini was shows as words with an icon,
 /// never colour alone (SCAN_REDESIGN_PLAN.md M3, Q4).
-class _Note extends ConsumerWidget {
+class _Note extends StatelessWidget {
   const _Note({required this.scan});
   final MealScan scan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = context.colors;
     final low = scan.confidence == ScanConfidence.low;
@@ -654,41 +653,18 @@ class _Note extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      icon,
-                      size: MediaQuery.textScalerOf(context).scale(18),
-                      color: colors.text,
-                    ),
-                  ),
-                  Flexible(
-                    child: Text('Estimate · $sure', style: text.titleSmall),
-                  ),
-                ],
-              ),
-              // Only with the user's own key, which asks Flash first:
-              // shared scans nearly always use the lighter model.
-              if (scan.byLiteModel &&
-                  ref.watch(geminiKeyProvider).value != null)
-                Tooltip(
-                  message: _liteNote,
-                  child: TagPill(
-                    label: 'Lighter Model',
-                    icon: Icons.bolt_outlined,
-                    semanticsLabel: _liteNote,
-                    background: colors.surface,
-                    foreground: colors.text,
-                  ),
+              ExcludeSemantics(
+                child: Icon(
+                  icon,
+                  size: MediaQuery.textScalerOf(context).scale(18),
+                  color: colors.text,
                 ),
+              ),
+              Flexible(child: Text('Estimate · $sure', style: text.titleSmall)),
             ],
           ),
           Text(
@@ -704,10 +680,6 @@ class _Note extends ConsumerWidget {
     );
   }
 }
-
-const _liteNote =
-    'Made with the lighter model (Flash is busy or used up for today), so '
-    'it may be rougher.';
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({

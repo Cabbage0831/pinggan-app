@@ -83,7 +83,7 @@ flowchart LR
 
   Data -- "label / meal photo" --> Worker["Cloudflare Worker<br/>(holds the shared key)"]
   Worker -- "Flash-Lite first" --> Gemini["Gemini API<br/>free tier"]
-  Data -- "with the user's own key,<br/>Flash first" --> Gemini
+  Data -- "with the user's own key" --> Gemini
 
   Data -- "optional backup" --> Drive["Google Drive<br/>app data folder"]
 ```
@@ -95,7 +95,8 @@ flowchart LR
 | **Offline-first, on-device SQLite (Drift)** instead of a backend | No server to pay for or secure; works in a pasar with no signal; no account needed | Sync across devices is a manual Drive backup, not live |
 | **Price job as a separate repo publishing static JSON** | The full PriceCatcher dataset is cleaned once a night on free CI; phones only download small per-state files | Prices are up to a day old |
 | **Gemini behind a Cloudflare Worker** | The API key never ships in the APK. Per-user Google sign-in was tested first, but it needed a paid Gemini plan | One shared free quota, so scans use Flash-Lite first (about 500 a day, against Flash's 20) and the app caps them at 20 a phone per day |
-| **Optional bring-your-own Gemini key** | Each user's own free quota (Flash first), kept in the Android Keystore; heavy users stop competing for the shared one | Two ways to reach Gemini, kept behind one `GeminiTransport` so the prompts exist once ([ADR 0005](docs/adr/0005-lite-first-scans-own-key.md)) |
+| **Optional bring-your-own Gemini key** | Each user's own free quota, kept in the Android Keystore; heavy users stop competing for the shared one | Two ways to reach Gemini, kept behind one `GeminiTransport` so the prompts exist once ([ADR 0005](docs/adr/0005-lite-first-scans-own-key.md)) |
+| **Flash-Lite first for every scan, chosen by measuring four models** | As accurate as Flash on 10 weighed dishes and about 8 times faster, with 25 times the free quota | A small test on non-Malaysian food, to be repeated ([ADR 0009](docs/adr/0009-lite-first-everywhere.md)) |
 | **Simplex solver written in Dart** | The planner runs offline in milliseconds, with no paid optimisation API | It's a plain LP with rounding afterwards, not a full integer solver |
 | **Adaptive targets move halfway to each month's measurement**, by at most 200 kcal a week | One bad month can't swing the target; checked against simulated people whose real burn is known | Takes a few weeks to settle ([ADR 0006](docs/adr/0006-adaptive-targets.md)) |
 | **Reminders are booked 14 days ahead and rebuilt when anything is logged** | They skip what's already done, with no server or background job | They stop after two weeks without opening the app, and the last one says so ([ADR 0007](docs/adr/0007-reminders.md)) |
@@ -104,7 +105,7 @@ flowchart LR
 
 Longer write-ups live in [`docs/adr/`](docs/adr/): design tokens and golden
 tests, dev APK builds, dark mode, motion, how scans reach Gemini, adaptive
-targets, reminders, and barcode scanning.
+targets, reminders, barcode scanning, and choosing the scan model.
 
 ## Tech stack
 

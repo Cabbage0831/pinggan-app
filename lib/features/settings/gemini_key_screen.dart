@@ -124,7 +124,7 @@ class _GeminiKeyScreenState extends ConsumerState<GeminiKeyScreen> {
       _backFromGoogle = false;
       _pasted.clear();
       FocusScope.of(context).unfocus();
-      _say('Key added. Scans now use Gemini Flash first.');
+      _say('Key added. Pinggan no longer limits your scans.');
     }
   }
 
@@ -168,9 +168,9 @@ class _GeminiKeyScreenState extends ConsumerState<GeminiKeyScreen> {
               children: [
                 const CardTitle(Icons.key_outlined, 'Your Key Is On'),
                 Text(
-                  'It ends in ${geminiKeyEnding(key)}. Scans use Gemini Flash '
-                  'first, and the lighter Flash-Lite when Flash is busy or '
-                  'used up for the day.',
+                  'It ends in ${geminiKeyEnding(key)}. Pinggan sets '
+                  'no daily limit on your scans. Google\'s free limits still '
+                  'apply.',
                   style: text.bodyMedium,
                 ),
                 OutlinedButton(
@@ -190,9 +190,8 @@ class _GeminiKeyScreenState extends ConsumerState<GeminiKeyScreen> {
                 const CardTitle(Icons.key_outlined, 'Use Your Own Free Key'),
                 Text(
                   'Pinggan\'s scans are shared, so each phone gets '
-                  '$scansPerDay a day. With your own key, scans use the '
-                  'better Flash model first and Pinggan sets no daily limit. '
-                  'Google\'s free limits still apply.',
+                  '$scansPerDay a day. With your own key, Pinggan sets no '
+                  'daily limit. Google\'s free limits still apply.',
                   style: text.bodyMedium,
                 ),
                 for (final (i, step) in const [
